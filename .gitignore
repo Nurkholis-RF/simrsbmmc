@@ -1,0 +1,39 @@
+# ==========================================
+# SIMRS Khanza & Java Compiled Files
+# ==========================================
+/build/
+/dist/
+*.class
+*.jar
+
+# ==========================================
+# Folder & File Settings IDE (Eclipse / NetBeans / VS Code / IntelliJ)
+# ==========================================
+.settings/
+.project
+.classpath
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ==========================================
+# NetBeans Specific Files
+# ==========================================
+/nbproject/private/
+/nbproject/build-impl.xml
+/nbproject/profiler-build-impl.xml
+/nbproject/xml-resources/
+/nbbuild/
+/dist/
+/nbdist/
+.nb-gradle/
+
+# ==========================================
+# OS & System Temporary Files
+# ==========================================
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

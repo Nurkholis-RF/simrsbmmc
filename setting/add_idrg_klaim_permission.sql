@@ -1,0 +1,2 @@
+ALTER TABLE user
+    ADD COLUMN idrg_klaim TINYINT(1) NOT NULL DEFAULT 0;
