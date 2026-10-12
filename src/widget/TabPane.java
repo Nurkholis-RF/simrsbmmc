@@ -20,7 +20,7 @@ import javax.swing.text.View;
 
 public class TabPane extends JTabbedPane {
     private static final long serialVersionUID = 3L;
-    static final Color AKSEN = new Color(0x16A05D);
+    static final Color AKSEN = new Color(0x2094C8);
     private Color warnaAksen;
 
     public TabPane() {
@@ -41,21 +41,21 @@ public class TabPane extends JTabbedPane {
 
     public static class MacTabUI extends BasicTabbedPaneUI {
 
-        private static final Color TRACK        = new Color(247, 250, 245);
-        private static final Color TRACK_GARIS  = new Color(219, 227, 213);
+        private static final Color TRACK        = new Color(246, 249, 251);
+        private static final Color TRACK_GARIS  = new Color(217, 229, 236);
         private static final Color PILIH        = Color.WHITE;
-        private static final Color PILIH_GARIS  = new Color(210, 220, 203);
-        private static final Color BAYANGAN     = new Color(60, 90, 50, 26);  
+        private static final Color PILIH_GARIS  = new Color(209, 225, 233);
+        private static final Color BAYANGAN     = new Color(40, 91, 116, 26);
         private static final Color HOVER        = new Color(255, 255, 255, 140);
-        private static final Color PEMISAH      = new Color(198, 209, 191);
-        private static final Color BINGKAI      = new Color(239, 244, 234);   
+        private static final Color PEMISAH      = new Color(193, 213, 224);
+        private static final Color BINGKAI      = new Color(228, 237, 242);
         private static final Color TEKS         = new Color(50, 50, 50);      
-        private static final Color TEKS_OFF     = new Color(165, 175, 160);
+        private static final Color TEKS_OFF     = new Color(154, 170, 180);
         private static final int   ARC_TRACK    = 8;
         private static final int   ARC_PILIH    = 6;
         private static final int   ARC_BINGKAI  = 8;
         private static final boolean TAMPIL_BINGKAI = false;
-        private static final Color GARIS_TAB    = new Color(239,244,234);
+        private static final Color GARIS_TAB    = new Color(228,237,242);
 
         private boolean lewatiBingkai;
 

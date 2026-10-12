@@ -42,10 +42,10 @@ public class TextArea extends JTextArea {
     private static final long serialVersionUID = 2L;
 
     // warna & ukuran disamakan dengan widget.TextBox
-    static final Color AKSEN    = new Color(0x16A05D);
-    static final Color BORDER   = new Color(0xA7B6AD);
-    static final Color HOVER    = new Color(0x6F8578);
-    static final Color NONAKTIF = new Color(0xFAFCFB);
+    static final Color AKSEN    = new Color(0x2094C8);
+    static final Color BORDER   = new Color(0xAFC4CE);
+    static final Color HOVER    = new Color(0x607F8C);
+    static final Color NONAKTIF = new Color(0xFAFCFD);
     static final int   RADIUS   = 6;
 
     private String placeholder;
@@ -58,11 +58,11 @@ public class TextArea extends JTextArea {
         setWrapStyleWord(true);
         setBorder(new EmptyBorder(4, 6, 4, 6));
         setFont(new Font("Tahoma", Font.PLAIN, 11));
-        setSelectionColor(new Color(0xCDEBDA));
-        setSelectedTextColor(new Color(0x0E3B24));
+        setSelectionColor(new Color(0xDCEEF7));
+        setSelectedTextColor(new Color(0x123C52));
         setCaretColor(AKSEN);
         setForeground(new Color(0x1C2520));
-        setDisabledTextColor(new Color(0x55625B));
+        setDisabledTextColor(new Color(0x5B6870));
         setBackground(Color.WHITE);
 
         addFocusListener(new FocusAdapter() {

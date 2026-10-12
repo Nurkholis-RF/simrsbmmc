@@ -20,7 +20,7 @@ import javax.swing.plaf.basic.BasicTextFieldUI;
 
 public class TextBox extends JTextField {
     private static final long serialVersionUID = 2L;
-    static final Color AKSEN_DEFAULT = new Color(0x16A05D);
+    static final Color AKSEN_DEFAULT = new Color(0x2094C8);
     private Color warnaAksen;
     private Color warnaBorder;
     private Color warnaNonAktif;
@@ -31,17 +31,17 @@ public class TextBox extends JTextField {
     public TextBox() {
         super();
         warnaAksen = AKSEN_DEFAULT;
-        warnaBorder = new Color(0xA7B6AD);
-        warnaNonAktif = new Color(0xFAFCFB);  
+        warnaBorder = new Color(0xAFC4CE);
+        warnaNonAktif = new Color(0xFAFCFD);
         radius = 6;
 
         setFont(new Font("Tahoma", Font.PLAIN, 11));
         setForeground(new Color(0x1C2520));
         setBackground(Color.WHITE);
-        setSelectionColor(new Color(0xCDEBDA));
-        setSelectedTextColor(new Color(0x0E3B24));
+        setSelectionColor(new Color(0xDCEEF7));
+        setSelectedTextColor(new Color(0x123C52));
         setCaretColor(warnaAksen);
-        setDisabledTextColor(new Color(0x55625B));   
+        setDisabledTextColor(new Color(0x5B6870));
         setHorizontalAlignment(LEFT);
         setOpaque(false);
         setBorder(new BorderModern());
@@ -122,7 +122,7 @@ public class TextBox extends JTextField {
                 } else if (fokus) {
                     garis = warnaAksen;
                 } else if (hover && aktif) {
-                    garis = new Color(0x6F8578);
+                    garis = new Color(0x607F8C);
                 } else {
                     garis = warnaBorder;
                 }

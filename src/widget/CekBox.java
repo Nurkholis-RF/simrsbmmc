@@ -19,10 +19,10 @@ import javax.swing.plaf.basic.BasicCheckBoxUI;
 
 public class CekBox extends JCheckBox {
     private static final long serialVersionUID = 2L;
-    static final Color AKSEN    = new Color(0x16A05D);
-    static final Color BORDER   = new Color(0xA7B6AD);
-    static final Color HOVER    = new Color(0x6F8578);
-    static final Color NONAKTIF = new Color(0xF1F4F2);
+    static final Color AKSEN    = new Color(0x2094C8);
+    static final Color BORDER   = new Color(0xAFC4CE);
+    static final Color HOVER    = new Color(0x607F8C);
+    static final Color NONAKTIF = new Color(0xF1F5F7);
 
     public CekBox() {
         super();
@@ -32,7 +32,7 @@ public class CekBox extends JCheckBox {
         setFocusPainted(false);
         setRolloverEnabled(true);
         setOpaque(false);                                        
-        setBorder(javax.swing.BorderFactory.createLineBorder(new Color(239,244,234)));  
+        setBorder(javax.swing.BorderFactory.createLineBorder(new Color(228,237,242)));
         setIconTextGap(6);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
@@ -87,7 +87,7 @@ public class CekBox extends JCheckBox {
                 }
 
                 if (dipilih) {
-                    Color isi = !aktif ? new Color(0x9CC9B1) : ditekan ? AKSEN.darker() : AKSEN;
+                    Color isi = !aktif ? new Color(0xA9CFE0) : ditekan ? AKSEN.darker() : AKSEN;
                     g2.setColor(isi);
                     g2.fill(kotak);
 
@@ -101,7 +101,7 @@ public class CekBox extends JCheckBox {
                 } else {
                     g2.setColor(!aktif ? NONAKTIF : ditekan ? new Color(0xE3F2EA) : Color.WHITE);
                     g2.fill(kotak);
-                    g2.setColor(!aktif ? new Color(0xC9D3CD) : (hover || fokus) ? HOVER : BORDER);
+                    g2.setColor(!aktif ? new Color(0xC9D6DC) : (hover || fokus) ? HOVER : BORDER);
                     g2.setStroke(new BasicStroke(1f));
                     g2.draw(kotak);
                 }

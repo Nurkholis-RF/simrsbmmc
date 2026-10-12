@@ -29,11 +29,11 @@ import uz.ncipro.calendar.JDateTimePicker;
 
 public final class Tanggal extends JDateTimePicker {
     private static final long serialVersionUID = 2L;
-    private static final Color AKSEN     = new Color(0x16A05D);
-    private static final Color BORDER    = new Color(0xA7B6AD);
-    private static final Color NONAKTIF  = new Color(0xFAFCFB);
-    private static final Color PEMISAH   = new Color(0xD3DDD7);
-    private static final Color TINT      = new Color(0x16, 0xA0, 0x5D, 30);  
+    private static final Color AKSEN     = new Color(0x2094C8);
+    private static final Color BORDER    = new Color(0xAFC4CE);
+    private static final Color NONAKTIF  = new Color(0xFAFCFD);
+    private static final Color PEMISAH   = new Color(0xD7E4EA);
+    private static final Color TINT      = new Color(32, 148, 200, 30);
     private static final Color BENING    = new Color(0, 0, 0, 0);            
     private static final Color LATAR_PANAH = Color.WHITE;
     private static final Color TEKS      = new Color(0x1C2520);
@@ -99,8 +99,8 @@ public final class Tanggal extends JDateTimePicker {
             t.setBackground(BENING);
             t.setOpaque(false);
             t.setForeground(TEKS);
-            t.setSelectionColor(new Color(0xCDEBDA));
-            t.setSelectedTextColor(new Color(0x0E3B24));
+            t.setSelectionColor(new Color(0xDCEEF7));
+            t.setSelectedTextColor(new Color(0x123C52));
             t.setCaretColor(AKSEN);
             if (!sudah) {
                 t.addFocusListener(fokusRepaint());

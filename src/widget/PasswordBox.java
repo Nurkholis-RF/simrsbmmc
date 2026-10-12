@@ -26,11 +26,11 @@ import javax.swing.plaf.basic.BasicPasswordFieldUI;
 public class PasswordBox extends JPasswordField {
     private static final long serialVersionUID = 2L;
 
-    static final Color AKSEN    = new Color(0x3DDC84);                  
+    static final Color AKSEN    = new Color(0x65BCE2);
     static final Color BORDER   = new Color(255, 255, 255, 150);
     static final Color HOVER    = new Color(255, 255, 255, 200);
-    static final Color IKON     = new Color(22, 160, 93);            
-    static final Color IKON_AKTIF = new Color(12, 110, 62);        
+    static final Color IKON     = new Color(32, 148, 200);
+    static final Color IKON_AKTIF = new Color(18, 108, 156);
     static final char  TITIK    = '•';
     static final int   RADIUS   = 6;
     static final int   LEBAR_IKON = 22;
@@ -133,7 +133,7 @@ public class PasswordBox extends JPasswordField {
             float cy = r.y + r.height / 2f;
 
             if (hoverIkon) {
-                g2.setColor(new Color(22, 160, 93, 35));   
+                g2.setColor(new Color(32, 148, 200, 35));
                 g2.fill(new RoundRectangle2D.Float(cx - 9, cy - 7, 18, 14, 6, 6));
             }
 

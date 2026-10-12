@@ -70,7 +70,7 @@ public class MenuBar extends JMenuBar {
         setOpaque(true);
         setBorderPainted(false);
         setBorder(BorderFactory.createEmptyBorder(5, 6, 6, 6));
-        setTema(Tema.HIJAU);
+        setTema(Tema.BIRU);
 
         addContainerListener(new ContainerAdapter() {
             @Override

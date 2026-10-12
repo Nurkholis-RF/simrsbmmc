@@ -27,13 +27,13 @@ import javax.swing.table.TableColumnModel;
 
 public class Table extends JTable {
     private static final long serialVersionUID = 3L;
-    static final Color AKSEN        = new Color(22, 160, 93);     
-    static final Color PILIH_PASIF  = new Color(220, 234, 226);   
-    static final Color LAPIS_CUSTOM = new Color(22, 160, 93, 28); 
+    static final Color AKSEN        = new Color(32, 148, 200);
+    static final Color PILIH_PASIF  = new Color(220, 238, 247);
+    static final Color LAPIS_CUSTOM = new Color(32, 148, 200, 28);
     static final Color TEKS         = new Color(50, 50, 50);
-    static final Color GARIS_BARIS  = new Color(228, 235, 230);   
-    static final Color GARIS_KOLOM  = new Color(238, 242, 239);   
-    static final Color TEKS_PILIH   = new Color(14, 59, 36);      
+    static final Color GARIS_BARIS  = new Color(226, 235, 240);
+    static final Color GARIS_KOLOM  = new Color(236, 242, 245);
+    static final Color TEKS_PILIH   = new Color(18, 60, 82);
     static final int   TINGGI_HEADER = 22;
     static final int   ARC_PILIH     = 8;
     private JViewport viewportTerpasang;
@@ -54,7 +54,7 @@ public class Table extends JTable {
         setOpaque(false);   
 
         getTableHeader().setForeground(new Color(50, 50, 50));
-        getTableHeader().setBackground(new Color(255, 250, 250));
+        getTableHeader().setBackground(new Color(243, 248, 251));
         getTableHeader().setBorder(BorderFactory.createEmptyBorder());
         getTableHeader().setFont(new Font("Tahoma", Font.PLAIN, 11));
         getTableHeader().setDefaultRenderer(new HeaderFlat());
@@ -275,9 +275,9 @@ public class Table extends JTable {
     private static class HeaderFlat extends DefaultTableCellRenderer {
 
         private static final long serialVersionUID = 1L;
-        private static final Color LATAR    = new Color(255, 250, 250);
-        private static final Color PEMISAH  = new Color(0xE2D9D9);
-        private static final Color GARIS_BW = new Color(0xD9CFCF);
+        private static final Color LATAR    = new Color(243, 248, 251);
+        private static final Color PEMISAH  = new Color(0xDCE7ED);
+        private static final Color GARIS_BW = new Color(0xCFDCE3);
         private Border padding;
 
         private Border padding() {

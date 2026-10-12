@@ -30,7 +30,7 @@ public class InternalFrame extends JPanel{
     
     public InternalFrame(){
         super();
-        this.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(239,244,234)));
+        this.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(228,237,242)));
     }
 
     public InternalFrame(LayoutManager layout) {

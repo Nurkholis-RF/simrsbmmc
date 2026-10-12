@@ -43,16 +43,16 @@ import javax.swing.plaf.basic.ComboPopup;
 @SuppressWarnings({"rawtypes", "unchecked"})
 public final class ComboBox extends JComboBox {
     private static final long serialVersionUID = 2L;
-    static final Color AKSEN     = new Color(0x16A05D);
-    static final Color BORDER    = new Color(0xA7B6AD);
-    static final Color HOVER     = new Color(0x6F8578);
-    static final Color NONAKTIF  = new Color(0xFAFCFB);
-    static final Color PEMISAH   = new Color(0xD3DDD7);
-    static final Color TINT      = new Color(0x16, 0xA0, 0x5D, 30);  
+    static final Color AKSEN     = new Color(0x2094C8);
+    static final Color BORDER    = new Color(0xAFC4CE);
+    static final Color HOVER     = new Color(0x607F8C);
+    static final Color NONAKTIF  = new Color(0xFAFCFD);
+    static final Color PEMISAH   = new Color(0xD7E4EA);
+    static final Color TINT      = new Color(32, 148, 200, 30);
     static final Color TEKS      = new Color(50, 50, 50);
-    static final Color TEKS_OFF  = new Color(0x55625B);
-    static final Color PILIH_BG  = new Color(0xD5EFE0);
-    static final Color PILIH_FG  = new Color(0x0E3B24);
+    static final Color TEKS_OFF  = new Color(0x5B6870);
+    static final Color PILIH_BG  = new Color(0xDCEEF7);
+    static final Color PILIH_FG  = new Color(0x123C52);
     static final int   RADIUS    = 6;
 
     private boolean hover;
@@ -122,7 +122,7 @@ public final class ComboBox extends JComboBox {
                     g2.setStroke(new BasicStroke(2f));
                     g2.draw(new RoundRectangle2D.Float(x + 1, y + 1, w - 2, h - 2, arc + 1, arc + 1));
                 }
-                Color garis = !isEnabled() ? new Color(0xC9D3CD)
+                Color garis = !isEnabled() ? new Color(0xC9D6DC)
                         : f ? AKSEN
                         : hover ? HOVER
                         : BORDER;
