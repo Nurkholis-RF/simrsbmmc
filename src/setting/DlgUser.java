@@ -5485,7 +5485,8 @@ public class DlgUser extends javax.swing.JDialog {
                     "set_resep_per_cara_bayar='"+tbUser.getValueAt(i,1219).toString()+"',"+
                     "skrining_tolac='"+tbUser.getValueAt(i,1220).toString()+"',"+
                     "admisi_skoring_tolac='"+tbUser.getValueAt(i,1221).toString()+"',"+
-                    "monitoring_tolac='"+tbUser.getValueAt(i,1222).toString()+"'")==true){
+                    "monitoring_tolac='"+tbUser.getValueAt(i,1222).toString()+"',"+
+                    "inadrg_klaim='"+tbUser.getValueAt(i,1223).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -6992,7 +6993,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "set_resep_per_cara_bayar='"+tbUser.getValueAt(barisdicopy,1219).toString()+"',"+
                                         "skrining_tolac='"+tbUser.getValueAt(barisdicopy,1220).toString()+"',"+
                                         "admisi_skoring_tolac='"+tbUser.getValueAt(barisdicopy,1221).toString()+"',"+
-                                        "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1222).toString()+"'");
+                                        "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1222).toString()+"',"+
+                                        "inadrg_klaim='"+tbUser.getValueAt(barisdicopy,1223).toString()+"'");
                                 }
                                 userdicopy="";
                                 copyhakakses="";
@@ -7333,7 +7335,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.intervensi_nyeri_farmakologi,user.intervensi_nyeri_nonfarmakologi,user.surat_pengajuan_cuti_pasien,user.checklist_kriteria_masuk_isolasi,user.satu_sehat_mapping_kptl_tindakan_ralan,"+
                             "user.satu_sehat_mapping_kptl_tindakan_ranap,user.satu_sehat_mapping_kptl_tindakan_radiologi,user.satu_sehat_mapping_kptl_tindakan_laborat,user.satu_sehat_mapping_kptl_tindakan_operasi,"+
                             "user.satu_sehat_mapping_kptl_tarif_kamar,user.checklist_kriteria_keluar_isolasi,user.satu_sehat_tanda_tangan_elektronik,user.satu_sehat_kirim_composition,"+
-                            "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac,user.inadrg_klaim from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8570,7 +8572,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("set_resep_per_cara_bayar"),
                                            rs.getBoolean("skrining_tolac"),
                                            rs.getBoolean("admisi_skoring_tolac"),
-                                           rs.getBoolean("monitoring_tolac")
+                                           rs.getBoolean("monitoring_tolac"),
+                                           rs.getBoolean("inadrg_klaim")
                                         });
                                     }   
                                 } catch (Exception e) {
@@ -9795,7 +9798,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("set_resep_per_cara_bayar"),
                                        rs.getBoolean("skrining_tolac"),
                                        rs.getBoolean("admisi_skoring_tolac"),
-                                       rs.getBoolean("monitoring_tolac")
+                                       rs.getBoolean("monitoring_tolac"),
+                                       rs.getBoolean("inadrg_klaim")
                                     });
                                 }                                             
                              }

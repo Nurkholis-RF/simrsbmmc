@@ -51,7 +51,7 @@ public final class akses {
             suplier_penunjang=false,utd_donor=false,bpjs_monitoring_klaim=false,utd_cekal_darah=false,utd_komponen_darah=false,utd_stok_darah=false,
             utd_pemisahan_darah=false,harian_kamar=false,rincian_piutang_pasien=false,keuntungan_beri_obat_nonpiutang=false,reklasifikasi_ralan=false,
             reklasifikasi_ranap=false,utd_penyerahan_darah=false,hutang_obat=false,riwayat_obat_alkes_bhp=false,sensus_harian_poli=false,rl4a=false,
-            aplicare_referensi_kamar=false,aplicare_ketersediaan_kamar=false,inacbg_klaim_baru_otomatis=false,inacbg_klaim_baru_manual=false,inacbg_coder_nik=false,
+            aplicare_referensi_kamar=false,aplicare_ketersediaan_kamar=false,inacbg_klaim_baru_otomatis=false,inacbg_klaim_baru_manual=false,inacbg_coder_nik=false,inadrg_klaim=false,
             mutasi_berkas=false,akun_piutang=false,harian_kso=false,bulanan_kso=false,harian_menejemen=false,bulanan_menejemen=false,inhealth_cek_eligibilitas=false,
             inhealth_referensi_jenpel_ruang_rawat=false,inhealth_referensi_poli=false,inhealth_referensi_faskes=false,inhealth_sjp=false,piutang_ralan=false,
             piutang_ranap=false,detail_piutang_penjab=false,lama_pelayanan_ralan=false,catatan_pasien=false,rl4b=false,rl4asebab=false,rl4bsebab=false,
@@ -504,6 +504,7 @@ public final class akses {
                         akses.inacbg_klaim_baru_otomatis=true;
                         akses.inacbg_klaim_baru_manual=true;
                         akses.inacbg_coder_nik=true;
+                        akses.inadrg_klaim=true;
                         akses.mutasi_berkas=true;
                         akses.akun_piutang=true;
                         akses.harian_kso=true;
@@ -1731,6 +1732,7 @@ public final class akses {
                         akses.inacbg_klaim_baru_otomatis=rs2.getBoolean("inacbg_klaim_baru_otomatis");
                         akses.inacbg_klaim_baru_manual=rs2.getBoolean("inacbg_klaim_baru_manual");
                         akses.inacbg_coder_nik=rs2.getBoolean("inacbg_coder_nik");
+                        akses.inadrg_klaim=rs2.getBoolean("inadrg_klaim");
                         akses.mutasi_berkas=rs2.getBoolean("mutasi_berkas");
                         akses.akun_piutang=rs2.getBoolean("akun_piutang");
                         akses.harian_kso=rs2.getBoolean("harian_kso");
@@ -2980,6 +2982,7 @@ public final class akses {
         akses.inacbg_klaim_baru_otomatis=false;
         akses.inacbg_klaim_baru_manual=false;
         akses.inacbg_coder_nik=false;
+        akses.inadrg_klaim=false;
         akses.mutasi_berkas=false;
         akses.akun_piutang=false;
         akses.harian_kso=false;
@@ -4236,6 +4239,7 @@ public final class akses {
     public static boolean getinacbg_klaim_baru_otomatis(){return akses.inacbg_klaim_baru_otomatis;}
     public static boolean getinacbg_klaim_baru_manual(){return akses.inacbg_klaim_baru_manual;}
     public static boolean getinacbg_coder_nik(){return akses.inacbg_coder_nik;}
+    public static boolean getinadrg_klaim(){return akses.inadrg_klaim;}
     public static boolean getmutasi_berkas(){return akses.mutasi_berkas;}
     public static boolean getakun_piutang(){return akses.akun_piutang;}
     public static boolean getharian_kso(){return akses.harian_kso;}

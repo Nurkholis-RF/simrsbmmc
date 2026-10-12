@@ -73,7 +73,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
             pengambilan_penunjang_utd=false,pengambilan_penunjang_utd2=false,utd_penunjang_rusak=false,suplier_penunjang=false,utd_donor=false,bpjs_monitoring_klaim=false,utd_cekal_darah=false,
             utd_komponen_darah=false,utd_stok_darah=false,utd_pemisahan_darah=false,harian_kamar=false,rincian_piutang_pasien=false,keuntungan_beri_obat_nonpiutang=false,reklasifikasi_ralan=false,
             reklasifikasi_ranap=false,utd_penyerahan_darah=false,hutang_obat=false,riwayat_obat_alkes_bhp=false,sensus_harian_poli=false,rl4a=false,aplicare_referensi_kamar=false,
-            aplicare_ketersediaan_kamar=false,inacbg_klaim_baru_otomatis=false,inacbg_klaim_baru_manual=false,inacbg_coder_nik=false,mutasi_berkas=false,akun_piutang=false,harian_kso=false,
+            aplicare_ketersediaan_kamar=false,inacbg_klaim_baru_otomatis=false,inacbg_klaim_baru_manual=false,inacbg_coder_nik=false,inadrg_klaim=false,mutasi_berkas=false,akun_piutang=false,harian_kso=false,
             bulanan_kso=false,harian_menejemen=false,bulanan_menejemen=false,inhealth_cek_eligibilitas=false,inhealth_referensi_jenpel_ruang_rawat=false,inhealth_referensi_poli=false,
             inhealth_referensi_faskes=false,inhealth_sjp=false,piutang_ralan=false,piutang_ranap=false,detail_piutang_penjab=false,lama_pelayanan_ralan=false,catatan_pasien=false,
             rl4b=false,rl4asebab=false,rl4bsebab=false,data_HAIs=false,harian_HAIs=false,bulanan_HAIs=false,hitung_bor=false,perusahaan_pasien=false,resep_dokter=false,lama_pelayanan_apotek=false,
@@ -754,7 +754,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
         pengambilan_penunjang_utd=false;pengambilan_penunjang_utd2=false;utd_penunjang_rusak=false;suplier_penunjang=false;utd_donor=false;bpjs_monitoring_klaim=false;utd_cekal_darah=false;
         utd_komponen_darah=false;utd_stok_darah=false;utd_pemisahan_darah=false;harian_kamar=false;rincian_piutang_pasien=false;keuntungan_beri_obat_nonpiutang=false;reklasifikasi_ralan=false;
         reklasifikasi_ranap=false;utd_penyerahan_darah=false;hutang_obat=false;riwayat_obat_alkes_bhp=false;sensus_harian_poli=false;rl4a=false;aplicare_referensi_kamar=false;
-        aplicare_ketersediaan_kamar=false;inacbg_klaim_baru_otomatis=false;inacbg_klaim_baru_manual=false;inacbg_coder_nik=false;mutasi_berkas=false;akun_piutang=false;harian_kso=false;
+        aplicare_ketersediaan_kamar=false;inacbg_klaim_baru_otomatis=false;inacbg_klaim_baru_manual=false;inacbg_coder_nik=false;inadrg_klaim=false;mutasi_berkas=false;akun_piutang=false;harian_kso=false;
         bulanan_kso=false;harian_menejemen=false;bulanan_menejemen=false;inhealth_cek_eligibilitas=false;inhealth_referensi_jenpel_ruang_rawat=false;inhealth_referensi_poli=false;
         inhealth_referensi_faskes=false;inhealth_sjp=false;piutang_ralan=false;piutang_ranap=false;detail_piutang_penjab=false;lama_pelayanan_ralan=false;catatan_pasien=false;
         rl4b=false;rl4asebab=false;rl4bsebab=false;data_HAIs=false;harian_HAIs=false;bulanan_HAIs=false;hitung_bor=false;perusahaan_pasien=false;resep_dokter=false;lama_pelayanan_apotek=false;
@@ -980,7 +980,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
                 "user.utd_pemisahan_darah,user.harian_kamar,user.rincian_piutang_pasien,user.keuntungan_beri_obat_nonpiutang,user.reklasifikasi_ralan,"+
                 "user.reklasifikasi_ranap,user.utd_penyerahan_darah,user.hutang_obat,user.riwayat_obat_alkes_bhp,user.sensus_harian_poli,user.rl4a,"+
                 "user.aplicare_referensi_kamar,user.aplicare_ketersediaan_kamar,user.inacbg_klaim_baru_otomatis,user.inacbg_klaim_baru_manual,"+
-                "user.inacbg_coder_nik,user.mutasi_berkas,user.akun_piutang,user.harian_kso,user.bulanan_kso,user.harian_menejemen,user.bulanan_menejemen,"+
+                "user.inacbg_coder_nik,user.inadrg_klaim,user.mutasi_berkas,user.akun_piutang,user.harian_kso,user.bulanan_kso,user.harian_menejemen,user.bulanan_menejemen,"+
                 "user.inhealth_cek_eligibilitas,user.inhealth_referensi_jenpel_ruang_rawat,user.inhealth_referensi_poli,user.inhealth_referensi_faskes,"+
                 "user.inhealth_sjp,user.piutang_ralan,user.piutang_ranap,user.detail_piutang_penjab,user.lama_pelayanan_ralan,user.catatan_pasien,"+
                 "user.rl4b,user.rl4asebab,user.rl4bsebab,user.data_HAIs,user.harian_HAIs,user.bulanan_HAIs,user.hitung_bor,user.perusahaan_pasien,"+
@@ -1207,7 +1207,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
                     harian_paket_bhp=rs.getBoolean("harian_paket_bhp");bulanan_paket_bhp=rs.getBoolean("bulanan_paket_bhp");piutang_pasien2=rs.getBoolean("piutang_pasien2");bpjs_referensi_faskes=rs.getBoolean("bpjs_referensi_faskes");bpjs_sep=rs.getBoolean("bpjs_sep");pengambilan_utd=rs.getBoolean("pengambilan_utd");tarif_utd=rs.getBoolean("tarif_utd");pengambilan_utd2=rs.getBoolean("pengambilan_utd2");utd_medis_rusak=rs.getBoolean("utd_medis_rusak");pengambilan_penunjang_utd=rs.getBoolean("pengambilan_penunjang_utd");
                     pengambilan_penunjang_utd2=rs.getBoolean("pengambilan_penunjang_utd2");utd_penunjang_rusak=rs.getBoolean("utd_penunjang_rusak");suplier_penunjang=rs.getBoolean("suplier_penunjang");utd_donor=rs.getBoolean("utd_donor");bpjs_monitoring_klaim=rs.getBoolean("bpjs_monitoring_klaim");utd_cekal_darah=rs.getBoolean("utd_cekal_darah");utd_komponen_darah=rs.getBoolean("utd_komponen_darah");utd_stok_darah=rs.getBoolean("utd_stok_darah");utd_pemisahan_darah=rs.getBoolean("utd_pemisahan_darah");harian_kamar=rs.getBoolean("harian_kamar");
                     rincian_piutang_pasien=rs.getBoolean("rincian_piutang_pasien");keuntungan_beri_obat_nonpiutang=rs.getBoolean("keuntungan_beri_obat_nonpiutang");reklasifikasi_ralan=rs.getBoolean("reklasifikasi_ralan");reklasifikasi_ranap=rs.getBoolean("reklasifikasi_ranap");utd_penyerahan_darah=rs.getBoolean("utd_penyerahan_darah");hutang_obat=rs.getBoolean("hutang_obat");riwayat_obat_alkes_bhp=rs.getBoolean("riwayat_obat_alkes_bhp");sensus_harian_poli=rs.getBoolean("sensus_harian_poli");rl4a=rs.getBoolean("rl4a");
-                    aplicare_referensi_kamar=rs.getBoolean("aplicare_referensi_kamar");aplicare_ketersediaan_kamar=rs.getBoolean("aplicare_ketersediaan_kamar");inacbg_klaim_baru_otomatis=rs.getBoolean("inacbg_klaim_baru_otomatis");inacbg_klaim_baru_manual=rs.getBoolean("inacbg_klaim_baru_manual");inacbg_coder_nik=rs.getBoolean("inacbg_coder_nik");mutasi_berkas=rs.getBoolean("mutasi_berkas");akun_piutang=rs.getBoolean("akun_piutang");harian_kso=rs.getBoolean("harian_kso");bulanan_kso=rs.getBoolean("bulanan_kso");
+                    aplicare_referensi_kamar=rs.getBoolean("aplicare_referensi_kamar");aplicare_ketersediaan_kamar=rs.getBoolean("aplicare_ketersediaan_kamar");inacbg_klaim_baru_otomatis=rs.getBoolean("inacbg_klaim_baru_otomatis");inacbg_klaim_baru_manual=rs.getBoolean("inacbg_klaim_baru_manual");inacbg_coder_nik=rs.getBoolean("inacbg_coder_nik");inadrg_klaim=rs.getBoolean("inadrg_klaim");mutasi_berkas=rs.getBoolean("mutasi_berkas");akun_piutang=rs.getBoolean("akun_piutang");harian_kso=rs.getBoolean("harian_kso");bulanan_kso=rs.getBoolean("bulanan_kso");
                     harian_menejemen=rs.getBoolean("harian_menejemen");bulanan_menejemen=rs.getBoolean("bulanan_menejemen");inhealth_cek_eligibilitas=rs.getBoolean("inhealth_cek_eligibilitas");inhealth_referensi_jenpel_ruang_rawat=rs.getBoolean("inhealth_referensi_jenpel_ruang_rawat");inhealth_referensi_poli=rs.getBoolean("inhealth_referensi_poli");inhealth_referensi_faskes=rs.getBoolean("inhealth_referensi_faskes");inhealth_sjp=rs.getBoolean("inhealth_sjp");piutang_ralan=rs.getBoolean("piutang_ralan");piutang_ranap=rs.getBoolean("piutang_ranap");
                     detail_piutang_penjab=rs.getBoolean("detail_piutang_penjab");lama_pelayanan_ralan=rs.getBoolean("lama_pelayanan_ralan");catatan_pasien=rs.getBoolean("catatan_pasien");rl4b=rs.getBoolean("rl4b");rl4asebab=rs.getBoolean("rl4asebab");rl4bsebab=rs.getBoolean("rl4bsebab");data_HAIs=rs.getBoolean("data_HAIs");harian_HAIs=rs.getBoolean("harian_HAIs");bulanan_HAIs=rs.getBoolean("bulanan_HAIs");hitung_bor=rs.getBoolean("hitung_bor");perusahaan_pasien=rs.getBoolean("perusahaan_pasien");resep_dokter=rs.getBoolean("resep_dokter");
                     lama_pelayanan_apotek=rs.getBoolean("lama_pelayanan_apotek");hitung_alos=rs.getBoolean("hitung_alos");detail_tindakan=rs.getBoolean("detail_tindakan");rujukan_poli_internal=rs.getBoolean("rujukan_poli_internal");rekap_poli_anak=rs.getBoolean("rekap_poli_anak");grafik_kunjungan_poli=rs.getBoolean("grafik_kunjungan_poli");grafik_kunjungan_perdokter=rs.getBoolean("grafik_kunjungan_perdokter");grafik_kunjungan_perpekerjaan=rs.getBoolean("grafik_kunjungan_perpekerjaan");grafik_kunjungan_perpendidikan=rs.getBoolean("grafik_kunjungan_perpendidikan");
@@ -3497,6 +3497,10 @@ public class DlgUpdateUser extends javax.swing.JDialog {
 
         if("[L]Coder NIK INACBG".toLowerCase().contains(TCari.getText().toLowerCase())){
             tabMode.addRow(new Object[]{false,"[L]Coder NIK INACBG",inacbg_coder_nik});
+        }
+
+        if("[L]INADRG".toLowerCase().contains(TCari.getText().toLowerCase())){
+            tabMode.addRow(new Object[]{false,"[L]INADRG",inadrg_klaim});
         }
 
         if("[L]Cek Eligibilitas Inhealth".toLowerCase().contains(TCari.getText().toLowerCase())){
@@ -8388,6 +8392,10 @@ public class DlgUpdateUser extends javax.swing.JDialog {
 
             if("[L]Coder NIK INACBG".equals(tbUser.getValueAt(i,1).toString())){
                 Sequel.mengedit("user","id_user=AES_ENCRYPT('"+TKd.getText()+"','nur')","inacbg_coder_nik='"+tbUser.getValueAt(i,2).toString()+"'");
+            }
+
+            if("[L]INADRG".equals(tbUser.getValueAt(i,1).toString())){
+                Sequel.mengedit("user","id_user=AES_ENCRYPT('"+TKd.getText()+"','nur')","inadrg_klaim='"+tbUser.getValueAt(i,2).toString()+"'");
             }
 
             if("[L]Cek Eligibilitas Inhealth".equals(tbUser.getValueAt(i,1).toString())){

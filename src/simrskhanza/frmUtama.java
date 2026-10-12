@@ -101,6 +101,7 @@ import bridging.CoronaDiagnosa;
 import bridging.INACBGCariCoderNIK;
 import bridging.INACBGCoderNIK;
 import bridging.INACBGHybrid;
+import integration_idrg.DlgListKlaim;
 import bridging.InhealthCekEligibilitas;
 import bridging.InhealthCekReferensiFaskes;
 import bridging.InhealthCekReferensiPoli;
@@ -1246,6 +1247,7 @@ public class frmUtama extends javax.swing.JFrame {
     private final validasi Valid=new validasi();
     private final INACBGHybrid inacbgklaim=new INACBGHybrid(this,false);
     private final INACBGCariCoderNIK cariNIK=new INACBGCariCoderNIK(this,false);
+    private final DlgListKlaim inadrgklaim=new DlgListKlaim(this,false);
     private static frmUtama myInstance;
     private final java.util.List<Window> dialogTersembunyi = new java.util.ArrayList<>();
     private final java.util.Map<Window, Point> posisiDialogModal = new java.util.HashMap<>();
@@ -1556,6 +1558,7 @@ public class frmUtama extends javax.swing.JFrame {
         btnInaCBGKlaimBaruOtomatis = new widget.ButtonBig();
         btnInaCBGKlaimBaruManual = new widget.ButtonBig();
         btnInaCBGCoderNIK = new widget.ButtonBig();
+        btnINADRG = new widget.ButtonBig();
         btnMutasiBerkas = new widget.ButtonBig();
         btnAkunPiutang = new widget.ButtonBig();
         btnRHKSO = new widget.ButtonBig();
@@ -4436,6 +4439,17 @@ public class frmUtama extends javax.swing.JFrame {
         btnInaCBGKlaimBaruManual.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnInaCBGKlaimBaruManualActionPerformed(evt);
+            }
+        });
+
+        btnINADRG.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/inadrg.png"))); // NOI18N
+        btnINADRG.setText("INADRG");
+        btnINADRG.setIconTextGap(0);
+        btnINADRG.setName("btnINADRG"); // NOI18N
+        btnINADRG.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnINADRG.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnINADRGActionPerformed(evt);
             }
         });
 
@@ -11484,6 +11498,14 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             }            
         }
     }//GEN-LAST:event_btnInaCBGKlaimBaruOtomatisActionPerformed
+
+    private void btnINADRGActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        inadrgklaim.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        inadrgklaim.setLocationRelativeTo(PanelUtama);
+        inadrgklaim.setVisible(true);
+    }
 
     private void btnInaCBGKlaimBaruManualActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnInaCBGKlaimBaruManualActionPerformed
         if(akses.getkode().equals("Admin Utama")){
@@ -23911,6 +23933,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private widget.ButtonBig btnInaCBGKlaimBaruManual;
     private widget.ButtonBig btnInaCBGKlaimBaruManual2;
     private widget.ButtonBig btnInaCBGKlaimBaruOtomatis;
+    private widget.ButtonBig btnINADRG;
     private widget.ButtonBig btnIndustriFarmasi;
     private widget.ButtonBig btnInhealthSJP;
     private widget.ButtonBig btnInputPenjualan;
@@ -27487,6 +27510,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 Panelmenu.add(btnInaCBGKlaimBaruManual2);
                 jmlmenu++;
             } 
+
+            if(akses.getinadrg_klaim()==true){
+                Panelmenu.add(btnINADRG);
+                jmlmenu++;
+            }
 
             if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){
                 Panelmenu.add(btnReferensiKamarInhealth);
@@ -33551,6 +33579,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             Panelmenu.add(btnInaCBGKlaimBaruManual2);
             jmlmenu++;
         } 
+
+        if(akses.getinadrg_klaim()==true){
+            Panelmenu.add(btnINADRG);
+            jmlmenu++;
+        }
 
         if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){
             Panelmenu.add(btnReferensiKamarInhealth);
@@ -40783,6 +40816,13 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 jmlmenu++;
             }                
         } 
+
+        if(akses.getinadrg_klaim()==true){
+            if(btnINADRG.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnINADRG);
+                jmlmenu++;
+            }
+        }
 
         if(akses.getinhealth_referensi_jenpel_ruang_rawat()==true){
             if(btnReferensiKamarInhealth.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
