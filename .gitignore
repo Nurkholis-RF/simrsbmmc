@@ -5,6 +5,8 @@
 /dist/
 *.class
 *.jar
+database/*.sql
+*.sql
 
 # ==========================================
 # Folder & File Settings IDE (Eclipse / NetBeans / VS Code / IntelliJ)
