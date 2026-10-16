@@ -40,4 +40,4 @@ database/*.sql
 .DS_Store
 Thumbs.db
 *.log
-*.tmp
+*.tmpcontoh package/
