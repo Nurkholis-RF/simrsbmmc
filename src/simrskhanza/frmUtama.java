@@ -1255,6 +1255,11 @@ public class frmUtama extends javax.swing.JFrame {
     private PreparedStatement ps;
     private ResultSet rs;
     private final Properties prop = new Properties();  
+    private static final int BATAS_GAGAL_LOGIN = 3;
+    private static final long DURASI_LOCK_LOGIN_NANOS = 5L * 60 * 1000 * 1000000;
+    private int jumlahGagalLogin = 0;
+    private long loginTerkunciSampaiNanos = 0L;
+    private boolean loginSedangTerkunci = false;
     private int jmlmenu=0,grid=0,tinggi=0,i=0,menuawal=0;
     private String coder_nik="",pilihpage="",judulform="",tampilkantni=Sequel.cariIsi("select set_tni_polri.tampilkan_tni_polri from set_tni_polri"),
             AKTIFKANTRACKSQL=koneksiDB.AKTIFKANTRACKSQL();
@@ -8320,6 +8325,20 @@ public class frmUtama extends javax.swing.JFrame {
     }//GEN-LAST:event_BtnLogActionPerformed
 
     private void BtnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnLoginActionPerformed
+        long sisaLockNanos = loginTerkunciSampaiNanos - System.nanoTime();
+        if(loginSedangTerkunci && sisaLockNanos > 0){
+            long sisaDetik = (sisaLockNanos + 999999999L) / 1000000000L;
+            JOptionPane.showMessageDialog(null,
+                    "Login dikunci sementara. Silakan coba lagi dalam "
+                    + (sisaDetik / 60) + " menit " + (sisaDetik % 60) + " detik.",
+                    "Login Dikunci", JOptionPane.WARNING_MESSAGE);
+            return;
+        }else if(loginSedangTerkunci){
+            loginTerkunciSampaiNanos = 0L;
+            loginSedangTerkunci = false;
+            jumlahGagalLogin = 0;
+        }
+
         if(edAdmin.getText().trim().equals("")){
             Valid.textKosong(edAdmin,"ID User");
         }else if(edPwd.getText().trim().equals("")){
@@ -8332,6 +8351,9 @@ public class frmUtama extends javax.swing.JFrame {
                 cacheregistrasi.reset();
                 akses.setData(edAdmin.getText(),edPwd.getText());        
                 if(akses.getjml1()>=1){    
+                    jumlahGagalLogin = 0;
+                    loginTerkunciSampaiNanos = 0L;
+                    loginSedangTerkunci = false;
                     BtnMenu.setEnabled(true);
                     BtnToolReg.setEnabled(true);
                     BtnToolKamnap.setEnabled(true);
@@ -8362,6 +8384,9 @@ public class frmUtama extends javax.swing.JFrame {
                         Sequel.menyimpan("tracker","'Admin Utama',current_date(),current_time()","Login");
                     }
                 }else if(akses.getjml2()>=1){  
+                    jumlahGagalLogin = 0;
+                    loginTerkunciSampaiNanos = 0L;
+                    loginSedangTerkunci = false;
                     BtnMenu.setEnabled(true);
                     DlgLogin.dispose();
                     BtnLog.setText("Log Out");
@@ -8413,7 +8438,19 @@ public class frmUtama extends javax.swing.JFrame {
                         Sequel.menyimpan("tracker","'"+edAdmin.getText()+"',current_date(),current_time()","Login");
                     }
                 }else if((akses.getjml1()==0)&&(akses.getjml2()==0)){
-                    JOptionPane.showMessageDialog(null,"Maaf, Gagal login. ID User atau password ada yang salah ...!");
+                    jumlahGagalLogin++;
+                    if(jumlahGagalLogin >= BATAS_GAGAL_LOGIN){
+                        loginTerkunciSampaiNanos = System.nanoTime() + DURASI_LOCK_LOGIN_NANOS;
+                        loginSedangTerkunci = true;
+                        JOptionPane.showMessageDialog(null,
+                                "Maaf, login dikunci selama 5 menit karena 3 kali percobaan login gagal.",
+                                "Login Dikunci", JOptionPane.WARNING_MESSAGE);
+                    }else{
+                        JOptionPane.showMessageDialog(null,
+                                "Maaf, Gagal login. ID User atau password ada yang salah ...! "
+                                + "Percobaan gagal " + jumlahGagalLogin + " dari " + BATAS_GAGAL_LOGIN + ".",
+                                "Login Gagal", JOptionPane.ERROR_MESSAGE);
+                    }
                     BtnToolReg.setEnabled(false);
                     BtnToolKamnap.setEnabled(false);
                     BtnToolKasir.setEnabled(false);

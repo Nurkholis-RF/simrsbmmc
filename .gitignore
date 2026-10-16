@@ -7,6 +7,8 @@
 *.jar
 database/*.sql
 *.sql
+!setting/add_inadrg_klaim_permission.sql
+!setting/update_user_permissions.sql
 
 # ==========================================
 # Folder & File Settings IDE (Eclipse / NetBeans / VS Code / IntelliJ)
