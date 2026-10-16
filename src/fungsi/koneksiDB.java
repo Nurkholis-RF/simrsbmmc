@@ -1386,6 +1386,46 @@ public class koneksiDB {
         }
         return var;
     }
+
+    public static String AETITLEORTHANC(){
+        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
+            prop.loadFromXML(fis);
+            var=prop.getProperty("AETITLEORTHANC");
+        }catch(Exception e){
+            var="";
+        }
+        return var;
+    }
+
+    public static String AETITLEDICOMROUTER(){
+        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
+            prop.loadFromXML(fis);
+            var=prop.getProperty("AETITLEDICOMROUTER");
+        }catch(Exception e){
+            var="";
+        }
+        return var;
+    }
+
+    public static String URLDICOMROUTER(){
+        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
+            prop.loadFromXML(fis);
+            var=prop.getProperty("URLDICOMROUTER");
+        }catch(Exception e){
+            var="";
+        }
+        return var;
+    }
+
+    public static String PORTDICOMROUTER(){
+        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
+            prop.loadFromXML(fis);
+            var=EnkripsiAES.decrypt(prop.getProperty("PORTDICOMROUTER"));
+        }catch(Exception e){
+            var="";
+        }
+        return var;
+    }
     
     public static String ADDANTRIANAPIMOBILEJKN(){
         try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
@@ -1811,6 +1851,9 @@ public class koneksiDB {
         try {
             prop.loadFromXML(new FileInputStream("setting/database.xml"));
             var = prop.getProperty("URLAPPLINKSATUSEHAT");
+            if (var == null) {
+                var = "";
+            }
         } catch (Exception e) {
             var = "";
         }
@@ -1821,6 +1864,52 @@ public class koneksiDB {
         try {
             prop.loadFromXML(new FileInputStream("setting/database.xml"));
             var = prop.getProperty("IDORGBPJSSATUSEHAT");
+            if (var == null) {
+                var = "";
+            }
+        } catch (Exception e) {
+            var = "";
+        }
+        return var;
+    }
+
+    public static String URLSNOMEDAPI() {
+        try {
+            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            var = prop.getProperty("URLSNOMEDAPI");
+            if (var == null) {
+                var = "";
+            }
+        } catch (Exception e) {
+            var = "";
+        }
+        return var;
+    }
+
+    public static String KEYEKLAIM() {
+        try {
+            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            var = EnkripsiAES.decrypt(prop.getProperty("KEYEKLAIM"));
+        } catch (Exception e) {
+            var = "";
+        }
+        return var;
+    }
+
+    public static String WSEKLAIM() {
+        try {
+            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            var = EnkripsiAES.decrypt(prop.getProperty("WSEKLAIM"));
+        } catch (Exception e) {
+            var = "";
+        }
+        return var;
+    }
+
+    public static String KELASRSEKLAIM() {
+        try {
+            prop.loadFromXML(new FileInputStream("setting/database.xml"));
+            var = prop.getProperty("KELASRSEKLAIM");
         } catch (Exception e) {
             var = "";
         }

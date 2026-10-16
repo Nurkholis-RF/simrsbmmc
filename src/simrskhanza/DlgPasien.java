@@ -21,7 +21,7 @@ import bridging.DUKCAPILCekNIK;
 import bridging.DUKCAPILJakartaCekNik;
 import bridging.PCareNIK;
 import bridging.PCarePeserta;
-import bridging.SatuSehatCekNIK;
+import satusehatklaim.SatuSehatCekNIK_v2;
 import bridging.YaskiReferensiKabupaten;
 import bridging.YaskiReferensiKecamatan;
 import bridging.YaskiReferensiKelurahan;
@@ -764,6 +764,7 @@ public class DlgPasien extends javax.swing.JDialog {
         TNo = new widget.TextBox();
         jLabel15 = new widget.Label();
         TKtp = new widget.TextBox();
+        CekIHS = new widget.Button();
         DTPDaftar = new widget.Tanggal();
         jLabel22 = new widget.Label();
         jLabel17 = new widget.Label();
@@ -2549,6 +2550,20 @@ public class DlgPasien extends javax.swing.JDialog {
         FormInput.add(TKtp);
         TKtp.setBounds(743, 132, 130, 23);
 
+        CekIHS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Search-16x16.png"))); // NOI18N
+        CekIHS.setMnemonic('I');
+        CekIHS.setText("Cek IHS");
+        CekIHS.setToolTipText("Cek status IHS pasien di SATUSEHAT");
+        CekIHS.setName("CekIHS"); // NOI18N
+        CekIHS.setPreferredSize(new java.awt.Dimension(100, 23));
+        CekIHS.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                CekIHSActionPerformed(evt);
+            }
+        });
+        FormInput.add(CekIHS);
+        CekIHS.setBounds(880, 132, 100, 23);
+
         DTPDaftar.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "27-09-2026" }));
         DTPDaftar.setDisplayFormat("dd-MM-yyyy");
         DTPDaftar.setName("DTPDaftar"); // NOI18N
@@ -3841,6 +3856,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                     Sequel.queryu2("delete from set_no_rkm_medis");
                     Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
                 }                
+                cekAtauBuatIhsLatar(TKtp.getText());
                 emptTeks(); 
             }else{
                 autoNomor();
@@ -3872,6 +3888,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                         Sequel.queryu2("delete from set_no_rkm_medis");
                         Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
                     }                
+                    cekAtauBuatIhsLatar(TKtp.getText());
                     emptTeks(); 
                 }else{
                     autoNomor();
@@ -3903,6 +3920,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             Sequel.queryu2("delete from set_no_rkm_medis");
                             Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
                         }                
+                        cekAtauBuatIhsLatar(TKtp.getText());
                         emptTeks(); 
                     }else{
                         autoNomor();
@@ -3934,6 +3952,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                 Sequel.queryu2("delete from set_no_rkm_medis");
                                 Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
                             }                
+                            cekAtauBuatIhsLatar(TKtp.getText());
                             emptTeks(); 
                         }else{
                             autoNomor();
@@ -3965,6 +3984,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                     Sequel.queryu2("delete from set_no_rkm_medis");
                                     Sequel.queryu2("insert into set_no_rkm_medis values(?)",1,new String[]{TNo.getText()});            
                                 }                
+                                cekAtauBuatIhsLatar(TKtp.getText());
                                 emptTeks(); 
                             }else{
                                 TNm.requestFocus();
@@ -4237,6 +4257,7 @@ private void BtnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST
                     tbPasien.setValueAt(PropinsiPj.getText(),tbPasien.getSelectedRow(), 44);
                 }
                     
+                cekAtauBuatIhsLatar(TKtp.getText());
                 emptTeks();
                 TabRawat.setSelectedIndex(1);
             }
@@ -8537,7 +8558,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
             JOptionPane.showMessageDialog(null,"Silahkan isi terlebih dahulu NIK/No.KTP..!!");
         }else{
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-            SatuSehatCekNIK cekViaSatuSehat=new SatuSehatCekNIK();
+            SatuSehatCekNIK_v2 cekViaSatuSehat=new SatuSehatCekNIK_v2();
             cekViaSatuSehat.tampil(TKtp.getText());
             TNm.setText(cekViaSatuSehat.name);
             CmbJk.setSelectedItem(cekViaSatuSehat.gender.toUpperCase());
@@ -8560,6 +8581,130 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
             this.setCursor(Cursor.getDefaultCursor());
         }
     }//GEN-LAST:event_MnViaSatuSehatNikActionPerformed
+
+    private void CekIHSActionPerformed(java.awt.event.ActionEvent evt) {
+        String nik = TKtp.getText().trim();
+        if (nik.equals("")) {
+            TKtp.requestFocus();
+            JOptionPane.showMessageDialog(null, "Silahkan isi terlebih dahulu NIK/No.KTP..!!");
+            return;
+        }
+        if (!nik.matches("\\d{16}")) {
+            TKtp.requestFocus();
+            JOptionPane.showMessageDialog(null, "Maaf, NIK harus 16 digit angka..!!");
+            return;
+        }
+
+        SatuSehatCekNIK_v2 cekNik = new SatuSehatCekNIK_v2();
+        SatuSehatCekNIK_v2.HasilIHS hasil;
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            hasil = cekNik.cekIHS(nik);
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+        if (hasil.ada()) {
+            JOptionPane.showMessageDialog(null, ringkasanIHS(hasil),
+                    "Cek IHS Satu Sehat", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (hasil.status.equals(SatuSehatCekNIK_v2.IHS_GAGAL)) {
+            JOptionPane.showMessageDialog(null, hasil.pesan + "\nSilahkan coba lagi.",
+                    "Cek IHS Satu Sehat", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (!hasil.status.equals(SatuSehatCekNIK_v2.IHS_TIDAK_DITEMUKAN) || hasil.adaTanpaIhs) {
+            JOptionPane.showMessageDialog(null, hasil.pesan,
+                    "Cek IHS Satu Sehat", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(null,
+                hasil.pesan + "\n\nDaftarkan pasien ini ke SATUSEHAT sekarang?",
+                "Cek IHS Satu Sehat", JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE) != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        SatuSehatCekNIK_v2.HasilIHS daftar;
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            daftar = cekNik.daftarkanPasien(nik);
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+        JOptionPane.showMessageDialog(null,
+                daftar.ada() ? ringkasanIHS(daftar) : daftar.pesan,
+                "Daftar Pasien Satu Sehat",
+                daftar.ada() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    private String ringkasanIHS(SatuSehatCekNIK_v2.HasilIHS hasil) {
+        StringBuilder isi = new StringBuilder();
+        isi.append("IHS Number      : ").append(hasil.ihs);
+        if (!hasil.nama.equals("")) {
+            isi.append("\nNama            : ").append(hasil.nama);
+        }
+        if (!hasil.gender.equals("")) {
+            isi.append("\nJenis Kelamin   : ").append(hasil.gender);
+        }
+        if (!hasil.tglLahir.equals("")) {
+            isi.append("\nTanggal Lahir   : ").append(hasil.tglLahir);
+        }
+        if (!hasil.nikServer.equals("")) {
+            isi.append("\nNIK di server   : ").append(hasil.nikServer);
+        }
+        if (!hasil.aktif.equals("")) {
+            isi.append("\nStatus          : ").append(hasil.aktif);
+        }
+        isi.append("\n\n").append(hasil.pesan);
+        return isi.toString();
+    }
+
+    private void cekAtauBuatIhsLatar(final String nik) {
+        final String bersih = (nik == null) ? "" : nik.trim();
+        if (!bersih.matches("\\d{16}")) {
+            return;
+        }
+        Thread pekerja = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                SatuSehatCekNIK_v2.HasilIHS hasil;
+                try {
+                    hasil = new SatuSehatCekNIK_v2().cekIHSAtauBuat(bersih);
+                } catch (Throwable e) {
+                    System.out.println("Notifikasi IHS pasien " + bersih + " : " + e);
+                    tampilkanHasilIhs(null, e.toString());
+                    return;
+                }
+                System.out.println("IHS pasien " + bersih + " : " + hasil.status + " - " + hasil.pesan);
+                tampilkanHasilIhs(hasil, null);
+            }
+        }, "ihs-pasien-" + bersih);
+        pekerja.setDaemon(true);
+        pekerja.start();
+    }
+
+    private void tampilkanHasilIhs(final SatuSehatCekNIK_v2.HasilIHS hasil, final String galat) {
+        javax.swing.SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                if (hasil == null) {
+                    JOptionPane.showMessageDialog(null,
+                            "Gagal memproses IHS pasien.\n\nSebabnya:\n" + galat,
+                            "IHS Satu Sehat", JOptionPane.ERROR_MESSAGE);
+                } else if (hasil.ada()) {
+                    JOptionPane.showMessageDialog(null, ringkasanIHS(hasil),
+                            "IHS Satu Sehat", JOptionPane.INFORMATION_MESSAGE);
+                } else if (hasil.status.equals(SatuSehatCekNIK_v2.IHS_GAGAL)) {
+                    JOptionPane.showMessageDialog(null, hasil.pesan,
+                            "IHS Satu Sehat", JOptionPane.ERROR_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(null, hasil.pesan,
+                            "IHS Satu Sehat", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        });
+    }
 
     private void CmbKeluargaKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CmbKeluargaKeyPressed
         Valid.pindah(evt,NmIbu,Saudara);
@@ -8875,6 +9020,7 @@ private void KabupatenMouseMoved(java.awt.event.MouseEvent evt) {//GEN-FIRST:eve
     private widget.ScrollPane Scroll4;
     private widget.TextBox TCari;
     private widget.TextBox TKtp;
+    private widget.Button CekIHS;
     private widget.TextBox TNm;
     private widget.TextBox TNo;
     private widget.TextBox TNoPeserta;

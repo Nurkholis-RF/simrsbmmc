@@ -28,7 +28,7 @@ import surat.SuratKontrol;
 import bridging.InhealthDataSJP;
 import bridging.PCareDataPendaftaran;
 import bridging.SisruteRujukanKeluar;
-import bridging.SatuSehatKirimEncounter;
+import satusehatklaim.SatuSehatEncounterReg;
 import laporan.DlgDiagnosaPenyakit;
 import laporan.DlgFrekuensiPenyakitRalan;
 import keuangan.DlgBilingRalan;
@@ -19762,10 +19762,56 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     }
 
     private void BtnEncounterActionPerformed(java.awt.event.ActionEvent evt) {
-        SatuSehatKirimEncounter dialog = new SatuSehatKirimEncounter(null, false);
-        dialog.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
-        dialog.setLocationRelativeTo(internalFrame1);
-        dialog.setVisible(true);
+        java.util.List<String> daftar = new java.util.ArrayList<>();
+        for (int baris = 0; baris < tbPetugas.getRowCount(); baris++) {
+            if (tbPetugas.getValueAt(baris, 0).toString().equals("true")) {
+                daftar.add(tbPetugas.getValueAt(baris, 2).toString());
+            }
+        }
+        if (daftar.isEmpty() && tbPetugas.getSelectedRow() != -1) {
+            daftar.add(tbPetugas.getValueAt(tbPetugas.getSelectedRow(), 2).toString());
+        }
+        if (daftar.isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, silahkan pilih dulu kunjungan yang mau dikirim..!!");
+            return;
+        }
+
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        StringBuilder pesan = new StringBuilder();
+        int berhasil = 0;
+        try {
+            SatuSehatEncounterReg encounter = new SatuSehatEncounterReg();
+            for (String noRawat : daftar) {
+                SatuSehatEncounterReg.Hasil hasil = encounter.kirim(noRawat);
+                if (hasil.berhasil) {
+                    berhasil++;
+                }
+                pesan.append(noRawat).append(" : ").append(hasil.pesan).append("\n");
+            }
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+        JOptionPane.showMessageDialog(null,
+                "Berhasil " + berhasil + " dari " + daftar.size() + " kunjungan.\n\n" + pesan,
+                "Encounter Satu Sehat",
+                berhasil == daftar.size() ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+    }
+
+    private void kirimEncounterAwalLatar(final String noRawat) {
+        if (noRawat == null || noRawat.trim().equals("")) {
+            return;
+        }
+        final String no = noRawat.trim();
+        Thread pekerja = new Thread(() -> {
+            try {
+                SatuSehatEncounterReg.Hasil hasil = new SatuSehatEncounterReg().kirim(no);
+                System.out.println("Encounter awal " + no + " : " + hasil.pesan);
+            } catch (Throwable e) {
+                System.out.println("Notifikasi Encounter awal " + no + " : " + e);
+            }
+        }, "encounter-awal-" + no);
+        pekerja.setDaemon(true);
+        pekerja.start();
     }
 
     private void BtnEncounterKeyPressed(java.awt.event.KeyEvent evt) {
@@ -19795,6 +19841,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
 
             Sequel.meghapus("referensi_mobilejkn_bpjs_batal", "nobooking", Booking.getText());
             Sequel.queryu("UPDATE reg_periksa SET jam_reg=current_time() WHERE no_rawat=?", TNoRw.getText());
+            kirimEncounterAwalLatar(TNoRw.getText());
             getData();
         } finally {
             this.setCursor(Cursor.getDefaultCursor());
@@ -20729,6 +20776,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         
         if(ceksukses==true){
             UpdateUmur(); 
+            kirimEncounterAwalLatar(TNoRw.getText());
             if(!AsalRujukan.getText().equals("")){
                 Valid.autoNomer3("select ifnull(MAX(CONVERT(RIGHT(rujuk_masuk.no_rawat,4),signed)),0) from reg_periksa inner join rujuk_masuk on reg_periksa.no_rawat=rujuk_masuk.no_rawat where reg_periksa.tgl_registrasi='"+Valid.SetTgl(DTPReg.getSelectedItem()+"")+"' ","BR/"+dateformat.format(DTPReg.getDate())+"/",4,NoBalasan);
                 
