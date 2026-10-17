@@ -5,13 +5,12 @@
 /dist/
 *.class
 *.jar
-database/*.sql
+
+# Abaikan semua file SQL
 *.sql
-!setting/add_inadrg_klaim_permission.sql
-!setting/update_user_permissions.sql
 
 # ==========================================
-# Folder & File Settings IDE (Eclipse / NetBeans / VS Code / IntelliJ)
+# Folder & File Settings IDE
 # ==========================================
 .settings/
 .project
@@ -21,6 +20,7 @@ database/*.sql
 *.iml
 *.ipr
 *.iws
+contoh\ package/
 
 # ==========================================
 # NetBeans Specific Files
@@ -30,7 +30,6 @@ database/*.sql
 /nbproject/profiler-build-impl.xml
 /nbproject/xml-resources/
 /nbbuild/
-/dist/
 /nbdist/
 .nb-gradle/
 
@@ -40,5 +39,4 @@ database/*.sql
 .DS_Store
 Thumbs.db
 *.log
-*.tmpcontoh package/
-contoh package/
+*.tmp
