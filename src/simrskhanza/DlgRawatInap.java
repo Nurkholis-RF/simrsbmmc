@@ -198,6 +198,10 @@ public final class DlgRawatInap extends javax.swing.JDialog {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
     private Connection koneksi=koneksiDB.condb();
+    private javax.swing.JPanel panelPencarianMenu;
+    private javax.swing.JTextField pencarianMenu;
+    private final java.util.Map<java.awt.Component, Boolean> visibilitasMenuSebelumCari =
+            new java.util.IdentityHashMap<>();
     private PreparedStatement ps,ps2,ps3,ps4,ps5,ps6;
     private ResultSet rs;
     private int i=0,tinggi=0;
@@ -212,6 +216,8 @@ public final class DlgRawatInap extends javax.swing.JDialog {
         super(parent, modal);
         initComponents();
         initRawatInap();
+        tambahMenuSatuSehat();
+        tambahPencarianMenu();
 
         this.setLocation(8,1);
         setSize(885,674);
@@ -10685,15 +10691,189 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
             ChkAccor.setVisible(false);
             PanelAccor.setPreferredSize(new Dimension(205,HEIGHT));
             FormMenu.setVisible(true); 
+            if (panelPencarianMenu != null) {
+                panelPencarianMenu.setVisible(true);
+            }
             ChkAccor.setVisible(true);
         }else if(ChkAccor.isSelected()==false){  
             ChkAccor.setVisible(false);
             PanelAccor.setPreferredSize(new Dimension(15,HEIGHT));
             FormMenu.setVisible(false);    
+            if (panelPencarianMenu != null) {
+                panelPencarianMenu.setVisible(false);
+            }
             ChkAccor.setVisible(true);
         }
     }
     
+    private void tambahMenuSatuSehat() {
+        javax.swing.JPopupMenu popupMenu = new javax.swing.JPopupMenu();
+        popupMenu.add(buatMenuSatuSehat());
+        PopupSOAP.addSeparator();
+        PopupSOAP.add(buatMenuSatuSehat());
+
+        java.awt.event.MouseAdapter pemeriksaanPopupHandler = new java.awt.event.MouseAdapter() {
+            private void pilihKunjungan(java.awt.event.MouseEvent event) {
+                if (!event.isPopupTrigger()) {
+                    return;
+                }
+                javax.swing.JTable table = (javax.swing.JTable) event.getComponent();
+                int row = table.rowAtPoint(event.getPoint());
+                if (row < 0) {
+                    return;
+                }
+                table.setRowSelectionInterval(row, row);
+                int modelRow = table.convertRowIndexToModel(row);
+                Object noRawat = table.getModel().getValueAt(modelRow, 1);
+                if (noRawat != null) {
+                    TNoRw.setText(noRawat.toString().trim());
+                }
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent event) {
+                pilihKunjungan(event);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent event) {
+                pilihKunjungan(event);
+            }
+        };
+        tbPemeriksaan.addMouseListener(pemeriksaanPopupHandler);
+
+        java.awt.event.MouseAdapter popupHandler = new java.awt.event.MouseAdapter() {
+            private void tampilkanMenu(javax.swing.JTable table, java.awt.event.MouseEvent event) {
+                if (!event.isPopupTrigger() || popupMenu.isVisible()) {
+                    return;
+                }
+                int row = table.rowAtPoint(event.getPoint());
+                if (row < 0) {
+                    return;
+                }
+                table.setRowSelectionInterval(row, row);
+                int modelRow = table.convertRowIndexToModel(row);
+                Object noRawat = table.getModel().getValueAt(modelRow, 1);
+                if (noRawat == null || noRawat.toString().trim().isEmpty()) {
+                    return;
+                }
+                TNoRw.setText(noRawat.toString().trim());
+                popupMenu.show(table, event.getX(), event.getY());
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent event) {
+                tampilkanMenu((javax.swing.JTable) event.getComponent(), event);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent event) {
+                tampilkanMenu((javax.swing.JTable) event.getComponent(), event);
+            }
+        };
+        tbRawatDr.addMouseListener(popupHandler);
+        tbRawatPr.addMouseListener(popupHandler);
+        tbRawatDrPr.addMouseListener(popupHandler);
+    }
+
+    private javax.swing.JMenu buatMenuSatuSehat() {
+        javax.swing.JMenu menuSatuSehat = new javax.swing.JMenu();
+        menuSatuSehat.setBackground(new java.awt.Color(255, 255, 254));
+        menuSatuSehat.setForeground(new java.awt.Color(50, 50, 50));
+        menuSatuSehat.setFont(new java.awt.Font("Tahoma", 0, 11));
+        menuSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
+        menuSatuSehat.setText("Satu Sehat");
+
+        widget.MenuItem itemCekIhs = new widget.MenuItem();
+        itemCekIhs.setBackground(new java.awt.Color(255, 255, 254));
+        itemCekIhs.setForeground(new java.awt.Color(50, 50, 50));
+        itemCekIhs.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemCekIhs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemCekIhs.setText("Cek IHS");
+        itemCekIhs.addActionListener(evt -> satusehatrme.SSRMEAccess.cekIhsPasien(this, TNoRw.getText()));
+        menuSatuSehat.add(itemCekIhs);
+
+        menuSatuSehat.addSeparator();
+        widget.MenuItem itemRiwayat = new widget.MenuItem();
+        itemRiwayat.setBackground(new java.awt.Color(255, 255, 254));
+        itemRiwayat.setForeground(new java.awt.Color(50, 50, 50));
+        itemRiwayat.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemRiwayat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemRiwayat.setText("SSRME Riwayat Perawatan");
+        itemRiwayat.setEnabled(akses.getadmin()
+                || (akses.getssrme_shl() && akses.getdokter()));
+        itemRiwayat.addActionListener(evt -> satusehatrme.SSRMEAccess.buka(this, "shl", TNoRw.getText()));
+        menuSatuSehat.add(itemRiwayat);
+        return menuSatuSehat;
+    }
+
+    private void tambahPencarianMenu() {
+        panelPencarianMenu = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 3, 3));
+        panelPencarianMenu.setBackground(java.awt.Color.WHITE);
+        panelPencarianMenu.setPreferredSize(new java.awt.Dimension(190, 30));
+        javax.swing.JLabel ikonCari = new javax.swing.JLabel(
+                new javax.swing.ImageIcon(getClass().getResource("/picture/Search-16x16.png")));
+        javax.swing.JLabel labelCari = new javax.swing.JLabel("Cari:");
+        labelCari.setFont(new java.awt.Font("Tahoma", 0, 11));
+        pencarianMenu = new javax.swing.JTextField();
+        pencarianMenu.setFont(new java.awt.Font("Tahoma", 0, 11));
+        pencarianMenu.setToolTipText("Cari menu");
+        pencarianMenu.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 190, 190)),
+                javax.swing.BorderFactory.createEmptyBorder(2, 4, 2, 4)));
+        pencarianMenu.setPreferredSize(new java.awt.Dimension(105, 22));
+        panelPencarianMenu.add(ikonCari);
+        panelPencarianMenu.add(labelCari);
+        panelPencarianMenu.add(pencarianMenu);
+        PanelAccor.add(panelPencarianMenu, java.awt.BorderLayout.NORTH);
+
+        pencarianMenu.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void filterMenu() {
+                String query = pencarianMenu.getText().trim().toLowerCase(java.util.Locale.ROOT);
+                if (query.isEmpty()) {
+                    for (java.util.Map.Entry<java.awt.Component, Boolean> entry : visibilitasMenuSebelumCari.entrySet()) {
+                        entry.getKey().setVisible(entry.getValue());
+                    }
+                    visibilitasMenuSebelumCari.clear();
+                } else {
+                    if (visibilitasMenuSebelumCari.isEmpty()) {
+                        for (java.awt.Component component : FormMenu.getComponents()) {
+                            visibilitasMenuSebelumCari.put(component, component.isVisible());
+                        }
+                    }
+                    for (java.awt.Component component : FormMenu.getComponents()) {
+                        boolean visible = Boolean.TRUE.equals(visibilitasMenuSebelumCari.get(component));
+                        if (visible && component instanceof javax.swing.AbstractButton) {
+                            String text = ((javax.swing.AbstractButton) component).getText();
+                            visible = text != null && text.toLowerCase(java.util.Locale.ROOT).contains(query);
+                        }
+                        component.setVisible(visible);
+                    }
+                }
+                java.awt.Dimension size = FormMenu.getLayout().preferredLayoutSize(FormMenu);
+                FormMenu.setPreferredSize(new java.awt.Dimension(195, Math.max(40, size.height)));
+                FormMenu.revalidate();
+                FormMenu.repaint();
+                ScrollMenu.getViewport().setViewPosition(new java.awt.Point(0, 0));
+            }
+
+            @Override
+            public void insertUpdate(javax.swing.event.DocumentEvent event) {
+                filterMenu();
+            }
+
+            @Override
+            public void removeUpdate(javax.swing.event.DocumentEvent event) {
+                filterMenu();
+            }
+
+            @Override
+            public void changedUpdate(javax.swing.event.DocumentEvent event) {
+                filterMenu();
+            }
+        });
+    }
+
     private void initRawatInap(){
         BtnSkorBromagePascaAnestesi = new widget.Button();
         BtnSkorBromagePascaAnestesi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); 

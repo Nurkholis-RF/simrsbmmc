@@ -326,6 +326,7 @@ public final class DlgIGD extends javax.swing.JDialog {
     public DlgIGD(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        satusehatrme.SSRMEAccess.pasangMenuCekIhs(jPopupMenu1, MnBridging, tbPetugas, 2, this);
         initIGD();
 
         this.setLocation(8,1);
@@ -3522,7 +3523,7 @@ public final class DlgIGD extends javax.swing.JDialog {
         MnBridging.setBackground(new java.awt.Color(255, 255, 254));
         MnBridging.setForeground(new java.awt.Color(50, 50, 50));
         MnBridging.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnBridging.setText("Bridging");
+        MnBridging.setText("Bridging BPJS");
         MnBridging.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnBridging.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         MnBridging.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);

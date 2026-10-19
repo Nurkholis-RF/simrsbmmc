@@ -7,6 +7,7 @@ package fungsi;
 
 import AESsecurity.EnkripsiAES;
 import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
+import java.io.File;
 import java.io.FileInputStream;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -1278,23 +1279,73 @@ public class koneksiDB {
     }
     
     public static String URLAUTHSATUSEHAT(){
-        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
-            prop.loadFromXML(fis);
-            var=prop.getProperty("URLAUTHSATUSEHAT");
-        }catch(Exception e){
-            var=""; 
-        }
-        return var;
+        return readPlainSetting("URLAUTHSATUSEHAT");
     }
     
     public static String URLFHIRSATUSEHAT(){
-        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
-            prop.loadFromXML(fis);
-            var=prop.getProperty("URLFHIRSATUSEHAT");
-        }catch(Exception e){
-            var=""; 
+        return readPlainSetting("URLFHIRSATUSEHAT");
+    }
+
+    public static String URLSSRMEAPI(){
+        String configuredUrl = readPlainSetting("URLSSRMEAPI", false);
+        if (configuredUrl != null && !configuredUrl.trim().isEmpty()) {
+            return configuredUrl;
         }
-        return var;
+
+        String authUrl = readPlainSetting("URLAUTHSATUSEHAT", false);
+        try {
+            java.net.URI uri = new java.net.URI(authUrl == null ? "" : authUrl.trim());
+            String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(java.util.Locale.ROOT);
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            if ("https".equalsIgnoreCase(uri.getScheme())
+                    && ("api-satusehat.kemkes.go.id".equals(host)
+                    || "api-satusehat-stg.dto.kemkes.go.id".equals(host))
+                    && "/oauth2/v1".equals(path)
+                    && uri.getUserInfo() == null && uri.getPort() == -1
+                    && uri.getQuery() == null && uri.getFragment() == null) {
+                String derivedUrl = "https://" + host;
+                Logger.getLogger(koneksiDB.class.getName()).log(
+                        Level.WARNING,
+                        "URLSSRMEAPI tidak ditemukan pada {0}; origin SSRME diturunkan dari URLAUTHSATUSEHAT.",
+                        new File("setting/database.xml").getAbsolutePath());
+                return derivedUrl;
+            }
+        } catch (Exception e) {
+            Logger.getLogger(koneksiDB.class.getName()).log(
+                    Level.WARNING, "URLSSRMEAPI tidak tersedia dan origin OAuth tidak valid untuk fallback.", e);
+        }
+
+        Logger.getLogger(koneksiDB.class.getName()).log(
+                Level.SEVERE, "Key URLSSRMEAPI tidak ditemukan pada {0}, dan origin OAuth tidak dapat digunakan.",
+                new File("setting/database.xml").getAbsolutePath());
+        return "";
+    }
+
+    private static String readPlainSetting(String key) {
+        return readPlainSetting(key, true);
+    }
+
+    private static String readPlainSetting(String key, boolean logMissing) {
+        Properties settings = new Properties();
+        File configFile = new File("setting/database.xml");
+        try (FileInputStream fis = new FileInputStream(configFile)) {
+            settings.loadFromXML(fis);
+            String value = settings.getProperty(key);
+            if (value == null) {
+                if (logMissing) {
+                    Logger.getLogger(koneksiDB.class.getName()).log(
+                            Level.SEVERE, "Key {0} tidak ditemukan pada {1}.",
+                            new Object[]{key, configFile.getAbsolutePath()});
+                }
+                return null;
+            }
+            return value;
+        } catch (Exception e) {
+            Logger.getLogger(koneksiDB.class.getName()).log(
+                    Level.SEVERE, "Gagal membaca key " + key + " dari "
+                            + configFile.getAbsolutePath() + ".", e);
+            return "";
+        }
     }
     
     public static String KELURAHANSATUSEHAT(){

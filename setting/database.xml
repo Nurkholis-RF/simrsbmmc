@@ -96,11 +96,11 @@
     <entry key="URLAPICORONA">http://sirs.kemkes.go.id/fo/index.php</entry>
     <entry key="IDCORONA">l4nh5eVYrLAER/I2A4b3Tw==</entry>
     <entry key="PASSCORONA">l4nh5eVYrLAER/I2A4b3Tw==</entry>
-    <entry key="CLIENTIDSATUSEHAT">l4nh5eVYrLAER</entry>
-    <entry key="SECRETKEYSATUSEHAT">pHpIVf8/l4nh5eVYrLAER/yycBhfqp8=</entry>
-    <entry key="URLAUTHSATUSEHAT">https://tanyakemkes/oauth2/v1</entry> 
-    <entry key="URLFHIRSATUSEHAT">https://tanyakemnkes/fhir-r4/v1</entry>
-    <entry key="IDSATUSEHAT">l4nh5eVYrLAER</entry>
+    <entry key="CLIENTIDSATUSEHAT">lTPUEmdj9gFiKR2m+AHPY/HI3klC+vM8J7CUXow2O74Xr2v8rJLUsXOp/KFmmDtfsygB/1Y0MfjJ9geWGY48WQ==</entry>
+<entry key="SECRETKEYSATUSEHAT">frjohl5GgDMNUAOEq3gLZ3WYR1Y4WQL3vWoY/X472X4Hs1vFGOVye9/QlN6HARt580otvASyt89ieuG/xMJ9X2c2DPmFuJbi6stI4hG/tWo=</entry>
+<entry key="URLAUTHSATUSEHAT">https://api-satusehat.kemkes.go.id/oauth2/v1</entry>
+<entry key="URLFHIRSATUSEHAT">https://api-satusehat.kemkes.go.id/fhir-r4/v1</entry>
+<entry key="IDSATUSEHAT">BUn0ud3viOdwiNb1NG2K5g==</entry>
     <entry key="URLAPPLINKSATUSEHAT">https://tanyakemkes/ssm/tte</entry>
     <entry key="IDORGBPJSSATUSEHAT">100071505</entry>
     <entry key="KEYEKLAIM"></entry>
@@ -214,4 +214,5 @@
     <entry key="PORTDUTAPARKING">nioxtijcpDaKSUiUiP5FAg==</entry>
     <entry key="USERDUTAPARKING">kMR3WfAwUK6MbhCyydxa0g==</entry>
     <entry key="PASDUTAPARKING">l4nh5eVYrLAER/I2A4b3Tw==</entry>
+    <entry key="URLSSRMEAPI">https://api-satusehat.kemkes.go.id</entry>
 </properties>

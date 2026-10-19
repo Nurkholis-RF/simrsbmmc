@@ -5493,7 +5493,10 @@ public class DlgUser extends javax.swing.JDialog {
                     "monitoring_tolac='"+tbUser.getValueAt(i,1222).toString()+"',"+
                     "inadrg_klaim='"+tbUser.getValueAt(i,1223).toString()+"',"+
                     "hasil_persalinan_tolac='"+tbUser.getValueAt(i,1224).toString()+"',"+
-                    "satu_sehat_kirim_klaim='"+tbUser.getValueAt(i,1225).toString()+"'")==true){
+                    "satu_sehat_kirim_klaim='"+tbUser.getValueAt(i,1225).toString()+"',"+
+                    "ssrme_chl='"+tbUser.getValueAt(i,1226).toString()+"',"+
+                    "ssrme_shl='"+tbUser.getValueAt(i,1227).toString()+"',"+
+                    "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1228).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -7003,7 +7006,10 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1222).toString()+"',"+
                                         "inadrg_klaim='"+tbUser.getValueAt(barisdicopy,1223).toString()+"',"+
                                         "hasil_persalinan_tolac='"+tbUser.getValueAt(barisdicopy,1224).toString()+"',"+
-                                        "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1225).toString()+"'");
+                                        "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1225).toString()+"',"+
+                                        "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1226).toString()+"',"+
+                                        "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1227).toString()+"',"+
+                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1228).toString()+"'");
                                 }
                                 userdicopy="";
                                 copyhakakses="";
@@ -7345,7 +7351,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.satu_sehat_mapping_kptl_tindakan_ranap,user.satu_sehat_mapping_kptl_tindakan_radiologi,user.satu_sehat_mapping_kptl_tindakan_laborat,user.satu_sehat_mapping_kptl_tindakan_operasi,"+
                             "user.satu_sehat_mapping_kptl_tarif_kamar,user.checklist_kriteria_keluar_isolasi,user.satu_sehat_tanda_tangan_elektronik,user.satu_sehat_kirim_composition,"+
                             "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac,user.inadrg_klaim,"+
-                            "user.hasil_persalinan_tolac,user.satu_sehat_kirim_klaim from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.hasil_persalinan_tolac,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8585,7 +8591,10 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("monitoring_tolac"),
                                            rs.getBoolean("inadrg_klaim"),
                                            rs.getBoolean("hasil_persalinan_tolac"),
-                                           rs.getBoolean("satu_sehat_kirim_klaim")
+                                           rs.getBoolean("satu_sehat_kirim_klaim"),
+                                           rs.getBoolean("ssrme_chl"),
+                                           rs.getBoolean("ssrme_shl"),
+                                           rs.getBoolean("satu_sehat_mapping_practitioner")
                                         });
                                     }   
                                 } catch (Exception e) {
@@ -9813,7 +9822,10 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("monitoring_tolac"),
                                        rs.getBoolean("inadrg_klaim"),
                                        rs.getBoolean("hasil_persalinan_tolac"),
-                                       rs.getBoolean("satu_sehat_kirim_klaim")
+                                       rs.getBoolean("satu_sehat_kirim_klaim"),
+                                       rs.getBoolean("ssrme_chl"),
+                                       rs.getBoolean("ssrme_shl"),
+                                       rs.getBoolean("satu_sehat_mapping_practitioner")
                                     });
                                 }                                             
                              }

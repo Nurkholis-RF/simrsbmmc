@@ -44,6 +44,10 @@ public final class SatuSehatReferensiPraktisi extends javax.swing.JDialog {
     private ObjectMapper mapper = new ObjectMapper();
     private JsonNode root;
     private JsonNode response,responsename;
+    private boolean mengisiNIKAwal = false;
+    private boolean cariNIKAwalSaatDibuka = false;
+    private String idPraktisiTerpilih = "";
+    private String namaPraktisiTerpilih = "";
         
     /** Creates new form DlgKamar
      * @param parent
@@ -51,14 +55,43 @@ public final class SatuSehatReferensiPraktisi extends javax.swing.JDialog {
     public SatuSehatReferensiPraktisi(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-
-        this.setLocation(10,2);
-        setSize(628,674);
+        java.awt.Rectangle screenBounds = java.awt.GraphicsEnvironment
+                .getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int dialogWidth = Math.min(1000, screenBounds.width);
+        int dialogHeight = Math.min(650, screenBounds.height);
+        setSize(dialogWidth, dialogHeight);
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowOpened(java.awt.event.WindowEvent evt) {
+                if(cariNIKAwalSaatDibuka){
+                    cariNIKAwalSaatDibuka=false;
+                    BtnCariActionPerformed(null);
+                }
+            }
+        });
 
         tabMode=new DefaultTableModel(null,new String[]{"Kode Praktisi","Nama Praktisi"}){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
         tbKamar.setModel(tabMode);
+        tbKamar.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                int row = tbKamar.rowAtPoint(evt.getPoint());
+                if (evt.getClickCount() == 2 && row >= 0) {
+                    tbKamar.setRowSelectionInterval(row, row);
+                    pilihPraktisiTerpilih();
+                }
+            }
+        });
+        tbKamar.addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyPressed(java.awt.event.KeyEvent evt) {
+                if (evt.getKeyCode() == KeyEvent.VK_SPACE) {
+                    pilihPraktisiTerpilih();
+                }
+            }
+        });
 
         //tbKamar.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbKamar.getBackground()));
         tbKamar.setPreferredScrollableViewportSize(new Dimension(500,500));
@@ -80,19 +113,19 @@ public final class SatuSehatReferensiPraktisi extends javax.swing.JDialog {
             TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
                 @Override
                 public void insertUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
+                    if(!mengisiNIKAwal && TCari.getText().length()>2){
                         tampil(TCari.getText());
                     }
                 }
                 @Override
                 public void removeUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
+                    if(!mengisiNIKAwal && TCari.getText().length()>2){
                         tampil(TCari.getText());
                     }
                 }
                 @Override
                 public void changedUpdate(DocumentEvent e) {
-                    if(TCari.getText().length()>2){
+                    if(!mengisiNIKAwal && TCari.getText().length()>2){
                         tampil(TCari.getText());
                     }
                 }
@@ -264,7 +297,10 @@ public final class SatuSehatReferensiPraktisi extends javax.swing.JDialog {
     private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCariKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_ENTER){
             BtnCariActionPerformed(null);
-            BtnPrint.requestFocus();
+            if (tabMode.getRowCount() > 0) {
+                tbKamar.setRowSelectionInterval(0, 0);
+                tbKamar.requestFocusInWindow();
+            }
         }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_DOWN){
             BtnCariActionPerformed(null);
         }else if(evt.getKeyCode()==KeyEvent.VK_PAGE_UP){
@@ -372,5 +408,34 @@ public final class SatuSehatReferensiPraktisi extends javax.swing.JDialog {
 
     public JTable getTable(){
         return tbKamar;
+    }
+
+    public String getIdPraktisiTerpilih() {
+        return idPraktisiTerpilih;
+    }
+
+    public String getNamaPraktisiTerpilih() {
+        return namaPraktisiTerpilih;
+    }
+
+    private void pilihPraktisiTerpilih() {
+        int selectedRow = tbKamar.getSelectedRow();
+        if (selectedRow < 0) {
+            return;
+        }
+        int modelRow = tbKamar.convertRowIndexToModel(selectedRow);
+        idPraktisiTerpilih = tabMode.getValueAt(modelRow, 0).toString();
+        namaPraktisiTerpilih = tabMode.getValueAt(modelRow, 1).toString();
+        dispose();
+    }
+
+    public void setNIKAwal(String nik){
+        if(nik==null || !nik.trim().matches("[0-9]{16}")){
+            throw new IllegalArgumentException("NIK awal harus 16 digit angka.");
+        }
+        mengisiNIKAwal=true;
+        TCari.setText(nik.trim());
+        mengisiNIKAwal=false;
+        cariNIKAwalSaatDibuka=true;
     }
 }

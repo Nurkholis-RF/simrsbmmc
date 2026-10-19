@@ -307,6 +307,7 @@ public final class DlgReg extends javax.swing.JDialog {
     private static final String TIPE_ANTREAN_INFORMASI = "Loket Informasi";
     private int currentAntrianId = -1;
     private boolean multipleActiveAntrian;
+    private Timer timerAntrianLoket;
     private final DefaultTableModel tabMode,tabMode2;
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
@@ -384,6 +385,7 @@ public final class DlgReg extends javax.swing.JDialog {
     public DlgReg(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        bindSSRMEConsentAction();
         pasangMenuAntrian();
         bindSupplementaryActions();
         initRegistrasi();
@@ -710,6 +712,15 @@ public final class DlgReg extends javax.swing.JDialog {
         ChkInput.setSelected(false);
         isForm(); 
         updateAntrianLoketDisplay();
+        timerAntrianLoket = new Timer(5000, evt -> updateAntrianLoketDisplay());
+        timerAntrianLoket.setCoalesce(true);
+        timerAntrianLoket.start();
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent evt) {
+                timerAntrianLoket.stop();
+            }
+        });
     }
     
     
@@ -1250,6 +1261,7 @@ public final class DlgReg extends javax.swing.JDialog {
         sisa_antrian = new widget.Label();
         Ulang = new widget.Button();
         Panggil = new widget.Button();
+        btnBerikutnyaAntrian = new widget.Button();
         btn_riwayat = new widget.Button();
         BtnLabelNama11 = new widget.Button();
         BtnLabelNama10 = new widget.Button();
@@ -2904,7 +2916,7 @@ public final class DlgReg extends javax.swing.JDialog {
 
         Panggil.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/user.png"))); // NOI18N
         Panggil.setMnemonic('M');
-        Panggil.setText("PANGGIL BERIKUTNYA");
+        Panggil.setText("PANGGIL");
         Panggil.setToolTipText("Alt+M");
         Panggil.setGlassColor(new java.awt.Color(209, 250, 229));
         Panggil.setName("Panggil"); // NOI18N
@@ -2921,6 +2933,19 @@ public final class DlgReg extends javax.swing.JDialog {
         });
         FormInput.add(Panggil);
         Panggil.setBounds(1260, 20, 180, 32);
+
+        btnBerikutnyaAntrian.setText("BERIKUTNYA");
+        btnBerikutnyaAntrian.setToolTipText("Selesaikan antrean aktif dan panggil antrean berikutnya");
+        btnBerikutnyaAntrian.setGlassColor(new java.awt.Color(219, 234, 254));
+        btnBerikutnyaAntrian.setName("btnBerikutnyaAntrian"); // NOI18N
+        btnBerikutnyaAntrian.setPreferredSize(new java.awt.Dimension(100, 30));
+        btnBerikutnyaAntrian.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBerikutnyaAntrianActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnBerikutnyaAntrian);
+        btnBerikutnyaAntrian.setBounds(1035, 120, 100, 30);
 
         btn_riwayat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/family24.png"))); // NOI18N
         btn_riwayat.setMnemonic('S');
@@ -13638,6 +13663,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private javax.swing.JTabbedPane TabRawat;
     private widget.Button Ulang;
     private widget.Button btnCekBridging;
+    private widget.Button btnBerikutnyaAntrian;
     private widget.Button btnLewatiAntrian;
     private widget.Button btnKab;
     private widget.Button btnKec;
@@ -13943,6 +13969,132 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         TNoRM.requestFocus();
         kdpnj.setText("");
         nmpnj.setText("");
+    }
+
+    private void bindSSRMEConsentAction() {
+        javax.swing.JMenu menuSatuSehat = new javax.swing.JMenu();
+        menuSatuSehat.setBackground(new java.awt.Color(255, 255, 254));
+        menuSatuSehat.setForeground(new java.awt.Color(50, 50, 50));
+        menuSatuSehat.setFont(new java.awt.Font("Tahoma", 0, 11));
+        menuSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
+        menuSatuSehat.setText("Satu Sehat");
+        menuSatuSehat.setPreferredSize(new java.awt.Dimension(260, 26));
+
+        widget.MenuItem itemCekIhs = new widget.MenuItem();
+        itemCekIhs.setBackground(new java.awt.Color(255, 255, 254));
+        itemCekIhs.setForeground(new java.awt.Color(50, 50, 50));
+        itemCekIhs.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemCekIhs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemCekIhs.setText("Cek IHS");
+        itemCekIhs.setPreferredSize(new java.awt.Dimension(260, 26));
+        itemCekIhs.addActionListener(evt -> {
+            int selectedRow = tbPetugas.getSelectedRow();
+            if (selectedRow < 0) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Pilih kunjungan pasien pada daftar registrasi terlebih dahulu.",
+                        "Cek IHS Satu Sehat", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            int modelRow = tbPetugas.convertRowIndexToModel(selectedRow);
+            Object value = tbPetugas.getModel().getValueAt(modelRow, 2);
+            if (value == null || value.toString().trim().isEmpty()) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Nomor rawat kunjungan tidak tersedia.",
+                        "Cek IHS Satu Sehat", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            satusehatrme.SSRMEAccess.cekIhsPasien(this, value.toString().trim());
+        });
+        menuSatuSehat.add(itemCekIhs);
+
+        widget.MenuItem itemPersetujuan = new widget.MenuItem();
+        itemPersetujuan.setBackground(new java.awt.Color(255, 255, 254));
+        itemPersetujuan.setForeground(new java.awt.Color(50, 50, 50));
+        itemPersetujuan.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemPersetujuan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemPersetujuan.setText("Persetujuan RME");
+        itemPersetujuan.setPreferredSize(new java.awt.Dimension(260, 26));
+        itemPersetujuan.setEnabled(akses.getssrme_chl() && akses.getpetugas() && akses.getregistrasi());
+        itemPersetujuan.addActionListener(evt -> {
+            int selectedRow = tbPetugas.getSelectedRow();
+            if (selectedRow < 0) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Pilih kunjungan pasien pada daftar registrasi terlebih dahulu.",
+                        "CHLink SATUSEHAT", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            int modelRow = tbPetugas.convertRowIndexToModel(selectedRow);
+            Object value = tbPetugas.getModel().getValueAt(modelRow, 2);
+            if (value == null || value.toString().trim().isEmpty()) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Nomor rawat kunjungan tidak tersedia.",
+                        "CHLink SATUSEHAT", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            satusehatrme.SSRMEAccess.buka(this, "chl", value.toString().trim());
+        });
+        menuSatuSehat.add(itemPersetujuan);
+
+        widget.MenuItem itemEncounter = new widget.MenuItem();
+        itemEncounter.setBackground(new java.awt.Color(255, 255, 254));
+        itemEncounter.setForeground(new java.awt.Color(50, 50, 50));
+        itemEncounter.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemEncounter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemEncounter.setText("Kirim Encounter");
+        itemEncounter.setPreferredSize(new java.awt.Dimension(260, 26));
+        itemEncounter.addActionListener(evt -> BtnEncounterActionPerformed(evt));
+        menuSatuSehat.add(itemEncounter);
+
+        int bridgingIndex = jPopupMenu1.getComponentZOrder(MnBridging);
+        if (bridgingIndex >= 0) {
+            jPopupMenu1.insert(menuSatuSehat, bridgingIndex + 1);
+        } else {
+            jPopupMenu1.add(menuSatuSehat);
+        }
+
+        tbPetugas.addMouseListener(new java.awt.event.MouseAdapter() {
+            private void pilihBaris(java.awt.event.MouseEvent evt) {
+                if (!evt.isPopupTrigger()) {
+                    return;
+                }
+                int row = tbPetugas.rowAtPoint(evt.getPoint());
+                if (row >= 0) {
+                    tbPetugas.setRowSelectionInterval(row, row);
+                } else {
+                    tbPetugas.clearSelection();
+                }
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent evt) {
+                pilihBaris(evt);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent evt) {
+                pilihBaris(evt);
+            }
+        });
+
+        java.awt.event.MouseAdapter clearSelectionOnBlankPopup = new java.awt.event.MouseAdapter() {
+            private void clearSelection(java.awt.event.MouseEvent evt) {
+                if (evt.isPopupTrigger()) {
+                    tbPetugas.clearSelection();
+                }
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent evt) {
+                clearSelection(evt);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent evt) {
+                clearSelection(evt);
+            }
+        };
+        Scroll.addMouseListener(clearSelectionOnBlankPopup);
+        Scroll.getViewport().addMouseListener(clearSelectionOnBlankPopup);
     }
 
     private void bindSupplementaryActions() {
@@ -18937,7 +19089,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         MnBridging.setBackground(new java.awt.Color(255, 255, 254));
         MnBridging.setForeground(new java.awt.Color(50, 50, 50));
         MnBridging.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnBridging.setText("Bridging");
+        MnBridging.setText("Bridging BPJS");
         MnBridging.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnBridging.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         MnBridging.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
@@ -20036,6 +20188,14 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     }
 
     private void PanggilActionPerformed(java.awt.event.ActionEvent evt) {
+        prosesPanggilanBerikutnya(false);
+    }
+
+    private void btnBerikutnyaAntrianActionPerformed(java.awt.event.ActionEvent evt) {
+        prosesPanggilanBerikutnya(true);
+    }
+
+    private void prosesPanggilanBerikutnya(boolean selesaikanAktif) {
         String nomorAktif = "";
         boolean selesaiAktif = false;
         boolean multipleActive = false;
@@ -20050,6 +20210,11 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                         nomorAktif = hasilAktif.getString("noantrian");
                         if (hasilAktif.next()) {
                             multipleActive = true;
+                        } else if (!selesaikanAktif) {
+                            JOptionPane.showMessageDialog(this,
+                                    "Antrian A" + nomorAktif + " sedang dipanggil. "
+                                    + "Gunakan tombol Berikutnya atau Lewati.");
+                            return;
                         } else {
                             try (PreparedStatement selesai = koneksi.prepareStatement(
                                     "update antrian_loket set status='Selesai',end_time=curtime() "
@@ -20113,8 +20278,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             nomor_antrian.setText(nomorBerikut);
             updateAntrianLoketDisplay();
         } catch (Exception e) {
-            System.out.println("Gagal memanggil antrian berikutnya: " + e);
-            JOptionPane.showMessageDialog(this, "Gagal memanggil antrian berikutnya: " + e.getMessage());
+            System.out.println("Gagal memproses panggilan antrean: " + e);
+            JOptionPane.showMessageDialog(this, "Gagal memproses panggilan antrean: " + e.getMessage());
         }
     }
 
@@ -20266,39 +20431,79 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private void updateAntrianLoketDisplay() {
         try (PreparedStatement aktif = koneksi.prepareStatement(
                 "select kd,noantrian from antrian_loket where type=? and postdate=current_date "
-                + "and status='Dipanggil' order by start_time desc,kd desc limit 1");
-                PreparedStatement sisa = koneksi.prepareStatement(
-                        "select count(*) from antrian_loket where type=? and postdate=current_date "
-                        + "and status='Menunggu'")) {
+                + "and status='Dipanggil' order by start_time desc,kd desc limit 2");
+                PreparedStatement berikut = koneksi.prepareStatement(
+                        "select noantrian from antrian_loket where type=? and postdate=current_date "
+                        + "and status='Menunggu' order by cast(noantrian as unsigned),kd limit 1");
+                PreparedStatement ringkasan = koneksi.prepareStatement(
+                        "select coalesce(sum(status='Menunggu'),0) as menunggu,"
+                        + "coalesce(sum(status='Selesai'),0) as selesai,"
+                        + "coalesce(sum(status='Lewati'),0) as lewati from antrian_loket "
+                        + "where type=? and postdate=current_date")) {
             aktif.setString(1, tipeAntreanTerpilih());
+            String nomorAktif = null;
             try (ResultSet hasil = aktif.executeQuery()) {
                 if (hasil.next()) {
                     currentAntrianId = hasil.getInt("kd");
-                    nomor_antrian.setText(hasil.getString("noantrian"));
+                    nomorAktif = hasil.getString("noantrian");
                     multipleActiveAntrian = hasil.next();
                     if (multipleActiveAntrian) {
                         currentAntrianId = -1;
                         nomor_antrian.setText("!");
                         nomor_antrian.setToolTipText(
                                 "Lebih dari satu antrean berstatus Dipanggil. Periksa status antrean.");
-                    } else {
-                        nomor_antrian.setToolTipText("Display nomor Antrian");
                     }
                 } else {
                     currentAntrianId = -1;
                     multipleActiveAntrian = false;
-                    nomor_antrian.setText("0");
-                    nomor_antrian.setToolTipText("Display nomor Antrian");
                 }
             }
-            sisa.setString(1, tipeAntreanTerpilih());
-            try (ResultSet hasil = sisa.executeQuery()) {
-                sisa_antrian.setText(hasil.next() ? hasil.getString(1) : "0");
+
+            berikut.setString(1, tipeAntreanTerpilih());
+            String nomorBerikut = null;
+            try (ResultSet hasil = berikut.executeQuery()) {
+                if (hasil.next()) {
+                    nomorBerikut = hasil.getString("noantrian");
+                }
             }
+
+            ringkasan.setString(1, tipeAntreanTerpilih());
+            int jumlahMenunggu = 0;
+            int jumlahSelesai = 0;
+            int jumlahLewati = 0;
+            try (ResultSet hasil = ringkasan.executeQuery()) {
+                if (hasil.next()) {
+                    jumlahMenunggu = hasil.getInt("menunggu");
+                    jumlahSelesai = hasil.getInt("selesai");
+                    jumlahLewati = hasil.getInt("lewati");
+                }
+            }
+
+            sisa_antrian.setText(Integer.toString(jumlahMenunggu));
+            if (!multipleActiveAntrian) {
+                if (nomorAktif != null) {
+                    nomor_antrian.setText(nomorAktif);
+                    nomor_antrian.setToolTipText("Sedang dipanggil: " + nomorAktif
+                            + " | Menunggu: " + jumlahMenunggu
+                            + " | Selesai: " + jumlahSelesai);
+                } else if (nomorBerikut != null) {
+                    nomor_antrian.setText(nomorBerikut);
+                    nomor_antrian.setToolTipText("Menunggu panggilan: " + nomorBerikut
+                            + " | Menunggu: " + jumlahMenunggu
+                            + " | Selesai: " + jumlahSelesai);
+                } else {
+                    nomor_antrian.setText("0");
+                    nomor_antrian.setToolTipText("Tidak ada antrean yang menunggu atau dipanggil.");
+                }
+            }
+
             btnLewatiAntrian.setEnabled(currentAntrianId >= 0);
             Ulang.setEnabled(currentAntrianId >= 0);
-            Panggil.setEnabled(!multipleActiveAntrian);
-            btnPanggil.setEnabled(!multipleActiveAntrian && currentAntrianId < 0);
+            Panggil.setEnabled(!multipleActiveAntrian
+                    && currentAntrianId < 0 && jumlahMenunggu > 0);
+            btnBerikutnyaAntrian.setEnabled(!multipleActiveAntrian && currentAntrianId >= 0);
+            btnPanggil.setEnabled(!multipleActiveAntrian
+                    && currentAntrianId < 0 && jumlahLewati > 0);
         } catch (Exception e) {
             System.out.println("Gagal memperbarui tampilan antrian loket: " + e);
             currentAntrianId = -1;
@@ -20310,8 +20515,9 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                 btnLewatiAntrian.setEnabled(false);
             }
             Ulang.setEnabled(false);
-            Panggil.setEnabled(true);
-            btnPanggil.setEnabled(true);
+            Panggil.setEnabled(false);
+            btnBerikutnyaAntrian.setEnabled(false);
+            btnPanggil.setEnabled(false);
         }
     }
 

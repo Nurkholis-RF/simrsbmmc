@@ -195,7 +195,7 @@ public final class akses {
             penilaian_tambahan_pasien_geriatri=false,skrining_nutrisi_dewasa=false,skrining_nutrisi_lansia=false,hasil_pemeriksaan_usg=false,skrining_nutrisi_anak=false,
             akun_host_to_host_bank_jabar=false,pembayaran_bank_jabar=false,surat_pernyataan_pasien_umum=false,konseling_farmasi=false,pelayanan_informasi_obat=false,
             jawaban_pio_apoteker=false,surat_persetujuan_umum=false,transfer_pasien_antar_ruang=false,satu_sehat_referensi_dokter=false,satu_sehat_referensi_pasien=false,
-            satu_sehat_mapping_departemen=false,satu_sehat_mapping_lokasi=false,satu_sehat_kirim_encounter=false,catatan_cek_gds=false,satu_sehat_kirim_condition=false,
+            satu_sehat_mapping_departemen=false,satu_sehat_mapping_lokasi=false,satu_sehat_mapping_practitioner=false,satu_sehat_kirim_encounter=false,catatan_cek_gds=false,satu_sehat_kirim_condition=false,
             checklist_pre_operasi=false,satu_sehat_kirim_observationttv=false,signin_sebelum_anestesi=false,satu_sehat_kirim_procedure=false,operasi_per_bulan=false,
             timeout_sebelum_insisi=false,signout_sebelum_menutup_luka=false,dapur_barang=false,dapur_opname=false,satu_sehat_mapping_vaksin=false,dapur_suplier=false,
             satu_sehat_kirim_Immunization=false,checklist_post_operasi=false,dapur_pembelian=false,dapur_stok_keluar=false,dapur_riwayat_barang=false,permintaan_dapur=false,
@@ -266,7 +266,7 @@ public final class akses {
             satu_sehat_mapping_kptl_tindakan_ranap=false,satu_sehat_mapping_kptl_tindakan_radiologi=false,satu_sehat_mapping_kptl_tindakan_laborat=false,satu_sehat_mapping_kptl_tindakan_operasi=false,
             satu_sehat_mapping_kptl_tarif_kamar=false,checklist_kriteria_keluar_isolasi=false,satu_sehat_tanda_tangan_elektronik=false,satu_sehat_kirim_composition=false,satu_sehat_kirim_klaim=false,
             ringkasan_hutang_vendor_inventaris=false,ringkasan_beban_hutang_lain=false,set_resep_per_cara_bayar=false,skrining_tolac=false,admisi_skoring_tolac=false,
-            monitoring_tolac=false,hasil_persalinan_tolac=false;
+            monitoring_tolac=false,hasil_persalinan_tolac=false,ssrme_chl=false,ssrme_shl=false;
     
     public static void setData(String user, String pass) {
         try {        
@@ -1187,6 +1187,7 @@ public final class akses {
                         akses.satu_sehat_referensi_pasien=true;
                         akses.satu_sehat_mapping_departemen=true;
                         akses.satu_sehat_mapping_lokasi=true;
+                        akses.satu_sehat_mapping_practitioner=true;
                         akses.satu_sehat_kirim_encounter=true;
                         akses.catatan_cek_gds=true;
                         akses.satu_sehat_kirim_condition=true;
@@ -1513,6 +1514,8 @@ public final class akses {
                         akses.admisi_skoring_tolac=true;
                         akses.monitoring_tolac=true;
                         akses.hasil_persalinan_tolac=true;
+                        akses.ssrme_chl=true;
+                        akses.ssrme_shl=true;
                     }else if(rs2.getRow()>=1){   
                         rs2.beforeFirst();
                         rs2.next();
@@ -2417,6 +2420,7 @@ public final class akses {
                         akses.satu_sehat_referensi_pasien=rs2.getBoolean("satu_sehat_referensi_pasien");
                         akses.satu_sehat_mapping_departemen=rs2.getBoolean("satu_sehat_mapping_departemen");
                         akses.satu_sehat_mapping_lokasi=rs2.getBoolean("satu_sehat_mapping_lokasi");
+                        akses.satu_sehat_mapping_practitioner=rs2.getBoolean("satu_sehat_mapping_practitioner");
                         akses.satu_sehat_kirim_encounter=rs2.getBoolean("satu_sehat_kirim_encounter");
                         akses.catatan_cek_gds=rs2.getBoolean("catatan_cek_gds");
                         akses.satu_sehat_kirim_condition=rs2.getBoolean("satu_sehat_kirim_condition");
@@ -2743,6 +2747,8 @@ public final class akses {
                         akses.admisi_skoring_tolac=rs2.getBoolean("admisi_skoring_tolac");
                         akses.monitoring_tolac=rs2.getBoolean("monitoring_tolac");
                         akses.hasil_persalinan_tolac=rs2.getBoolean("hasil_persalinan_tolac");
+                        akses.ssrme_chl=rs2.getBoolean("ssrme_chl");
+                        akses.ssrme_shl=rs2.getBoolean("ssrme_shl");
                     }else if((rs.getRow()==0)&&(rs2.getRow()==0)){
                         setLogOut();
                     }
@@ -3669,6 +3675,7 @@ public final class akses {
         akses.satu_sehat_referensi_pasien=false;
         akses.satu_sehat_mapping_departemen=false;
         akses.satu_sehat_mapping_lokasi=false;
+        akses.satu_sehat_mapping_practitioner=false;
         akses.satu_sehat_kirim_encounter=false;
         akses.catatan_cek_gds=false;
         akses.satu_sehat_kirim_condition=false;
@@ -3995,6 +4002,8 @@ public final class akses {
         akses.admisi_skoring_tolac=false;
         akses.monitoring_tolac=false;
         akses.hasil_persalinan_tolac=false;
+        akses.ssrme_chl=false;
+        akses.ssrme_shl=false;
     }
     
     public static int getjml1() {return akses.jml1;}    
@@ -4938,6 +4947,7 @@ public final class akses {
     public static boolean getsatu_sehat_referensi_pasien(){return akses.satu_sehat_referensi_pasien;}
     public static boolean getsatu_sehat_mapping_departemen(){return akses.satu_sehat_mapping_departemen;}
     public static boolean getsatu_sehat_mapping_lokasi(){return akses.satu_sehat_mapping_lokasi;}
+    public static boolean getsatu_sehat_mapping_practitioner(){return akses.satu_sehat_mapping_practitioner;}
     public static boolean getsatu_sehat_kirim_encounter(){return akses.satu_sehat_kirim_encounter;}
     public static boolean getcatatan_cek_gds(){return akses.catatan_cek_gds;}
     public static boolean getsatu_sehat_kirim_condition(){return akses.satu_sehat_kirim_condition;}
@@ -5264,4 +5274,6 @@ public final class akses {
     public static boolean getadmisi_skoring_tolac(){return akses.admisi_skoring_tolac;}
     public static boolean getmonitoring_tolac(){return akses.monitoring_tolac;}
     public static boolean gethasil_persalinan_tolac(){return akses.hasil_persalinan_tolac;}
+    public static boolean getssrme_chl(){return akses.ssrme_chl;}
+    public static boolean getssrme_shl(){return akses.ssrme_shl;}
 }   

@@ -528,6 +528,7 @@ import bridging.SmartKlaimBPJSKirimFHIR;
 import bridging.SmartKlaimBPJSMappingPenyakit;
 import bridging.SmartKlaimBPJSMappingProsedur;
 import satusehatklaim.SatuSehatBundle;
+import satusehatrme.SatuSehatMappingPractitioner;
 import satusehatklaim.SatuSehatMappingSegmenPeserta;
 import satusehatklaim.SatuSehatMonitorKlaim;
 import satusehatklaim.SatuSehatKirimDicomBerkas_v2;
@@ -4461,17 +4462,6 @@ public class frmUtama extends javax.swing.JFrame {
             }
         });
 
-        btnINADRG.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/inadrg.png"))); // NOI18N
-        btnINADRG.setText("INADRG");
-        btnINADRG.setIconTextGap(0);
-        btnINADRG.setName("btnINADRG"); // NOI18N
-        btnINADRG.setPreferredSize(new java.awt.Dimension(200, 90));
-        btnINADRG.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnINADRGActionPerformed(evt);
-            }
-        });
-
         btnInaCBGCoderNIK.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/1481002113_guard.png"))); // NOI18N
         btnInaCBGCoderNIK.setText("Coder NIK INACBG");
         btnInaCBGCoderNIK.setIconTextGap(0);
@@ -4480,6 +4470,17 @@ public class frmUtama extends javax.swing.JFrame {
         btnInaCBGCoderNIK.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnInaCBGCoderNIKActionPerformed(evt);
+            }
+        });
+
+        btnINADRG.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/inadrg.png"))); // NOI18N
+        btnINADRG.setText("INADRG");
+        btnINADRG.setIconTextGap(0);
+        btnINADRG.setName("btnINADRG"); // NOI18N
+        btnINADRG.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnINADRG.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnINADRGActionPerformed(evt);
             }
         });
 
@@ -7582,8 +7583,9 @@ public class frmUtama extends javax.swing.JFrame {
         MenuBar.setToolTipText("");
         MenuBar.setName("MenuBar"); // NOI18N
         MenuBar.setPreferredSize(new java.awt.Dimension(227, 25));
-        MenuBar.setWarnaAtas(new java.awt.Color(32, 148, 200));
-        MenuBar.setWarnaBawah(new java.awt.Color(18, 108, 156));
+        MenuBar.setWarnaAtas(new java.awt.Color(38, 130, 170));
+        MenuBar.setWarnaBawah(new java.awt.Color(18, 91, 132));
+        MenuBar.setWarnaGaris(new java.awt.Color(35, 79, 139));
 
         jMenu1.setBackground(new java.awt.Color(204, 0, 51));
         jMenu1.setBorder(null);
@@ -19890,6 +19892,17 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         aplikasi.isCek();
         this.setCursor(Cursor.getDefaultCursor());
     }
+
+    private void btnMappingPractitionerSatuSehatActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        SatuSehatMappingPractitioner aplikasi=new SatuSehatMappingPractitioner(this,false);
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
     
     private void btnKirimEncounterSatuSehatActionPerformed(java.awt.event.ActionEvent evt) {
         isTutup();
@@ -24561,7 +24574,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             btnPenilaianRisikoJatuhAnak,btnPenilaianAwalMedisRalanGeriatri,btnPenilaianTambahanGeriatri,btnSkriningNutrisiDewasa,btnHasilPemeriksaanUSG,
             btnSkriningNutrisiLansia,btnSkriningNutrisiAnak,btnAkunRekeningHtHBankJabar,btnPembayaranBankJabar,btnPernyataanPasienUmum,btnKonselingFarmasi,
             btnPelayananInformasiObat,btnPersetujuanUmum,btnTransferPasienAntarRuang,btnReferensiDokterSatuSehat,btnReferensiPasienSatuSehat,
-            btnMappingOrganisasiSatuSehat,btnMappingLokasiSatuSehat,btnKirimEncounterSatuSehat,btnCatatanCekGDS,btnKirimConditionSatuSehat,
+            btnMappingOrganisasiSatuSehat,btnMappingLokasiSatuSehat,btnMappingPractitionerSatuSehat,btnKirimEncounterSatuSehat,btnCatatanCekGDS,btnKirimConditionSatuSehat,
             btnChecklistPreOperasi,btnKirimObservationTTVSatuSehat,btnSignInSebelumAnestesi,btnKirimProcedureSatuSehat,btnOperasiPerBulan,btnTimeOutSebelumInsisi,
             btnBarangDapur,btnSignOutSebelumMenutupLuka,btnOpnameDapur,btnSuplierDapur,btnMappingVaksinSatuSehat,btnKirimVaksinSatuSehat,btnPembelianDapur,
             btnChecklistPostOperasi,btnPengeluaranDapur,btnRiwayatBarangDapur,btnPermintaanDapur,btnRBiayaDapur,btnRekapPengadaanDapur,btnLimbahB3MedisCair,
@@ -28041,6 +28054,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             
             if(akses.getsatu_sehat_mapping_lokasi()==true){
                 Panelmenu.add(btnMappingLokasiSatuSehat);
+                jmlmenu++;
+            }
+
+            if(akses.getsatu_sehat_mapping_practitioner()==true){
+                Panelmenu.add(btnMappingPractitionerSatuSehat);
                 jmlmenu++;
             }
             
@@ -34125,6 +34143,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         
         if(akses.getsatu_sehat_mapping_lokasi()==true){
             Panelmenu.add(btnMappingLokasiSatuSehat);
+            jmlmenu++;
+        }
+
+        if(akses.getsatu_sehat_mapping_practitioner()==true){
+            Panelmenu.add(btnMappingPractitionerSatuSehat);
             jmlmenu++;
         }
         
@@ -41514,6 +41537,13 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 Panelmenu.add(btnMappingLokasiSatuSehat);
                 jmlmenu++;
             }                
+        }
+
+        if(akses.getsatu_sehat_mapping_practitioner()==true){
+            if(btnMappingPractitionerSatuSehat.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnMappingPractitionerSatuSehat);
+                jmlmenu++;
+            }
         }
         
         if(akses.getsatu_sehat_mapping_vaksin()==true){
@@ -49027,6 +49057,8 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnMappingLokasiSatuSehat.setName("btnMappingLokasiSatuSehat"); 
         btnMappingLokasiSatuSehat.setPreferredSize(new java.awt.Dimension(200, 90));
         btnMappingLokasiSatuSehat.addActionListener(this::btnMappingLokasiSatuSehatActionPerformed);
+
+        initMappingPractitionerSatuSehat();
         
         btnKirimEncounterSatuSehat = new widget.ButtonBig();
         btnKirimEncounterSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
@@ -50997,6 +51029,16 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnPenilaianAwalMedisRalanUrologi.addActionListener(this::btnPenilaianAwalMedisRalanUrologiActionPerformed);
     }
     
+    private void initMappingPractitionerSatuSehat() {
+        btnMappingPractitionerSatuSehat = new widget.ButtonBig();
+        btnMappingPractitionerSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
+        btnMappingPractitionerSatuSehat.setText("Mapping Practitioner Satu Sehat");
+        btnMappingPractitionerSatuSehat.setIconTextGap(0);
+        btnMappingPractitionerSatuSehat.setName("btnMappingPractitionerSatuSehat");
+        btnMappingPractitionerSatuSehat.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnMappingPractitionerSatuSehat.addActionListener(this::btnMappingPractitionerSatuSehatActionPerformed);
+    }
+
     private void initKhanza2() {
         btnHasilPemeriksaanECHOPediatrik = new widget.ButtonBig();
         btnHasilPemeriksaanECHOPediatrik.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/2104702_beat_health_healthcare_heart_heartbeat_icon.png")));

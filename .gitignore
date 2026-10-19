@@ -8,6 +8,7 @@
 
 # Abaikan semua file SQL
 *.sql
+!setting/add_mapping_practitioner_satusehat.sql
 
 # ==========================================
 # Folder & File Settings IDE

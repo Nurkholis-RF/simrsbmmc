@@ -255,6 +255,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
     public DlgKamarInap(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        tambahMenuSatuSehat();
         initKamarInap();
         tabMode=new DefaultTableModel(null,new Object[]{
             "No.Rawat","Nomer RM","Nama Pasien","Alamat Pasien","Penanggung Jawab","Hubungan P.J.","Jenis Bayar","Kamar","Tarif Kamar",
@@ -3537,7 +3538,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
         MenuBPJS.setBackground(new java.awt.Color(255, 255, 254));
         MenuBPJS.setForeground(new java.awt.Color(50, 50, 50));
         MenuBPJS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MenuBPJS.setText("Bridging");
+        MenuBPJS.setText("Bridging BPJS");
         MenuBPJS.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MenuBPJS.setName("MenuBPJS"); // NOI18N
         MenuBPJS.setPreferredSize(new java.awt.Dimension(200, 26));
@@ -20111,6 +20112,90 @@ public class DlgKamarInap extends javax.swing.JDialog {
         TJmlHari.setText("0");
         ttlbiaya.setText("0");
         norawat.requestFocus();
+    }
+
+    private void tambahMenuSatuSehat() {
+        javax.swing.JMenu menuSatuSehat = new javax.swing.JMenu();
+        menuSatuSehat.setBackground(new java.awt.Color(255, 255, 254));
+        menuSatuSehat.setForeground(new java.awt.Color(50, 50, 50));
+        menuSatuSehat.setFont(new java.awt.Font("Tahoma", 0, 11));
+        menuSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
+        menuSatuSehat.setText("Satu Sehat");
+
+        widget.MenuItem itemCekIhs = new widget.MenuItem();
+        itemCekIhs.setBackground(new java.awt.Color(255, 255, 254));
+        itemCekIhs.setForeground(new java.awt.Color(50, 50, 50));
+        itemCekIhs.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemCekIhs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemCekIhs.setText("Cek IHS");
+        itemCekIhs.addActionListener(evt -> {
+            int selectedRow = tbKamIn.getSelectedRow();
+            if (selectedRow < 0) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Pilih pasien rawat inap terlebih dahulu.",
+                        "Cek IHS Satu Sehat", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            int modelRow = tbKamIn.convertRowIndexToModel(selectedRow);
+            Object value = tbKamIn.getModel().getValueAt(modelRow, 0);
+            satusehatrme.SSRMEAccess.cekIhsPasien(this, value == null ? "" : value.toString().trim());
+        });
+        menuSatuSehat.add(itemCekIhs);
+
+        menuSatuSehat.addSeparator();
+        widget.MenuItem itemRiwayat = new widget.MenuItem();
+        itemRiwayat.setBackground(new java.awt.Color(255, 255, 254));
+        itemRiwayat.setForeground(new java.awt.Color(50, 50, 50));
+        itemRiwayat.setFont(new java.awt.Font("Tahoma", 0, 11));
+        itemRiwayat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        itemRiwayat.setText("SSRME Riwayat Perawatan");
+        itemRiwayat.setEnabled(akses.getssrme_shl() && akses.getdokter());
+        itemRiwayat.addActionListener(evt -> {
+            int selectedRow = tbKamIn.getSelectedRow();
+            if (selectedRow < 0) {
+                javax.swing.JOptionPane.showMessageDialog(this,
+                        "Pilih pasien rawat inap terlebih dahulu.",
+                        "SATUSEHAT", javax.swing.JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            int modelRow = tbKamIn.convertRowIndexToModel(selectedRow);
+            Object value = tbKamIn.getModel().getValueAt(modelRow, 0);
+            if (value != null) {
+                satusehatrme.SSRMEAccess.buka(this, "shl", value.toString().trim());
+            }
+        });
+        menuSatuSehat.add(itemRiwayat);
+
+        int bridgingIndex = jPopupMenu1.getComponentZOrder(MenuBPJS);
+        if (bridgingIndex >= 0) {
+            jPopupMenu1.insert(menuSatuSehat, bridgingIndex + 1);
+        } else {
+            jPopupMenu1.add(menuSatuSehat);
+        }
+
+        tbKamIn.addMouseListener(new java.awt.event.MouseAdapter() {
+            private void pilihPasien(java.awt.event.MouseEvent event) {
+                if (!event.isPopupTrigger()) {
+                    return;
+                }
+                int row = tbKamIn.rowAtPoint(event.getPoint());
+                if (row >= 0) {
+                    tbKamIn.setRowSelectionInterval(row, row);
+                } else {
+                    tbKamIn.clearSelection();
+                }
+            }
+
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent event) {
+                pilihPasien(event);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent event) {
+                pilihPasien(event);
+            }
+        });
     }
 
     private void getData() {

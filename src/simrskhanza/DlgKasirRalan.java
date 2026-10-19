@@ -308,6 +308,8 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
     public DlgKasirRalan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        satusehatrme.SSRMEAccess.pasangMenuCekIhs(
+                jPopupMenu1, MnBridging, tbKasirRalan, 11, this, true);
         initKasirRalan();
 
         this.setLocation(8,1);
@@ -3506,7 +3508,7 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         MnBridging.setBackground(new java.awt.Color(255, 255, 254));
         MnBridging.setForeground(new java.awt.Color(50, 50, 50));
         MnBridging.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
-        MnBridging.setText("Bridging");
+        MnBridging.setText("Bridging BPJS");
         MnBridging.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnBridging.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         MnBridging.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
