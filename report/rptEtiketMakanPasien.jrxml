@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.8.0.final using JasperReports Library version 6.8.0-2ed8dfabb690ff337a5797129f2cd92902b0c87b  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="rptEtiketMakanPasien" pageWidth="184" pageHeight="113" whenNoDataType="AllSectionsNoDetail" columnWidth="174" leftMargin="5" rightMargin="5" topMargin="5" bottomMargin="5" uuid="662d5359-f1cb-4a1f-b4a1-29dfb5df5c99">
+	<property name="ireport.zoom" value="4.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="namars" class="java.lang.String"/>
+	<parameter name="alamatrs" class="java.lang.String"/>
+	<parameter name="kotars" class="java.lang.String"/>
+	<parameter name="propinsirs" class="java.lang.String"/>
+	<parameter name="kontakrs" class="java.lang.String"/>
+	<parameter name="emailrs" class="java.lang.String"/>
+	<parameter name="logo" class="java.io.InputStream"/>
+	<parameter name="waktu_makan" class="java.lang.String"/>
+	<parameter name="tanggal_cetak" class="java.util.Date"/>
+	<queryString>
+		<![CDATA[]]>
+	</queryString>
+	<field name="nm_pasien" class="java.lang.String"/>
+	<field name="no_rkm_medis" class="java.lang.String"/>
+	<field name="kelas_kamar" class="java.lang.String"/>
+	<field name="diet" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<detail>
+		<band height="103" splitType="Stretch">
+			<line>
+				<reportElement x="1" y="0" width="172" height="1" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000001"/>
+			</line>
+			<line>
+				<reportElement x="1" y="102" width="172" height="1" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000002"/>
+			</line>
+			<line direction="BottomUp">
+				<reportElement x="0" y="0" width="1" height="103" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000003"/>
+			</line>
+			<line direction="BottomUp">
+				<reportElement x="173" y="0" width="1" height="103" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000004"/>
+			</line>
+			<image scaleImage="FillFrame" onErrorType="Blank">
+				<reportElement x="1" y="1" width="25" height="25" uuid="a1b2c3d4-e5f6-7890-abcd-000000000005"/>
+				<imageExpression><![CDATA[$P{logo}]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="26" y="1" width="147" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000006"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{namars}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="26" y="9" width="147" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000007"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="6"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{alamatrs}+", "+$P{kotars}+", "+$P{propinsirs}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="26" y="17" width="147" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000008"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="6"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Telp: "+$P{kontakrs}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="1" y="26" width="172" height="1" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000009"/>
+			</line>
+			<staticText>
+				<reportElement x="1" y="27" width="172" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000010"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[INSTALASI GIZI]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="36" width="172" height="10" uuid="a1b2c3d4-e5f6-7890-abcd-000000000011"/>
+				<textElement textAlignment="Center">
+					<font fontName="Tahoma" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ETIKET MAKAN]]></text>
+			</staticText>
+			<line>
+				<reportElement x="2" y="48" width="170" height="1" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000012"/>
+				<graphicElement>
+					<pen lineWidth="0.5"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="3" y="52" width="40" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000013"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[No. RM]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="44" y="52" width="5" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000014"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="50" y="52" width="120" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000015"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_rkm_medis}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="3" y="61" width="40" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000016"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Nama]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="44" y="61" width="5" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000017"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="50" y="61" width="120" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000018"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{nm_pasien}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="3" y="70" width="50" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000019"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Kelas/Kamar]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="54" y="70" width="5" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000020"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="60" y="70" width="110" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000021"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{kelas_kamar}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="3" y="79" width="40" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000022"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Diet]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="44" y="79" width="5" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000023"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true">
+				<reportElement x="50" y="79" width="120" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000024"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{diet}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="3" y="88" width="50" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000025"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Waktu Makan]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="54" y="88" width="5" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000026"/>
+				<textElement>
+					<font fontName="Tahoma" size="7"/>
+				</textElement>
+				<text><![CDATA[:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="60" y="88" width="110" height="9" uuid="a1b2c3d4-e5f6-7890-abcd-000000000027"/>
+				<textElement>
+					<font fontName="Tahoma" size="7" isBold="true" isItalic="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{waktu_makan}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="2" y="99" width="170" height="1" forecolor="#006666" uuid="a1b2c3d4-e5f6-7890-abcd-000000000028"/>
+				<graphicElement>
+					<pen lineWidth="0.25"/>
+				</graphicElement>
+			</line>
+		</band>
+	</detail>
+</jasperReport>

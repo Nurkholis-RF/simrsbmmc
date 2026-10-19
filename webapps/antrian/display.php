@@ -61,6 +61,29 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'getQueueStatus') {
         ];
     }
 
+    $nameCalls = [];
+    $nameCallQuery = "SELECT a.*, p.nm_pasien AS nama_pasien_display
+                      FROM antriadmisi a
+                      INNER JOIN pasien p ON p.no_rkm_medis = a.no_rkm_medis
+                      WHERE a.kd_loket IN ('1', '2', '3')";
+    $nameCallResult = bukaquery($nameCallQuery);
+    $loketPanggilan = [
+        '1' => 'Pendaftaran',
+        '2' => 'Kasir',
+        '3' => 'Informasi'
+    ];
+    if ($nameCallResult) {
+        while ($row = mysqli_fetch_assoc($nameCallResult)) {
+            $nomorLoket = (string)$row['kd_loket'];
+            $nameCalls[$nomorLoket] = [
+                'event_id' => hash('sha256', serialize($row)),
+                'patient_name' => $row['nama_pasien_display'],
+                'location' => $loketPanggilan[$nomorLoket]
+            ];
+        }
+    }
+    $queueStatus['name_calls'] = $nameCalls;
+
     echo json_encode($queueStatus);
     exit;
 }
@@ -967,6 +990,9 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         var speechSynthesisReady = false;
         var isProcessingCall = false;
         var previousCallingState = false;
+        var patientCallIds = {};
+        var patientCallsInitialized = false;
+        var pendingPatientCalls = [];
 
         function numberToText(number) {
             var numStr = String(number).replace(/[^0-9]/g, '');
@@ -1010,7 +1036,11 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         }
 
         function playNotificationSound(number, location) {
-            if (!soundEnabled) return;
+            if (!soundEnabled) {
+                isProcessingCall = false;
+                playNextPatientCall();
+                return;
+            }
             if (isPlayingSound) return;
             
             isPlayingSound = true;
@@ -1096,6 +1126,14 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         }
 
         function performSpeak(number, location) {
+            var prefix = String(number).replace(/[0-9]/g, '');
+            var numPart = String(number).replace(/[^0-9]/g, '');
+            var numberText = numberToText(numPart);
+            var fullText = 'Nomor antrian ' + prefix + numberText + ', silahkan menuju ke ' + location;
+            performSpeakText(fullText);
+        }
+
+        function performSpeakText(text) {
             try {
                 window.speechSynthesis.cancel();
 
@@ -1105,22 +1143,17 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                         window.speechSynthesis.addEventListener('voiceschanged', function handler() {
                             window.speechSynthesis.removeEventListener('voiceschanged', handler);
                             speechSynthesisReady = true;
-                            performSpeak(number, location);
+                            performSpeakText(text);
                         });
                         return;
                     }
                     speechSynthesisReady = true;
                 }
 
-                var prefix = String(number).replace(/[0-9]/g, '');
-                var numPart = String(number).replace(/[^0-9]/g, '');
-                var numberText = numberToText(numPart);
-                var fullText = 'Nomor antrian ' + prefix + numberText + ', silahkan menuju ke ' + location;
-                
-                console.log('TTS:', fullText);
+                console.log('TTS:', text);
 
                 var utterance = new SpeechSynthesisUtterance();
-                utterance.text = fullText;
+                utterance.text = text;
                 utterance.lang = 'id-ID';
                 utterance.rate = 0.85;
                 utterance.pitch = 1;
@@ -1136,10 +1169,12 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
 
                 utterance.onend = function() {
                     isProcessingCall = false;
+                    playNextPatientCall();
                 };
 
                 utterance.onerror = function() {
                     isProcessingCall = false;
+                    playNextPatientCall();
                 };
 
                 window.speechSynthesis.speak(utterance);
@@ -1147,7 +1182,60 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             } catch(e) {
                 console.log('TTS error:', e);
                 isProcessingCall = false;
+                playNextPatientCall();
             }
+        }
+
+        function processPatientCalls(nameCalls) {
+            if (!nameCalls || typeof nameCalls !== 'object') return;
+
+            var loketKeys = Object.keys(nameCalls);
+            if (!patientCallsInitialized) {
+                for (var i = 0; i < loketKeys.length; i++) {
+                    var initialCall = nameCalls[loketKeys[i]];
+                    patientCallIds[loketKeys[i]] = initialCall.event_id;
+                }
+                patientCallsInitialized = true;
+                return;
+            }
+
+            for (var j = 0; j < loketKeys.length; j++) {
+                var loket = loketKeys[j];
+                var call = nameCalls[loket];
+                if (call.event_id && patientCallIds[loket] !== call.event_id) {
+                    patientCallIds[loket] = call.event_id;
+                    if (call.patient_name && call.location) {
+                        pendingPatientCalls.push(call);
+                    }
+                }
+            }
+            playNextPatientCall();
+        }
+
+        function playNextPatientCall() {
+            if (!soundEnabled || pendingPatientCalls.length === 0 || isProcessingCall || isPlayingSound) return;
+            var call = pendingPatientCalls.shift();
+            var fullText = 'Pasien atas nama ' + call.patient_name
+                + ', silahkan menuju ke loket ' + call.location;
+            isProcessingCall = true;
+            isPlayingSound = true;
+            showSoundIndicator();
+
+            var audio = new Audio(SOUND_FILE_URL);
+            audio.volume = 0.8;
+            audio.onended = function() {
+                isPlayingSound = false;
+                performSpeakText(fullText);
+            };
+            audio.onerror = function() {
+                isPlayingSound = false;
+                performSpeakText(fullText);
+            };
+            audio.play().catch(function(error) {
+                console.log('Error playing patient call sound:', error);
+                isPlayingSound = false;
+                performSpeakText(fullText);
+            });
         }
 
         function showSoundIndicator() {
@@ -1175,6 +1263,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             if (soundEnabled) {
                 icon.className = 'fas fa-volume-up';
                 button.classList.remove('muted');
+                playNextPatientCall();
             } else {
                 icon.className = 'fas fa-volume-mute';
                 button.classList.add('muted');
@@ -1236,7 +1325,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             var currentId = null;
 
             for (var type in queueData) {
-                if (queueData.hasOwnProperty(type)) {
+                if (queueData.hasOwnProperty(type) && typeConfig[type]) {
                     var data = queueData[type];
                     if (data.current && (!callingData
                             || String(data.start_time || '') > String(currentStartTime || '')
@@ -1312,7 +1401,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 var totalWaiting = 0;
                 
                 for (var type in queueData) {
-                    if (queueData.hasOwnProperty(type)) {
+                    if (queueData.hasOwnProperty(type) && typeConfig[type]) {
                         var data = queueData[type];
                         totalWaiting += data.waiting_list ? data.waiting_list.length : 0;
                         if (data.waiting_list && data.waiting_list.length > 0 && !firstWaiting) {
@@ -1326,6 +1415,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 lastQueueId = null;
                 lastStartTime = '';
                 isProcessingCall = false;
+                playNextPatientCall();
                 
                 if (firstWaiting && firstWaitingType) {
                     var config = typeConfig[firstWaitingType];
@@ -1435,6 +1525,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             
             updateCurrentQueueDisplay(queueData);
             updateQueueGrid(queueData);
+            processPatientCalls(queueData.name_calls);
         }
 
         function init() {

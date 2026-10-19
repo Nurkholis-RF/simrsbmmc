@@ -1200,9 +1200,9 @@ public final class DlgReg extends javax.swing.JDialog {
         jLabel6 = new widget.Label();
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
-        BtnPanggilPasien = new widget.Button();
         lblLoketPanggilan = new widget.Label();
         loket_panggilan = new javax.swing.JComboBox<>();
+        BtnPanggilPasien = new widget.Button();
         panelGlass8 = new widget.panelisi();
         jLabel14 = new widget.Label();
         CrDokter = new widget.TextBox();
@@ -1261,7 +1261,6 @@ public final class DlgReg extends javax.swing.JDialog {
         sisa_antrian = new widget.Label();
         Ulang = new widget.Button();
         Panggil = new widget.Button();
-        btnBerikutnyaAntrian = new widget.Button();
         btn_riwayat = new widget.Button();
         BtnLabelNama11 = new widget.Button();
         BtnLabelNama10 = new widget.Button();
@@ -1274,6 +1273,7 @@ public final class DlgReg extends javax.swing.JDialog {
         NoBpjs = new widget.TextBox();
         jLabel26 = new widget.Label();
         lblNoAntriUlang = new javax.swing.JLabel();
+        btnBerikutnyaAntrian = new widget.Button();
         btnLewatiAntrian = new widget.Button();
         txtNoAntriUlang = new widget.TextBox();
         btnPanggil = new widget.Button();
@@ -1287,6 +1287,8 @@ public final class DlgReg extends javax.swing.JDialog {
         initMenuComponents();
         initAdditionalMenuComponents();
 
+        DlgDemografi.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        DlgDemografi.setName("DlgDemografi"); // NOI18N
         DlgDemografi.setUndecorated(true);
         DlgDemografi.setResizable(false);
 
@@ -2347,7 +2349,7 @@ public final class DlgReg extends javax.swing.JDialog {
         jLabel15.setPreferredSize(new java.awt.Dimension(60, 23));
         panelGlass7.add(jLabel15);
 
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-10-2026" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setPreferredSize(new java.awt.Dimension(95, 23));
@@ -2359,7 +2361,7 @@ public final class DlgReg extends javax.swing.JDialog {
         jLabel17.setPreferredSize(new java.awt.Dimension(24, 23));
         panelGlass7.add(jLabel17);
 
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-10-2026" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setPreferredSize(new java.awt.Dimension(95, 23));
@@ -2421,12 +2423,9 @@ public final class DlgReg extends javax.swing.JDialog {
         lblLoketPanggilan.setPreferredSize(new java.awt.Dimension(45, 23));
         panelGlass7.add(lblLoketPanggilan);
 
-        loket_panggilan.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] {
-            "LOKET 1", "LOKET 2", "LOKET 3", "LOKET 4", "LOKET 5",
-            "LOKET 6", "LOKET 7", "LOKET 8", "LOKET 9"
-        }));
+        loket_panggilan.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "PENDAFTARAN", "KASIR", "INFORMASI" }));
         loket_panggilan.setName("loket_panggilan"); // NOI18N
-        loket_panggilan.setPreferredSize(new java.awt.Dimension(85, 23));
+        loket_panggilan.setPreferredSize(new java.awt.Dimension(125, 23));
         panelGlass7.add(loket_panggilan);
 
         BtnPanggilPasien.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/user.png"))); // NOI18N
@@ -2551,7 +2550,7 @@ public final class DlgReg extends javax.swing.JDialog {
         FormInput.add(jLabel9);
         jLabel9.setBounds(165, 72, 36, 23);
 
-        DTPReg.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13-10-2026" }));
+        DTPReg.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
         DTPReg.setDisplayFormat("dd-MM-yyyy");
         DTPReg.setName("DTPReg"); // NOI18N
         DTPReg.addItemListener(new java.awt.event.ItemListener() {
@@ -2862,17 +2861,17 @@ public final class DlgReg extends javax.swing.JDialog {
         nomor_antrian.setOpaque(true);
         nomor_antrian.setName("nomor_antrian"); // NOI18N
         FormInput.add(nomor_antrian);
-        nomor_antrian.setBounds(1090, 10, 150, 100);
+        nomor_antrian.setBounds(1090, 10, 150, 80);
 
         Label_Loket.setText("Layanan:");
         Label_Loket.setName("Label_Loket"); // NOI18N
         FormInput.add(Label_Loket);
         Label_Loket.setBounds(890, 60, 60, 20);
 
-        loket_antrian.setFont(new java.awt.Font("Liberation Sans", 1, 13)); // NOI18N
+        loket_antrian.setFont(new java.awt.Font("Liberation Sans", 0, 12)); // NOI18N
         loket_antrian.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "PENDAFTARAN", "KASIR", "INFORMASI" }));
-        loket_antrian.setName("loket_antrian"); // NOI18N
         loket_antrian.setToolTipText("Pilih jenis antrean yang akan dipanggil");
+        loket_antrian.setName("loket_antrian"); // NOI18N
         loket_antrian.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 layananAntrianActionPerformed(evt);
@@ -2881,18 +2880,18 @@ public final class DlgReg extends javax.swing.JDialog {
         FormInput.add(loket_antrian);
         loket_antrian.setBounds(950, 60, 125, 23);
 
-        Label_Sisa_Antrian.setText("SISA ANTRIAN :");
+        Label_Sisa_Antrian.setText("SISA ANTRIAN ");
         Label_Sisa_Antrian.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
         Label_Sisa_Antrian.setName("Label_Sisa_Antrian"); // NOI18N
         FormInput.add(Label_Sisa_Antrian);
-        Label_Sisa_Antrian.setBounds(1150, 160, 90, 23);
+        Label_Sisa_Antrian.setBounds(1150, 160, 100, 23);
 
         sisa_antrian.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         sisa_antrian.setText("0");
-        sisa_antrian.setFont(new java.awt.Font("Tahoma", 1, 11)); // NOI18N
+        sisa_antrian.setFont(new java.awt.Font("Tahoma", 1, 14)); // NOI18N
         sisa_antrian.setName("sisa_antrian"); // NOI18N
         FormInput.add(sisa_antrian);
-        sisa_antrian.setBounds(1240, 160, 50, 23);
+        sisa_antrian.setBounds(1190, 140, 30, 23);
 
         Ulang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/refresh.png"))); // NOI18N
         Ulang.setMnemonic('M');
@@ -2918,7 +2917,7 @@ public final class DlgReg extends javax.swing.JDialog {
         Panggil.setMnemonic('M');
         Panggil.setText("PANGGIL");
         Panggil.setToolTipText("Alt+M");
-        Panggil.setGlassColor(new java.awt.Color(209, 250, 229));
+        Panggil.setGlassColor(new java.awt.Color(153, 204, 255));
         Panggil.setName("Panggil"); // NOI18N
         Panggil.setPreferredSize(new java.awt.Dimension(180, 32));
         Panggil.addActionListener(new java.awt.event.ActionListener() {
@@ -2933,19 +2932,6 @@ public final class DlgReg extends javax.swing.JDialog {
         });
         FormInput.add(Panggil);
         Panggil.setBounds(1260, 20, 180, 32);
-
-        btnBerikutnyaAntrian.setText("BERIKUTNYA");
-        btnBerikutnyaAntrian.setToolTipText("Selesaikan antrean aktif dan panggil antrean berikutnya");
-        btnBerikutnyaAntrian.setGlassColor(new java.awt.Color(219, 234, 254));
-        btnBerikutnyaAntrian.setName("btnBerikutnyaAntrian"); // NOI18N
-        btnBerikutnyaAntrian.setPreferredSize(new java.awt.Dimension(100, 30));
-        btnBerikutnyaAntrian.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnBerikutnyaAntrianActionPerformed(evt);
-            }
-        });
-        FormInput.add(btnBerikutnyaAntrian);
-        btnBerikutnyaAntrian.setBounds(1035, 120, 100, 30);
 
         btn_riwayat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/family24.png"))); // NOI18N
         btn_riwayat.setMnemonic('S');
@@ -3058,12 +3044,12 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         FormInput.add(BtnCheckin);
-        BtnCheckin.setBounds(890, 100, 130, 30);
+        BtnCheckin.setBounds(880, 100, 120, 30);
 
         jLabel25.setText("No. KTP:");
         jLabel25.setName("jLabel25"); // NOI18N
         FormInput.add(jLabel25);
-        jLabel25.setBounds(920, 130, 50, 23);
+        jLabel25.setBounds(910, 130, 50, 23);
 
         NoKTP.setName("NoKTP"); // NOI18N
         NoKTP.addKeyListener(new java.awt.event.KeyAdapter() {
@@ -3072,7 +3058,7 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         FormInput.add(NoKTP);
-        NoKTP.setBounds(970, 130, 170, 23);
+        NoKTP.setBounds(960, 130, 170, 23);
 
         NoBpjs.setName("NoBpjs"); // NOI18N
         NoBpjs.addActionListener(new java.awt.event.ActionListener() {
@@ -3086,21 +3072,34 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         FormInput.add(NoBpjs);
-        NoBpjs.setBounds(970, 160, 170, 23);
+        NoBpjs.setBounds(960, 160, 170, 23);
 
         jLabel26.setText("No.BPJS:");
         jLabel26.setName("jLabel26"); // NOI18N
         FormInput.add(jLabel26);
-        jLabel26.setBounds(920, 160, 50, 23);
+        jLabel26.setBounds(910, 160, 50, 23);
 
         lblNoAntriUlang.setText("No. antrean:");
         lblNoAntriUlang.setName("lblNoAntriUlang"); // NOI18N
         FormInput.add(lblNoAntriUlang);
-        lblNoAntriUlang.setBounds(1260, 120, 70, 22);
+        lblNoAntriUlang.setBounds(1290, 120, 70, 22);
+
+        btnBerikutnyaAntrian.setText("BERIKUTNYA");
+        btnBerikutnyaAntrian.setToolTipText("Tandai antrean saat ini selesai");
+        btnBerikutnyaAntrian.setGlassColor(new java.awt.Color(153, 204, 255));
+        btnBerikutnyaAntrian.setName("btnBerikutnyaAntrian"); // NOI18N
+        btnBerikutnyaAntrian.setPreferredSize(new java.awt.Dimension(100, 30));
+        btnBerikutnyaAntrian.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnBerikutnyaAntrianActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnBerikutnyaAntrian);
+        btnBerikutnyaAntrian.setBounds(1035, 100, 100, 30);
 
         btnLewatiAntrian.setText("LEWATI");
-        btnLewatiAntrian.setToolTipText("Tandai panggilan aktif sebagai dilewati");
-        btnLewatiAntrian.setGlassColor(new java.awt.Color(254, 226, 226));
+        btnLewatiAntrian.setToolTipText("Tandai antrean saat ini sebagai dilewati");
+        btnLewatiAntrian.setGlassColor(new java.awt.Color(153, 204, 255));
         btnLewatiAntrian.setName("btnLewatiAntrian"); // NOI18N
         btnLewatiAntrian.setPreferredSize(new java.awt.Dimension(100, 30));
         btnLewatiAntrian.addActionListener(new java.awt.event.ActionListener() {
@@ -3109,11 +3108,11 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         FormInput.add(btnLewatiAntrian);
-        btnLewatiAntrian.setBounds(1145, 120, 100, 30);
+        btnLewatiAntrian.setBounds(1150, 100, 100, 30);
 
         txtNoAntriUlang.setName("txtNoAntriUlang"); // NOI18N
         FormInput.add(txtNoAntriUlang);
-        txtNoAntriUlang.setBounds(1330, 120, 60, 22);
+        txtNoAntriUlang.setBounds(1360, 120, 60, 22);
 
         btnPanggil.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/refresh.png"))); // NOI18N
         btnPanggil.setMnemonic('M');
@@ -3177,6 +3176,7 @@ public final class DlgReg extends javax.swing.JDialog {
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
         tbPetugas.setComponentPopupMenu(jPopupMenu1);
+        tbPetugas.setToolTipText("Klik data di table, kemudian klik kanan untuk memilih menu yang diinginkan");
         tbPetugas.setName("tbPetugas"); // NOI18N
         tbPetugas.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -3200,6 +3200,7 @@ public final class DlgReg extends javax.swing.JDialog {
         Scroll1.setName("Scroll1"); // NOI18N
         Scroll1.setOpaque(true);
         tbPetugas2.setComponentPopupMenu(jPopupMenu2);
+        tbPetugas2.setToolTipText("Klik data di table, kemudian klik kanan untuk memilih menu yang diinginkan");
         tbPetugas2.setName("tbPetugas2"); // NOI18N
         tbPetugas2.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
@@ -6144,7 +6145,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             Valid.MyReportqry("rptBuktiRegister.jasper","report","::[ Bukti Register ]::",
                    "select reg_periksa.no_reg,reg_periksa.no_rawat,reg_periksa.tgl_registrasi,reg_periksa.jam_reg,pasien.no_tlp,"+
                    "reg_periksa.kd_dokter,dokter.nm_dokter,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.jk,pasien.umur as umur,poliklinik.nm_poli,"+
-                   "reg_periksa.p_jawab,reg_periksa.almt_pj,reg_periksa.hubunganpj,reg_periksa.biaya_reg,reg_periksa.stts_daftar,penjab.png_jawab "+
+                   "reg_periksa.p_jawab,reg_periksa.almt_pj,reg_periksa.hubunganpj,reg_periksa.biaya_reg,reg_periksa.stts_daftar,penjab.png_jawab,pasien.tgl_lahir,pasien.no_ktp "+
                    "from reg_periksa inner join dokter inner join pasien inner join poliklinik inner join penjab "+
                    "on reg_periksa.kd_dokter=dokter.kd_dokter and reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                    "and reg_periksa.kd_pj=penjab.kd_pj and reg_periksa.kd_poli=poliklinik.kd_poli where reg_periksa.no_rawat='"+TNoRw.getText()+"' ",param);
@@ -13662,12 +13663,12 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.TextBox TStatus;
     private javax.swing.JTabbedPane TabRawat;
     private widget.Button Ulang;
-    private widget.Button btnCekBridging;
     private widget.Button btnBerikutnyaAntrian;
-    private widget.Button btnLewatiAntrian;
+    private widget.Button btnCekBridging;
     private widget.Button btnKab;
     private widget.Button btnKec;
     private widget.Button btnKel;
+    private widget.Button btnLewatiAntrian;
     private widget.Button btnPanggil;
     private widget.Button btnPenjab;
     private widget.Button btnPenjab1;
@@ -13691,8 +13692,6 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.Label jLabel24;
     private widget.Label jLabel25;
     private widget.Label jLabel26;
-    private widget.Label lblLoketPanggilan;
-    private javax.swing.JLabel lblNoAntriUlang;
     private widget.Label jLabel3;
     private widget.Label jLabel30;
     private widget.Label jLabel31;
@@ -13719,6 +13718,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private javax.swing.JPopupMenu.Separator jSeparator12;
     private widget.TextBox kdpnj;
     private widget.TextBox kdpoli;
+    private widget.Label lblLoketPanggilan;
+    private javax.swing.JLabel lblNoAntriUlang;
     private javax.swing.JComboBox<String> loket_antrian;
     private javax.swing.JComboBox<String> loket_panggilan;
     private widget.TextBox nmpnj;
@@ -14103,13 +14104,6 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             @Override
             public void keyPressed(java.awt.event.KeyEvent evt) {
                 BtnEncounterKeyPressed(evt);
-            }
-        });
-        BtnPanggilPasien.addActionListener(evt -> BtnPanggilPasienActionPerformed(evt));
-        BtnPanggilPasien.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                BtnPanggilPasienKeyPressed(evt);
             }
         });
         BtnCheckin.addActionListener(evt -> BtnCheckinActionPerformed(evt));
@@ -20079,12 +20073,12 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             return;
         }
 
-        String loket = loket_panggilan.getSelectedItem() == null ? "" : loket_panggilan.getSelectedItem().toString();
-        String nomorLoket = loket.replaceAll("\\D+", "");
-        if (nomorLoket.isEmpty()) {
+        int pilihanLoket = loket_panggilan.getSelectedIndex();
+        if (pilihanLoket < 0 || pilihanLoket > 2) {
             JOptionPane.showMessageDialog(this, "Loket antrian belum dipilih.");
             return;
         }
+        String nomorLoket = Integer.toString(pilihanLoket + 1);
 
         try (PreparedStatement hapus = koneksi.prepareStatement("delete from antriadmisi where kd_loket=?");
                 PreparedStatement simpan = koneksi.prepareStatement(
@@ -20096,7 +20090,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             simpan.executeUpdate();
         } catch (Exception e) {
             System.out.println("Gagal memanggil nama pasien: " + e);
-            JOptionPane.showMessageDialog(this, "Gagal mengirim panggilan nama pasien.");
+            JOptionPane.showMessageDialog(this, "Gagal mengirim panggilan nama pasien: " + e.getMessage());
         }
     }
 
@@ -20188,16 +20182,15 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     }
 
     private void PanggilActionPerformed(java.awt.event.ActionEvent evt) {
-        prosesPanggilanBerikutnya(false);
+        panggilAntrianMenunggu();
     }
 
     private void btnBerikutnyaAntrianActionPerformed(java.awt.event.ActionEvent evt) {
-        prosesPanggilanBerikutnya(true);
+        selesaikanAntrianSaatIni();
     }
 
-    private void prosesPanggilanBerikutnya(boolean selesaikanAktif) {
+    private void panggilAntrianMenunggu() {
         String nomorAktif = "";
-        boolean selesaiAktif = false;
         boolean multipleActive = false;
         try {
             try (PreparedStatement cariAktif = koneksi.prepareStatement(
@@ -20206,30 +20199,14 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                 cariAktif.setString(1, tipeAntreanTerpilih());
                 try (ResultSet hasilAktif = cariAktif.executeQuery()) {
                     if (hasilAktif.next()) {
-                        int kdAktif = hasilAktif.getInt("kd");
                         nomorAktif = hasilAktif.getString("noantrian");
                         if (hasilAktif.next()) {
                             multipleActive = true;
-                        } else if (!selesaikanAktif) {
+                        } else {
                             JOptionPane.showMessageDialog(this,
                                     "Antrian A" + nomorAktif + " sedang dipanggil. "
-                                    + "Gunakan tombol Berikutnya atau Lewati.");
+                                    + "Gunakan tombol Ulangi, Berikutnya, atau Lewati.");
                             return;
-                        } else {
-                            try (PreparedStatement selesai = koneksi.prepareStatement(
-                                    "update antrian_loket set status='Selesai',end_time=curtime() "
-                                    + "where kd=? and type=? and postdate=current_date and status='Dipanggil'")) {
-                                selesai.setInt(1, kdAktif);
-                                selesai.setString(2, tipeAntreanTerpilih());
-                                selesaiAktif = selesai.executeUpdate() == 1;
-                            }
-                        }
-                        if (!selesaiAktif) {
-                            if (!multipleActive) {
-                                JOptionPane.showMessageDialog(this,
-                                        "Status panggilan berubah. Perbarui antrean lalu coba lagi.");
-                                return;
-                            }
                         }
                     }
                 }
@@ -20258,9 +20235,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
 
             if (kdBerikut < 0) {
                 updateAntrianLoketDisplay();
-                JOptionPane.showMessageDialog(this, selesaiAktif
-                        ? "Antrian A" + nomorAktif + " selesai. Tidak ada antrian berikutnya."
-                        : "Tidak ada antrian yang menunggu.");
+                JOptionPane.showMessageDialog(this, "Tidak ada antrian yang menunggu.");
                 return;
             }
 
@@ -20497,11 +20472,12 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                 }
             }
 
-            btnLewatiAntrian.setEnabled(currentAntrianId >= 0);
+            boolean adaAntrianSaatIni = currentAntrianId >= 0 || jumlahMenunggu > 0;
+            btnLewatiAntrian.setEnabled(!multipleActiveAntrian && adaAntrianSaatIni);
             Ulang.setEnabled(currentAntrianId >= 0);
             Panggil.setEnabled(!multipleActiveAntrian
                     && currentAntrianId < 0 && jumlahMenunggu > 0);
-            btnBerikutnyaAntrian.setEnabled(!multipleActiveAntrian && currentAntrianId >= 0);
+            btnBerikutnyaAntrian.setEnabled(!multipleActiveAntrian && adaAntrianSaatIni);
             btnPanggil.setEnabled(!multipleActiveAntrian
                     && currentAntrianId < 0 && jumlahLewati > 0);
         } catch (Exception e) {
@@ -20523,11 +20499,37 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
 
     private void lewatiAntrianAktif() {
         String nomor = nomor_antrian.getText().trim();
-        if (currentAntrianId < 0 || nomor.isEmpty() || "0".equals(nomor)) {
-            JOptionPane.showMessageDialog(this, "Tidak ada antrian yang sedang dipanggil.");
+        if (multipleActiveAntrian) {
+            JOptionPane.showMessageDialog(this,
+                    "Ditemukan lebih dari satu antrian berstatus Dipanggil. Periksa status antrean.");
             return;
         }
-        if (JOptionPane.showConfirmDialog(this, "Lewati panggilan antrian A" + nomor + "?",
+        int kdAntrian = currentAntrianId;
+        String statusAntrian = "Dipanggil";
+        if (kdAntrian < 0) {
+            try (PreparedStatement cariBerikut = koneksi.prepareStatement(
+                    "select kd,noantrian from antrian_loket where type=? and postdate=current_date "
+                    + "and status='Menunggu' order by cast(noantrian as unsigned),kd limit 1")) {
+                cariBerikut.setString(1, tipeAntreanTerpilih());
+                try (ResultSet hasil = cariBerikut.executeQuery()) {
+                    if (hasil.next()) {
+                        kdAntrian = hasil.getInt("kd");
+                        nomor = hasil.getString("noantrian");
+                        statusAntrian = "Menunggu";
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Gagal mencari antrean untuk dilewati: " + e);
+                JOptionPane.showMessageDialog(this, "Gagal mencari antrean: " + e.getMessage());
+                return;
+            }
+        }
+        if (kdAntrian < 0 || nomor.isEmpty() || "0".equals(nomor)) {
+            updateAntrianLoketDisplay();
+            JOptionPane.showMessageDialog(this, "Tidak ada antrean yang dapat dilewati.");
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this, "Lewati antrian A" + nomor + "?",
                 "Konfirmasi Lewati Antrian", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
                 != JOptionPane.YES_OPTION) {
             return;
@@ -20535,13 +20537,13 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         try {
             try (PreparedStatement lewati = koneksi.prepareStatement(
                     "update antrian_loket set status='Lewati',end_time=curtime() "
-                    + "where kd=? and type=? and postdate=current_date and status='Dipanggil'")) {
-                lewati.setInt(1, currentAntrianId);
+                    + "where kd=? and type=? and postdate=current_date and status=?")) {
+                lewati.setInt(1, kdAntrian);
                 lewati.setString(2, tipeAntreanTerpilih());
+                lewati.setString(3, statusAntrian);
                 if (lewati.executeUpdate() != 1) {
-                    currentAntrianId = -1;
                     updateAntrianLoketDisplay();
-                    JOptionPane.showMessageDialog(this, "Antrian tersebut tidak lagi berstatus Dipanggil.");
+                    JOptionPane.showMessageDialog(this, "Status antrean berubah. Perbarui antrean lalu coba lagi.");
                     return;
                 }
                 updateAntrianLoketDisplay();
@@ -20549,6 +20551,58 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         } catch (Exception e) {
             System.out.println("Gagal melewati panggilan antrian: " + e);
             JOptionPane.showMessageDialog(this, "Gagal melewati panggilan antrian: " + e.getMessage());
+        }
+    }
+
+    private void selesaikanAntrianSaatIni() {
+        if (multipleActiveAntrian) {
+            JOptionPane.showMessageDialog(this,
+                    "Ditemukan lebih dari satu antrian berstatus Dipanggil. Periksa status antrean.");
+            return;
+        }
+
+        int kdAntrian = currentAntrianId;
+        String nomor = nomor_antrian.getText().trim();
+        String statusAntrian = "Dipanggil";
+        if (kdAntrian < 0) {
+            try (PreparedStatement cariBerikut = koneksi.prepareStatement(
+                    "select kd,noantrian from antrian_loket where type=? and postdate=current_date "
+                    + "and status='Menunggu' order by cast(noantrian as unsigned),kd limit 1")) {
+                cariBerikut.setString(1, tipeAntreanTerpilih());
+                try (ResultSet hasil = cariBerikut.executeQuery()) {
+                    if (hasil.next()) {
+                        kdAntrian = hasil.getInt("kd");
+                        nomor = hasil.getString("noantrian");
+                        statusAntrian = "Menunggu";
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Gagal mencari antrean yang akan diselesaikan: " + e);
+                JOptionPane.showMessageDialog(this, "Gagal mencari antrean: " + e.getMessage());
+                return;
+            }
+        }
+        if (kdAntrian < 0 || nomor.isEmpty() || "0".equals(nomor)) {
+            updateAntrianLoketDisplay();
+            JOptionPane.showMessageDialog(this, "Tidak ada antrean yang dapat diselesaikan.");
+            return;
+        }
+
+        try (PreparedStatement selesai = koneksi.prepareStatement(
+                "update antrian_loket set status='Selesai',end_time=curtime() "
+                + "where kd=? and type=? and postdate=current_date and status=?")) {
+            selesai.setInt(1, kdAntrian);
+            selesai.setString(2, tipeAntreanTerpilih());
+            selesai.setString(3, statusAntrian);
+            if (selesai.executeUpdate() != 1) {
+                updateAntrianLoketDisplay();
+                JOptionPane.showMessageDialog(this, "Status antrean berubah. Perbarui antrean lalu coba lagi.");
+                return;
+            }
+            updateAntrianLoketDisplay();
+        } catch (Exception e) {
+            System.out.println("Gagal menyelesaikan antrean: " + e);
+            JOptionPane.showMessageDialog(this, "Gagal menyelesaikan antrean: " + e.getMessage());
         }
     }
 
