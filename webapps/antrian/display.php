@@ -61,29 +61,6 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'getQueueStatus') {
         ];
     }
 
-    $nameCalls = [];
-    $nameCallQuery = "SELECT a.*, p.nm_pasien AS nama_pasien_display
-                      FROM antriadmisi a
-                      INNER JOIN pasien p ON p.no_rkm_medis = a.no_rkm_medis
-                      WHERE a.kd_loket IN ('1', '2', '3')";
-    $nameCallResult = bukaquery($nameCallQuery);
-    $loketPanggilan = [
-        '1' => 'Pendaftaran',
-        '2' => 'Kasir',
-        '3' => 'Informasi'
-    ];
-    if ($nameCallResult) {
-        while ($row = mysqli_fetch_assoc($nameCallResult)) {
-            $nomorLoket = (string)$row['kd_loket'];
-            $nameCalls[$nomorLoket] = [
-                'event_id' => hash('sha256', serialize($row)),
-                'patient_name' => $row['nama_pasien_display'],
-                'location' => $loketPanggilan[$nomorLoket]
-            ];
-        }
-    }
-    $queueStatus['name_calls'] = $nameCalls;
-
     echo json_encode($queueStatus);
     exit;
 }
@@ -97,10 +74,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Display Antrian & Ketersediaan Kamar</title>
     
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
@@ -139,7 +112,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%);
+            background: #f1f5f6;
             font-family: 'Poppins', sans-serif;
             color: var(--light);
             font-size: 2.2vmin;
@@ -162,7 +135,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         .floating-shape {
             position: absolute;
             border-radius: 50%;
-            background: radial-gradient(circle, var(--neon-blue) 0%, transparent 70%);
+            background: var(--neon-blue);
             opacity: 0.1;
         }
 
@@ -177,14 +150,14 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             height: 200px;
             top: 60%;
             right: 10%;
-            background: radial-gradient(circle, var(--neon-purple) 0%, transparent 70%);
+            background: var(--neon-purple);
         }
         .shape-3 {
             width: 150px;
             height: 150px;
             bottom: 20%;
             left: 20%;
-            background: radial-gradient(circle, var(--neon-pink) 0%, transparent 70%);
+            background: var(--neon-pink);
         }
 
         .grid-lines {
@@ -193,9 +166,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             left: 0;
             width: 100%;
             height: 100%;
-            background-image: 
-                linear-gradient(rgba(99, 102, 241, 0.1) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(99, 102, 241, 0.1) 1px, transparent 1px);
+            background-color: transparent;
             background-size: 50px 50px;
             opacity: 0.3;
         }
@@ -226,7 +197,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple), var(--neon-pink));
+            background: var(--neon-blue);
             border-radius: 1vmin 1vmin 0 0;
             box-shadow: 0 0 10px var(--neon-blue);
         }
@@ -312,7 +283,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             left: 0;
             right: 0;
             height: 3px;
-            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            background: var(--neon-blue);
             border-radius: 1vmin 1vmin 0 0;
             box-shadow: 0 0 8px var(--neon-blue);
         }
@@ -385,7 +356,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             left: -50%;
             width: 200%;
             height: 200%;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.05) 0%, transparent 70%);
+            background: transparent;
             z-index: -1;
         }
 
@@ -548,7 +519,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             right: 0;
             width: 80px;
             height: 80px;
-            background: radial-gradient(circle, var(--neon-purple) 0%, transparent 70%);
+            background: var(--neon-purple);
             opacity: 0.1;
             border-radius: 50%;
         }
@@ -720,7 +691,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             left: 0;
             right: 0;
             height: 2px;
-            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple), var(--neon-pink));
+            background: var(--neon-blue);
             border-radius: 0 0 1vmin 1vmin;
             box-shadow: 0 0 6px var(--neon-blue);
         }
@@ -738,8 +709,8 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             flex: 1;
             overflow: hidden;
             white-space: nowrap;
-            mask-image: linear-gradient(to right, transparent, white 10%, white 90%, transparent);
-            -webkit-mask-image: linear-gradient(to right, transparent, white 10%, white 90%, transparent);
+            mask-image: none;
+            -webkit-mask-image: none;
             height: 100%;
             display: flex;
             align-items: center;
@@ -801,41 +772,35 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             display: flex;
         }
 
-        .sound-toggle {
+        .sound-unlock {
+            display: none;
             position: fixed;
-            bottom: 80px;
+            top: 20px;
             right: 20px;
-            background: rgba(255,255,255,0.15);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: white;
-            width: 50px;
-            height: 50px;
+            z-index: 1001;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border: 1px solid rgba(255, 255, 255, 0.55);
             border-radius: 50%;
+            background: #008f4c;
+            color: #fff;
+            font-size: 14px;
             cursor: pointer;
-            font-size: 22px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            opacity: 0.78;
         }
 
-        .sound-toggle:hover {
-            background: rgba(255,255,255,0.25);
-            transform: scale(1.1);
+        .sound-unlock:hover,
+        .sound-unlock:focus-visible {
+            opacity: 1;
+            outline: 2px solid #fff;
+            outline-offset: 2px;
         }
 
-        .sound-toggle.muted {
-            background: rgba(255, 0, 0, 0.3);
-            border-color: rgba(255, 0, 0, 0.5);
+        .sound-unlock.active {
+            display: block;
         }
 
-        .sound-toggle.muted:hover {
-            background: rgba(255, 0, 0, 0.4);
-        }
-        
         @media (max-width: 1024px) {
             .main-container { flex-direction: column; }
             .kamar-section { max-height: 35vh; flex: none; }
@@ -852,7 +817,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             .kamar-section { max-height: 30vh; }
             .queue-number { font-size: 7vmin; }
             .sound-indicator { font-size: 2.5vmin; padding: 8px 16px; }
-            .sound-toggle { width: 40px; height: 40px; font-size: 18px; bottom: 70px; right: 15px; }
             .kamar-header h3 { font-size: 2.8vmin; }
             .kamar-header i { font-size: 2.8vmin; }
         }
@@ -889,6 +853,364 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             animation: spin 1.5s ease-in-out infinite;
         }
         @keyframes spin { to { transform: rotate(360deg); } }
+
+        :root {
+            --primary: #00a859;
+            --secondary: #123f68;
+            --accent1: #00a859;
+            --accent2: #315c7e;
+            --accent3: #123f68;
+            --dark: #18364d;
+            --light: #25333c;
+            --gray: #e6edf0;
+            --dark-gray: #53636d;
+            --card-pendaftaran: #e8f0f5;
+            --card-kasir: #e8f2eb;
+            --card-informasi: #edf1ee;
+            --glass: #ffffff;
+            --glass-border: #d9e2e5;
+            --neon-blue: #315c7e;
+            --neon-purple: #315c7e;
+            --neon-pink: #123f68;
+            --neon-orange: #00a859;
+            --neon-green: #00a859;
+        }
+
+        html, body {
+            background: #f1f5f6;
+            color: #25333c;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .bg-elements,
+        .header::before,
+        .kamar-section::before,
+        .current-queue::before,
+        .queue-list-container::before,
+        .footer::before {
+            display: none;
+        }
+
+        .header,
+        .footer {
+            background: #fff;
+            border: 1px solid #d9e2e5;
+            border-radius: 10px;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        .header {
+            color: #fff;
+            background: #123f68;
+            border-color: #123f68;
+            border-top: 4px solid #00a859;
+        }
+
+        .queue-title {
+            color: #fff;
+            font-size: 2.2vmin;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-shadow: none;
+        }
+
+        .hospital-name,
+        .date,
+        .footer-marquee marquee {
+            color: #e0eaf0;
+            opacity: 1;
+        }
+
+        .clock {
+            background: #1b5675;
+            border: 1px solid #315c7e;
+            border-radius: 6px;
+            color: #fff;
+            backdrop-filter: none;
+        }
+
+        .kamar-header,
+        .queue-list-header {
+            border-bottom: 1px solid #dce6e9;
+        }
+
+        .kamar-header h3 {
+            color: #fff;
+            font-size: 2vmin;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-shadow: none;
+        }
+
+        .kamar-section {
+            background: #123f68;
+            border: 1px solid #123f68;
+            border-left: 6px solid #00a859;
+            border-radius: 10px;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        .kamar-header {
+            background: transparent;
+            border: 0;
+            border-left: 3px solid #00a859;
+            border-bottom: 1px solid #315c7e;
+            border-radius: 0;
+            margin-bottom: 1.2vmin;
+            padding: 0.5vmin 0 0.8vmin 1vmin;
+        }
+
+        .current-queue,
+        .queue-list-container {
+            background: #00a859;
+            border: 1px solid #00a859;
+            border-radius: 10px;
+            box-shadow: none;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+
+        .queue-list-container {
+            background: #00a859;
+            border-color: #00a859;
+            box-shadow: none;
+        }
+
+        .kamar-iframe {
+            background: transparent;
+        }
+
+        .kamar-header,
+        .queue-list-header {
+            border-bottom: 1px solid #00a859;
+        }
+
+        .current-queue,
+        .queue-list-container {
+            transition: border-color 0.2s ease;
+        }
+
+        .current-queue.calling,
+        .current-queue.waiting,
+        .current-queue.empty,
+        .current-queue.ulangi {
+            border-color: #00a859;
+            box-shadow: none;
+            animation: none;
+        }
+
+        .queue-number,
+        .queue-number.empty {
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14vmin;
+            font-weight: 700;
+            text-shadow: none;
+        }
+
+        .queue-number.empty {
+            color: #c7d6df;
+            font-size: 6vmin;
+        }
+
+        .queue-number.animate-call {
+            animation: numberPop 0.35s ease;
+        }
+
+        @keyframes numberPop {
+            from { opacity: 0.55; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pulse {
+            animation: none;
+        }
+
+        .queue-detail {
+            color: #c7d6df;
+        }
+
+        .patient-name {
+            color: #fff;
+        }
+
+        .queue-location {
+            color: #d6e6dc;
+            text-shadow: none;
+        }
+
+        .queue-status-badge {
+            border-radius: 5px;
+            text-shadow: none;
+        }
+
+        .queue-status-badge.calling {
+            background: transparent;
+            animation: none;
+        }
+
+        .queue-status-badge.waiting {
+            background: #00a859;
+        }
+
+        .queue-status-badge.empty {
+            background: #64776b;
+        }
+
+        .queue-status-badge.ulangi {
+            background: #315c7e;
+            animation: none;
+        }
+
+        .queue-list-header h3 {
+            color: #fff;
+        }
+
+        .queue-list-header {
+            border-bottom-color: #00a859;
+        }
+
+        .queue-grid::-webkit-scrollbar-track {
+            background: #e6f4ec;
+        }
+
+        .queue-grid::-webkit-scrollbar-thumb {
+            background: #00a859;
+        }
+
+        .queue-card {
+            background: #edf3ef;
+            border: 1px solid #d9e2e5;
+            border-radius: 6px;
+            box-shadow: none;
+            color: #34434b;
+        }
+
+        .queue-card.calling-card {
+            border: 2px solid #00a859 !important;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .queue-card.completed-card {
+            border: 1px solid #d9e2e5 !important;
+            opacity: 1;
+        }
+
+        .queue-card.completed-card .queue-ticket {
+            color: #fff !important;
+        }
+
+        .queue-card.completed-card .queue-status {
+            color: #68777d !important;
+        }
+
+        .queue-card-header {
+            background: #008f4c;
+            border-bottom: 1px solid #007a40;
+            box-shadow: none;
+            color: #fff;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 1.2vmin;
+            text-shadow: none;
+        }
+
+        .queue-ticket {
+            background: #008f4c;
+            border: 1px solid #007a40;
+            border-radius: 6px;
+            box-shadow: none;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #fff !important;
+            font-size: 2.6vmin;
+        }
+
+        .queue-status {
+            color: #586970;
+            text-shadow: none;
+        }
+
+        .queue-card:nth-child(1),
+        .queue-card:nth-child(2),
+        .queue-card:nth-child(3) {
+            background: #edf3ef;
+        }
+
+        .footer {
+            background: #123f68;
+            border-color: #123f68;
+            border-bottom: 4px solid #00a859;
+            box-shadow: none;
+            color: #fff;
+        }
+
+        .footer-marquee {
+            mask-image: none;
+            -webkit-mask-image: none;
+        }
+
+        .footer-marquee marquee {
+            color: #fff;
+        }
+
+        .footer-credit {
+            color: #c7d6df;
+        }
+
+        .sound-indicator {
+            background: #00a859;
+            border: 1px solid #00a859;
+            border-radius: 8px;
+            box-shadow: none;
+            backdrop-filter: none;
+        }
+
+        .loading-overlay {
+            background: #f1f5f6;
+        }
+
+        .loading-spinner {
+            border-color: #d9e2e5;
+            border-top-color: #00a859;
+        }
+
+        .queue-list-header i,
+        .queue-card-header i,
+        .queue-status i,
+        .queue-location > i,
+        .clock i {
+            display: none;
+        }
+
+        .kamar-header i {
+            display: inline-block;
+            color: #fff;
+        }
+
+        @media (max-width: 1024px) {
+            .queue-number { font-size: 12vmin; }
+            .kamar-header h3 { font-size: 3.5vmin; }
+        }
+
+        @media (max-width: 768px) {
+            .queue-number { font-size: 10vmin; }
+            .kamar-header h3 { font-size: 2.8vmin; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -907,9 +1229,9 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         <i class="fas fa-volume-up"></i>
         <span>Panggilan Baru</span>
     </div>
-
-    <button class="sound-toggle" id="soundToggle" title="Toggle Suara">
-        <i class="fas fa-volume-up" id="soundIcon"></i>
+    <button class="sound-unlock" id="soundUnlock" type="button"
+            title="Klik untuk mengaktifkan suara panggilan" aria-label="Aktifkan suara panggilan">
+        <i class="fas fa-volume-up" aria-hidden="true"></i>
     </button>
 
     <header class="header">
@@ -969,7 +1291,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
     <script>
         var POLL_INTERVAL = 2000;
         var API_ENDPOINT = 'display.php?ajax=getQueueStatus';
-        var SOUND_ENABLED_KEY = 'display_sound_enabled';
         var SOUND_FILE_URL = 'suara/Airport_Bell.wav';
         var SOUND_CLOSING_URL = 'suara/close.wav';
 
@@ -982,17 +1303,13 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         var sortedTypes = ['Loket Pendaftaran', 'Loket Kasir', 'Loket Informasi'];
 
         var lastQueueNumber = '';
-        var lastQueueId = null;
         var lastStartTime = '';
-        var audioContext = null;
-        var soundEnabled = localStorage.getItem(SOUND_ENABLED_KEY) !== 'false';
+        var soundEnabled = true;
+        var pendingCallAnnouncement = null;
         var isPlayingSound = false;
         var speechSynthesisReady = false;
         var isProcessingCall = false;
         var previousCallingState = false;
-        var patientCallIds = {};
-        var patientCallsInitialized = false;
-        var pendingPatientCalls = [];
 
         function numberToText(number) {
             var numStr = String(number).replace(/[^0-9]/g, '');
@@ -1036,11 +1353,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         }
 
         function playNotificationSound(number, location) {
-            if (!soundEnabled) {
-                isProcessingCall = false;
-                playNextPatientCall();
-                return;
-            }
+            if (!soundEnabled) return;
             if (isPlayingSound) return;
             
             isPlayingSound = true;
@@ -1055,18 +1368,12 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
 
         function playBeepSound(number, location) {
             try {
-                if (!audioContext) {
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                
-                if (audioContext.state === 'suspended') {
-                    audioContext.resume();
-                }
-
                 var audio = new Audio(SOUND_FILE_URL);
                 audio.volume = 0.8;
                 
                 audio.play().then(function() {
+                    pendingCallAnnouncement = null;
+                    document.getElementById('soundUnlock').classList.remove('active');
                     setTimeout(function() {
                         isPlayingSound = false;
                         performSpeak(number, location);
@@ -1074,6 +1381,12 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 }).catch(function(error) {
                     console.log('Error playing sound file:', error);
                     isPlayingSound = false;
+                    if (error.name === 'NotAllowedError') {
+                        pendingCallAnnouncement = { number: number, location: location };
+                        document.getElementById('soundUnlock').classList.add('active');
+                        isProcessingCall = false;
+                        return;
+                    }
                     performSpeak(number, location);
                 });
 
@@ -1081,6 +1394,17 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 console.log('Sound error:', e);
                 isPlayingSound = false;
                 performSpeak(number, location);
+            }
+        }
+
+        function unlockSound() {
+            var unlockButton = document.getElementById('soundUnlock');
+            unlockButton.classList.remove('active');
+
+            if (pendingCallAnnouncement) {
+                var pending = pendingCallAnnouncement;
+                pendingCallAnnouncement = null;
+                playNotificationSound(pending.number, pending.location);
             }
         }
 
@@ -1099,14 +1423,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
 
         function playClosingBeepSound() {
             try {
-                if (!audioContext) {
-                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                }
-                
-                if (audioContext.state === 'suspended') {
-                    audioContext.resume();
-                }
-
                 var audio = new Audio(SOUND_CLOSING_URL);
                 audio.volume = 0.8;
                 
@@ -1126,14 +1442,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         }
 
         function performSpeak(number, location) {
-            var prefix = String(number).replace(/[0-9]/g, '');
-            var numPart = String(number).replace(/[^0-9]/g, '');
-            var numberText = numberToText(numPart);
-            var fullText = 'Nomor antrian ' + prefix + numberText + ', silahkan menuju ke ' + location;
-            performSpeakText(fullText);
-        }
-
-        function performSpeakText(text) {
             try {
                 window.speechSynthesis.cancel();
 
@@ -1143,17 +1451,23 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                         window.speechSynthesis.addEventListener('voiceschanged', function handler() {
                             window.speechSynthesis.removeEventListener('voiceschanged', handler);
                             speechSynthesisReady = true;
-                            performSpeakText(text);
+                            performSpeak(number, location);
                         });
                         return;
                     }
                     speechSynthesisReady = true;
                 }
 
-                console.log('TTS:', text);
+                var prefix = String(number).replace(/[0-9]/g, '');
+                var numPart = String(number).replace(/[^0-9]/g, '');
+                var numberText = numberToText(numPart);
+                var spokenPrefix = prefix.split('').join(' ');
+                var fullText = 'Nomor antrian ' + spokenPrefix + ' ' + numberText + ', silahkan menuju ke ' + location;
+
+                console.log('TTS:', fullText);
 
                 var utterance = new SpeechSynthesisUtterance();
-                utterance.text = text;
+                utterance.text = fullText;
                 utterance.lang = 'id-ID';
                 utterance.rate = 0.85;
                 utterance.pitch = 1;
@@ -1169,12 +1483,10 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
 
                 utterance.onend = function() {
                     isProcessingCall = false;
-                    playNextPatientCall();
                 };
 
                 utterance.onerror = function() {
                     isProcessingCall = false;
-                    playNextPatientCall();
                 };
 
                 window.speechSynthesis.speak(utterance);
@@ -1182,60 +1494,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             } catch(e) {
                 console.log('TTS error:', e);
                 isProcessingCall = false;
-                playNextPatientCall();
             }
-        }
-
-        function processPatientCalls(nameCalls) {
-            if (!nameCalls || typeof nameCalls !== 'object') return;
-
-            var loketKeys = Object.keys(nameCalls);
-            if (!patientCallsInitialized) {
-                for (var i = 0; i < loketKeys.length; i++) {
-                    var initialCall = nameCalls[loketKeys[i]];
-                    patientCallIds[loketKeys[i]] = initialCall.event_id;
-                }
-                patientCallsInitialized = true;
-                return;
-            }
-
-            for (var j = 0; j < loketKeys.length; j++) {
-                var loket = loketKeys[j];
-                var call = nameCalls[loket];
-                if (call.event_id && patientCallIds[loket] !== call.event_id) {
-                    patientCallIds[loket] = call.event_id;
-                    if (call.patient_name && call.location) {
-                        pendingPatientCalls.push(call);
-                    }
-                }
-            }
-            playNextPatientCall();
-        }
-
-        function playNextPatientCall() {
-            if (!soundEnabled || pendingPatientCalls.length === 0 || isProcessingCall || isPlayingSound) return;
-            var call = pendingPatientCalls.shift();
-            var fullText = 'Pasien atas nama ' + call.patient_name
-                + ', silahkan menuju ke loket ' + call.location;
-            isProcessingCall = true;
-            isPlayingSound = true;
-            showSoundIndicator();
-
-            var audio = new Audio(SOUND_FILE_URL);
-            audio.volume = 0.8;
-            audio.onended = function() {
-                isPlayingSound = false;
-                performSpeakText(fullText);
-            };
-            audio.onerror = function() {
-                isPlayingSound = false;
-                performSpeakText(fullText);
-            };
-            audio.play().catch(function(error) {
-                console.log('Error playing patient call sound:', error);
-                isPlayingSound = false;
-                performSpeakText(fullText);
-            });
         }
 
         function showSoundIndicator() {
@@ -1251,38 +1510,6 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             indicator._timeout = setTimeout(function() {
                 indicator.classList.remove('active');
             }, 3000);
-        }
-
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            localStorage.setItem(SOUND_ENABLED_KEY, soundEnabled ? 'true' : 'false');
-            
-            var icon = document.getElementById('soundIcon');
-            var button = document.getElementById('soundToggle');
-            
-            if (soundEnabled) {
-                icon.className = 'fas fa-volume-up';
-                button.classList.remove('muted');
-                playNextPatientCall();
-            } else {
-                icon.className = 'fas fa-volume-mute';
-                button.classList.add('muted');
-                if ('speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                }
-            }
-        }
-
-        function initSoundToggle() {
-            var button = document.getElementById('soundToggle');
-            var icon = document.getElementById('soundIcon');
-            
-            if (!soundEnabled) {
-                icon.className = 'fas fa-volume-mute';
-                button.classList.add('muted');
-            }
-            
-            button.addEventListener('click', toggleSound);
         }
 
         function updateDateTime() {
@@ -1321,21 +1548,26 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             var callingData = null;
             var callingType = null;
             var callingNumber = null;
-            var currentStartTime = null;
-            var currentId = null;
+            var currentStartTime = '';
+            var currentCallId = -1;
 
             for (var type in queueData) {
-                if (queueData.hasOwnProperty(type) && typeConfig[type]) {
+                if (queueData.hasOwnProperty(type)) {
                     var data = queueData[type];
-                    if (data.current && (!callingData
-                            || String(data.start_time || '') > String(currentStartTime || '')
-                            || (String(data.start_time || '') === String(currentStartTime || '')
-                                && Number(data.current_id || 0) > Number(currentId || 0)))) {
+                    if (data.current && typeConfig[type]) {
+                        var startTime = data.start_time || '';
+                        var callId = Number(data.current_id) || 0;
+                        var isNewerCall = !callingData
+                                || startTime > currentStartTime
+                                || (startTime === currentStartTime && callId > currentCallId);
+                        if (!isNewerCall) {
+                            continue;
+                        }
                         callingData = data;
                         callingType = type;
                         callingNumber = data.prefix + data.current;
-                        currentStartTime = data.start_time;
-                        currentId = data.current_id;
+                        currentStartTime = startTime;
+                        currentCallId = callId;
                     }
                 }
             }
@@ -1355,15 +1587,14 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 var locationName = config ? config.location : callingType;
                 var isUlangi = false;
                 
-                if (lastQueueNumber === formattedNumber
-                        && (lastStartTime !== currentStartTime || lastQueueId !== currentId)) {
+                if (lastQueueNumber === formattedNumber && lastStartTime !== currentStartTime) {
                     isUlangi = true;
                 }
                 
                 if (isUlangi) {
                     queueSection.classList.add('ulangi');
-                    queueSection.style.borderColor = '#ffa500';
-                    queueSection.style.boxShadow = '0 0 30px rgba(255, 165, 0, 0.3)';
+                    queueSection.style.borderColor = '#00a859';
+                    queueSection.style.boxShadow = 'none';
                 } else {
                     queueSection.classList.add('calling');
                 }
@@ -1378,14 +1609,13 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                     <div class="queue-location">
                         <i class="fas fa-${isUlangi ? 'redo' : 'arrow-right'}"></i> 
                         <span class="queue-status-badge ${badgeClass}">${badgeText}</span>
-                        ${isUlangi ? '<span style="font-size:1.2vmin; color: orange; margin-left:8px;">(Pengulangan)</span>' : ''}
+                        ${isUlangi ? '<span style="font-size:1.2vmin; color: #315c7e; margin-left:8px;">(Pengulangan)</span>' : ''}
                     </div>
                 `;
                 
                 if ((lastQueueNumber !== formattedNumber || isUlangi) && !isProcessingCall) {
                     isProcessingCall = true;
                     lastQueueNumber = formattedNumber;
-                    lastQueueId = currentId;
                     lastStartTime = currentStartTime;
                     
                     console.log('Panggilan:', formattedNumber, '->', locationName);
@@ -1401,7 +1631,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 var totalWaiting = 0;
                 
                 for (var type in queueData) {
-                    if (queueData.hasOwnProperty(type) && typeConfig[type]) {
+                    if (queueData.hasOwnProperty(type)) {
                         var data = queueData[type];
                         totalWaiting += data.waiting_list ? data.waiting_list.length : 0;
                         if (data.waiting_list && data.waiting_list.length > 0 && !firstWaiting) {
@@ -1412,10 +1642,8 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                 }
                 
                 lastQueueNumber = '';
-                lastQueueId = null;
                 lastStartTime = '';
                 isProcessingCall = false;
-                playNextPatientCall();
                 
                 if (firstWaiting && firstWaitingType) {
                     var config = typeConfig[firstWaitingType];
@@ -1430,7 +1658,7 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                         <div class="queue-location">
                             <i class="fas fa-clock"></i> 
                             <span class="queue-status-badge waiting">MENUNGGU PANGGILAN</span>
-                            ${totalWaiting > 1 ? '<span style="font-size:1.2vmin; color: rgba(255,255,255,0.6); margin-left:8px;">(+' + (totalWaiting - 1) + ' antrian)</span>' : ''}
+                            ${totalWaiting > 1 ? '<span style="font-size:1.2vmin; color: #777d75; margin-left:8px;">(+' + (totalWaiting - 1) + ' antrian)</span>' : ''}
                         </div>
                     `;
                 } else {
@@ -1476,14 +1704,14 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                         numberDisplay = data.prefix + data.current;
                         statusDisplay = 'Dipanggil';
                         statusIcon = 'fa-bullhorn';
-                        statusColor = '#ff2a6d';
+                        statusColor = '#123f68';
                         cardClass = 'calling-card';
                     } else if (hasWaiting) {
                         var firstNumber = data.waiting_list[0];
                         numberDisplay = data.prefix + firstNumber;
                         statusDisplay = 'Menunggu';
                         statusIcon = 'fa-clock';
-                        statusColor = '#4cc9f0';
+                        statusColor = '#00a859';
                         
                         if (data.waiting_list.length > 1) {
                             remainingText = '(+' + (data.waiting_list.length - 1) + ')';
@@ -1492,20 +1720,20 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
                         numberDisplay = data.prefix + data.last_completed;
                         statusDisplay = 'Selesai';
                         statusIcon = 'fa-check-circle';
-                        statusColor = '#00ff88';
+                        statusColor = '#64776b';
                         cardClass = 'completed-card';
                     } else {
                         numberDisplay = '-';
                         statusDisplay = 'Kosong';
                         statusIcon = 'fa-check-circle';
-                        statusColor = '#6c757d';
+                        statusColor = '#68777d';
                     }
                     
                     html += `
                         <div class="queue-card ${cardClass}">
                             <div class="queue-card-header"><i class="${config.icon}"></i> ${type.replace('Loket ', '')}</div>
                             <div class="queue-card-body">
-                                <div class="queue-ticket" style="color: ${statusColor};">${numberDisplay}</div>
+                                <div class="queue-ticket">${numberDisplay}</div>
                                 <div class="queue-status"><i class="fas ${statusIcon}" style="color: ${statusColor};"></i> ${statusDisplay} ${remainingText}</div>
                             </div>
                         </div>
@@ -1525,14 +1753,13 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
             
             updateCurrentQueueDisplay(queueData);
             updateQueueGrid(queueData);
-            processPatientCalls(queueData.name_calls);
         }
 
         function init() {
             updateDateTime();
             setInterval(updateDateTime, 1000);
-            
-            initSoundToggle();
+            document.addEventListener('pointerdown', unlockSound);
+            document.addEventListener('keydown', unlockSound);
             
             updateDisplay();
             setInterval(updateDisplay, POLL_INTERVAL);
@@ -1553,17 +1780,8 @@ $setting = mysqli_fetch_array(bukaquery("SELECT nama_instansi, alamat_instansi, 
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden) {
                 updateDisplay();
-                if (audioContext && audioContext.state === 'suspended') {
-                    audioContext.resume();
-                }
             }
         });
-
-        document.addEventListener('click', function() {
-            if (audioContext && audioContext.state === 'suspended') {
-                audioContext.resume();
-            }
-        }, { once: false });
 
         window.addEventListener('DOMContentLoaded', init);
     </script>

@@ -20108,6 +20108,24 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         throw new IllegalStateException("Pilih layanan antrean yang valid.");
     }
 
+    private String prefixAntreanTerpilih() {
+        String tipe = tipeAntreanTerpilih();
+        if (TIPE_ANTREAN_PENDAFTARAN.equals(tipe)) {
+            return "A";
+        }
+        if (TIPE_ANTREAN_KASIR.equals(tipe)) {
+            return "B";
+        }
+        if (TIPE_ANTREAN_INFORMASI.equals(tipe)) {
+            return "C";
+        }
+        throw new IllegalStateException("Prefix untuk layanan antrean tidak tersedia.");
+    }
+
+    private String formatNomorAntrean(String nomor) {
+        return prefixAntreanTerpilih() + nomor;
+    }
+
     private void layananAntrianActionPerformed(java.awt.event.ActionEvent evt) {
         updateAntrianLoketDisplay();
     }
@@ -20204,8 +20222,12 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                             multipleActive = true;
                         } else {
                             JOptionPane.showMessageDialog(this,
-                                    "Antrian A" + nomorAktif + " sedang dipanggil. "
-                                    + "Gunakan tombol Ulangi, Berikutnya, atau Lewati.");
+                                    "Tidak ada panggilan baru yang dibuat. Antrian "
+                                    + formatNomorAntrean(nomorAktif)
+                                    + " masih berstatus sedang dipanggil dari panggilan sebelumnya.\n"
+                                    + "Klik Ulangi untuk memanggil nomor ini kembali, Berikutnya untuk "
+                                    + "menyelesaikannya, lalu klik Panggil untuk memanggil antrean "
+                                    + "selanjutnya. Klik Lewati untuk melewatinya.");
                             return;
                         }
                     }
@@ -20250,7 +20272,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                     return;
                 }
             }
-            nomor_antrian.setText(nomorBerikut);
+            nomor_antrian.setText(formatNomorAntrean(nomorBerikut));
             updateAntrianLoketDisplay();
         } catch (Exception e) {
             System.out.println("Gagal memproses panggilan antrean: " + e);
@@ -20316,7 +20338,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             try (ResultSet aktif = cariAktif.executeQuery()) {
                 if (aktif.next()) {
                     JOptionPane.showMessageDialog(this,
-                            "Selesaikan atau lewati antrian A" + aktif.getString("noantrian")
+                            "Selesaikan atau lewati antrian "
+                            + formatNomorAntrean(aktif.getString("noantrian"))
                             + " sebelum memanggil antrian lain.");
                     return;
                 }
@@ -20353,7 +20376,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                     JOptionPane.showMessageDialog(this, "Status antrean berubah. Perbarui antrean lalu coba lagi.");
                     return;
                 }
-                nomor_antrian.setText(nomor);
+                nomor_antrian.setText(formatNomorAntrean(nomor));
                 txtNoAntriUlang.setText("");
                 updateAntrianLoketDisplay();
             }
@@ -20457,13 +20480,13 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             sisa_antrian.setText(Integer.toString(jumlahMenunggu));
             if (!multipleActiveAntrian) {
                 if (nomorAktif != null) {
-                    nomor_antrian.setText(nomorAktif);
-                    nomor_antrian.setToolTipText("Sedang dipanggil: " + nomorAktif
+                    nomor_antrian.setText(formatNomorAntrean(nomorAktif));
+                    nomor_antrian.setToolTipText("Sedang dipanggil: " + formatNomorAntrean(nomorAktif)
                             + " | Menunggu: " + jumlahMenunggu
                             + " | Selesai: " + jumlahSelesai);
                 } else if (nomorBerikut != null) {
-                    nomor_antrian.setText(nomorBerikut);
-                    nomor_antrian.setToolTipText("Menunggu panggilan: " + nomorBerikut
+                    nomor_antrian.setText(formatNomorAntrean(nomorBerikut));
+                    nomor_antrian.setToolTipText("Menunggu panggilan: " + formatNomorAntrean(nomorBerikut)
                             + " | Menunggu: " + jumlahMenunggu
                             + " | Selesai: " + jumlahSelesai);
                 } else {
@@ -20529,7 +20552,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             JOptionPane.showMessageDialog(this, "Tidak ada antrean yang dapat dilewati.");
             return;
         }
-        if (JOptionPane.showConfirmDialog(this, "Lewati antrian A" + nomor + "?",
+        if (JOptionPane.showConfirmDialog(this, "Lewati antrian " + formatNomorAntrean(nomor) + "?",
                 "Konfirmasi Lewati Antrian", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
                 != JOptionPane.YES_OPTION) {
             return;

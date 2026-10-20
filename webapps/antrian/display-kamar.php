@@ -56,7 +56,7 @@ function tampilkan_tabel_kamar() {
         }
 
         if (!$ada_data) {
-            $html .= "<tr><td colspan='4' style='text-align:center;color:rgba(255,255,255,0.4);padding:20px;font-size:18px;'>Tidak ada kamar untuk $kelas</td></tr>";
+            $html .= "<tr><td colspan='4' style='text-align:center;color:#e4edf2;padding:20px;font-size:18px;'>Tidak ada kamar untuk $kelas</td></tr>";
         }
 
         $html .= "   </tbody>
@@ -87,7 +87,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
         * { margin:0; padding:0; box-sizing:border-box; }
         body { 
             font-family: 'Poppins', 'Segoe UI', Tahoma, sans-serif;
-            background: transparent;
+            background: #123f68;
             color: white;
             padding: 8px;
             overflow: hidden;
@@ -118,28 +118,29 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
         
         /* ===== STYLE KAMAR - FONT BESAR ===== */
         .kelas {
-            background: rgba(255,255,255,0.06);
-            border-radius: 12px;
-            margin-bottom: 20px;
+            background: #174b70;
+            border-radius: 8px;
+            margin-bottom: 14px;
             overflow: hidden;
-            border: 1px solid rgba(255,255,255,0.08);
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            border: 1px solid #315c7e;
+            box-shadow: none;
         }
         
         .kelas-header {
-            font-weight: 800;
-            background: rgba(76, 201, 240, 0.15);
-            color: #4cc9f0;
-            padding: 16px 20px;
-            font-size: 24px;
-            border-bottom: 2px solid rgba(255,255,255,0.08);
-            letter-spacing: 0.5px;
-            text-shadow: 0 0 30px rgba(76, 201, 240, 0.2);
+            font-weight: 700;
+            background: #123f68;
+            color: #fff;
+            padding: 12px 16px;
+            font-size: 21px;
+            border-bottom: 2px solid #00a859;
+            letter-spacing: 0.2px;
+            text-shadow: none;
         }
         
         .kelas-header i {
             margin-right: 12px;
             font-size: 24px;
+            color: #fff;
         }
         
         .tabel-scroll {
@@ -153,12 +154,12 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
         }
         
         .tabel-scroll th {
-            background: rgba(255,255,255,0.06);
-            color: rgba(255,255,255,0.8);
+            background: #1b5675;
+            color: #e4edf2;
             padding: 14px 16px;
             text-align: center;
             font-weight: 700;
-            border-bottom: 2px solid rgba(255,255,255,0.08);
+            border-bottom: 2px solid #315c7e;
             font-size: 18px;
             letter-spacing: 0.3px;
         }
@@ -166,8 +167,8 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
         .tabel-scroll td {
             padding: 14px 16px;
             text-align: center;
-            border-bottom: 1px solid rgba(255,255,255,0.05);
-            color: rgba(255,255,255,0.9);
+            border-bottom: 1px solid #315c7e;
+            color: #e4edf2;
             font-size: 20px;
             font-weight: 500;
         }
@@ -181,25 +182,25 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
         }
         
         .tabel-scroll .jumlah { 
-            color: #e74c3c; 
+            color: #fff;
             font-weight: 700; 
             font-size: 22px;
         }
         .tabel-scroll .isi { 
-            color: #f39c12; 
+            color: #fff;
             font-weight: 700; 
             font-size: 22px;
         }
         .tabel-scroll .kosong { 
-            color: #2ecc71; 
+            color: #fff;
             font-weight: 700; 
             font-size: 22px;
-            text-shadow: 0 0 20px rgba(46, 204, 113, 0.3);
+            text-shadow: none;
         }
         
         /* Hover effect pada baris */
         .tabel-scroll tbody tr:hover {
-            background: rgba(255,255,255,0.05);
+            background: #1d5579;
         }
         
         /* Scrollbar styling */
@@ -207,12 +208,17 @@ if (isset($_GET['ajax']) && $_GET['ajax'] == 'kamar') {
             height: 6px;
         }
         .tabel-scroll::-webkit-scrollbar-track {
-            background: rgba(255,255,255,0.05);
+            background: #174b70;
             border-radius: 10px;
         }
         .tabel-scroll::-webkit-scrollbar-thumb {
-            background: #4cc9f0;
+            background: #00a859;
             border-radius: 10px;
+        }
+
+        .tabel-scroll td[colspan="4"] {
+            background: #174b70;
+            color: #e4edf2 !important;
         }
     </style>
 </head>
