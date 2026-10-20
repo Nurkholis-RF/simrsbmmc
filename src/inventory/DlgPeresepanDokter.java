@@ -32,12 +32,19 @@ import java.awt.event.ActionListener;
 import java.awt.event.ItemEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -46,7 +53,11 @@ import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import javax.swing.DefaultCellEditor;
+import javax.swing.JComboBox;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
+import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -66,7 +77,6 @@ public final class DlgPeresepanDokter extends javax.swing.JDialog {
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
-    private DlgCariAturanPakai aturanpakai;
     private PreparedStatement psresep,pscarikapasitas,ps2;
     private ResultSet rsobat,carikapasitas,rs2;
     private double y=0,kenaikan=0,ttl=0,ppnobat=0,jumlahracik=0,persenracik=0,kapasitasracik=0,MAKSIMALNOMINALRESEPRAJAL=0;
@@ -76,11 +86,10 @@ public final class DlgPeresepanDokter extends javax.swing.JDialog {
     private WarnaTable2 warna2=new WarnaTable2();
     private WarnaTable2 warna3=new WarnaTable2();
     private DlgCariDokter dokter;
+    private DlgCariAturanPakai aturanpakai;
     private String pilihiterasi="",noracik="",aktifkanbatch="no",STOKKOSONGRESEP="no",status="",bangsal="",resep="",DEPOAKTIFOBAT="",
             kamar="",norawatibu="",kelas,RESEPRAJALKEPLAN="no",NOTIFMAKSIMALNOMINALRESEPRAJAL="no",qrystokkosong="",joinresepdokter="",
             carabayarpasien="";
-    private File file;
-    private FileWriter fileWriter;
     private ObjectMapper mapper = new ObjectMapper();
     private JsonNode root;
     private JsonNode response;
@@ -201,6 +210,9 @@ public final class DlgPeresepanDokter extends javax.swing.JDialog {
 
         warna2.kolom=4;
         tbObatResepRacikan.setDefaultRenderer(Object.class,warna2);
+        pasangDropdownAturanPakai();
+        pasangMenuAturanPakai(tbResep, 2);
+        pasangMenuAturanPakai(tbObatResepRacikan, 5);
         
         tabModeDetailResepRacikan=new DefaultTableModel(null,new Object[]{
                 "No","Kode Barang","Nama Barang","Satuan","Harga(Rp)","H.Beli",
@@ -1674,6 +1686,117 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
     public void tampilobat() {  
         runBackground(() -> LoadData());           
     }
+
+    private void pasangMenuAturanPakai(JTable tabel, int kolomAturan) {
+        String petunjuk = "Aturan Pakai (klik kanan)";
+        tabel.getColumnModel().getColumn(kolomAturan).setHeaderValue(petunjuk);
+        tabel.getColumnModel().getColumn(kolomAturan).setPreferredWidth(180);
+        tabel.setToolTipText("Klik kanan pada kolom Aturan Pakai untuk memuat aturan pakai");
+
+        JPopupMenu menuAturan = new JPopupMenu();
+        JMenuItem muatAturan = new JMenuItem("Muat Aturan Pakai");
+        menuAturan.add(muatAturan);
+        muatAturan.addActionListener(evt -> {
+            int baris = tabel.getSelectedRow();
+            if (baris >= 0) {
+                bukaPencarianAturanPakai(tabel, tabel.convertRowIndexToModel(baris),
+                        tabel.convertColumnIndexToModel(kolomAturan));
+            }
+        });
+
+        if (tabel == tbResep) {
+            tabel.setComponentPopupMenu(null);
+        }
+        tabel.addMouseListener(new MouseAdapter() {
+            private void tampilkanMenu(MouseEvent evt) {
+                if (!evt.isPopupTrigger()) {
+                    return;
+                }
+
+                int baris = tabel.rowAtPoint(evt.getPoint());
+                int kolom = tabel.columnAtPoint(evt.getPoint());
+                if (baris >= 0 && kolom == kolomAturan) {
+                    if (tabel.isEditing()) {
+                        tabel.getCellEditor().stopCellEditing();
+                    }
+                    tabel.changeSelection(baris, kolom, false, false);
+                    menuAturan.show(tabel, evt.getX(), evt.getY());
+                } else if (tabel == tbResep) {
+                    Popup.show(tabel, evt.getX(), evt.getY());
+                }
+            }
+
+            @Override
+            public void mousePressed(MouseEvent evt) {
+                tampilkanMenu(evt);
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent evt) {
+                tampilkanMenu(evt);
+            }
+        });
+    }
+
+    private void bukaPencarianAturanPakai(JTable tabel, int baris, int kolom) {
+        if (aturanpakai == null || !aturanpakai.isDisplayable()) {
+            aturanpakai = new DlgCariAturanPakai(null, false);
+            aturanpakai.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+            DlgCariAturanPakai dialog = aturanpakai;
+            dialog.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent evt) {
+                    int barisTerpilih = dialog.getTable().getSelectedRow();
+                    if (barisTerpilih >= 0 && baris < tabel.getRowCount()) {
+                        tabel.setValueAt(dialog.getTable().getValueAt(barisTerpilih, 0).toString(),
+                                baris, kolom);
+                        tabel.requestFocus();
+                    }
+                    if (aturanpakai == dialog) {
+                        aturanpakai = null;
+                    }
+                }
+            });
+            aturanpakai.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+            aturanpakai.setLocationRelativeTo(internalFrame1);
+        }
+        if (aturanpakai.isVisible()) {
+            aturanpakai.toFront();
+            return;
+        }
+        aturanpakai.setVisible(true);
+    }
+
+    private void pasangDropdownAturanPakai() {
+        JComboBox<String> pilihanResep = new JComboBox<>();
+        JComboBox<String> pilihanRacikan = new JComboBox<>();
+        pilihanResep.addItem("");
+        pilihanRacikan.addItem("");
+
+        try (PreparedStatement psAturan = koneksi.prepareStatement(
+                "select aturan from master_aturan_pakai order by aturan");
+                ResultSet rsAturan = psAturan.executeQuery()) {
+            while (rsAturan.next()) {
+                String aturan = rsAturan.getString("aturan");
+                if (aturan != null && !aturan.trim().isEmpty()) {
+                    pilihanResep.addItem(aturan);
+                    pilihanRacikan.addItem(aturan);
+                }
+            }
+
+            DefaultCellEditor editorResep = new DefaultCellEditor(pilihanResep);
+            editorResep.setClickCountToStart(2);
+            tbResep.getColumnModel().getColumn(2).setCellEditor(editorResep);
+
+            DefaultCellEditor editorRacikan = new DefaultCellEditor(pilihanRacikan);
+            editorRacikan.setClickCountToStart(2);
+            tbObatResepRacikan.getColumnModel().getColumn(5).setCellEditor(editorRacikan);
+        } catch (Exception e) {
+            System.out.println("Gagal memuat pilihan aturan pakai: " + e);
+            JOptionPane.showMessageDialog(this,
+                    "Gagal memuat pilihan aturan pakai dari master_aturan_pakai: " + e.getMessage());
+        }
+    }
     
     private void LoadData() {  
         buatcacheresep();
@@ -1681,6 +1804,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
     }
     
     private void buatcacheresep(){
+        Path fileSementara = null;
         try{
             if(STOKKOSONGRESEP.equals("no")){
                 qrystokkosong=" and gudangbarang.stok>0 ";
@@ -1691,9 +1815,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
                 carabayarpasien=" and (set_resep_per_cara_bayar.kd_pj=? or set_resep_per_cara_bayar.kd_pj='-') ";
             }
             
-            file=new File("./cache/peresepandokter.iyem");
-            file.createNewFile();
-            fileWriter = new FileWriter(file);
+            File fileCache = new File("./cache/peresepandokter.iyem");
             StringBuilder iyembuilder = new StringBuilder();
             if(kenaikan>0){
                 if(aktifkanbatch.equals("yes")){
@@ -1783,16 +1905,31 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
             }  
             if (iyembuilder.length() > 0) {
                 iyembuilder.setLength(iyembuilder.length() - 1);
-                fileWriter.write("{\"peresepandokter\":["+iyembuilder+"]}");
-                fileWriter.flush();
             }
-            
-            fileWriter.close();
+            Path direktoriCache = fileCache.getAbsoluteFile().toPath().getParent();
+            Files.createDirectories(direktoriCache);
+            fileSementara = Files.createTempFile(direktoriCache, "peresepandokter-", ".tmp");
+            try (FileWriter writer = new FileWriter(fileSementara.toFile())) {
+                writer.write("{\"peresepandokter\":[" + iyembuilder + "]}");
+            }
+            try {
+                Files.move(fileSementara, fileCache.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(fileSementara, fileCache.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            fileSementara = null;
             iyembuilder=null;
         }catch(Exception e){
             System.out.println("Notifikasi Buat Cache : "+e);
-        }finally {
-            if (fileWriter != null) try { fileWriter.close(); } catch (Exception e) {}
+        } finally {
+            if (fileSementara != null) {
+                try {
+                    Files.deleteIfExists(fileSementara);
+                } catch (IOException e) {
+                    System.out.println("Gagal menghapus file cache sementara : " + e);
+                }
+            }
         }  
     }
     

@@ -11,6 +11,7 @@ import fungsi.akses;
 import fungsi.lokasidepoutama;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
@@ -28,12 +29,24 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.JEditorPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JLabel;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
 import javax.swing.event.DocumentEvent;
+import javax.swing.event.ListSelectionEvent;
+import javax.swing.event.ListSelectionListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import javax.swing.BorderFactory;
+import javax.swing.SwingConstants;
+import javax.swing.border.TitledBorder;
 import kepegawaian.DlgCariDokter;
 import permintaan.DlgPermintaanPelayananInformasiObat;
 import rekammedis.RMKonselingFarmasi;
@@ -68,6 +81,9 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
     private int jmlparsial=0,nilai_detik,resepbaru=0,i=0,baris=0;
     private BackgroundMusic music;
     private boolean aktif=false,semua,ceksukses=false;
+    private JPanel panelPreviewKan;
+    private JEditorPane txtPreviewResep;
+    private JScrollPane scrollPreviewKan;
     
     /** Creates new form 
      * @param parent
@@ -75,11 +91,12 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
     public DlgDaftarPermintaanResep(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        cmbJenisBayar.addActionListener(evt -> pilihTab());
         
         tabMode=new DefaultTableModel(null,new Object[]{
                 "No.Resep","Tgl.Peresepan","Jam Peresepan","No.Rawat","No.RM","Pasien","Dokter Peresep",
                 "Status","Kode Dokter","Poli/Unit","Kode Poli","Jenis Bayar","Tgl.Validasi","Jam Validasi",
-                "Tgl.Penyerahan","Jam Penyerahan"
+                "Tgl.Penyerahan","Jam Penyerahan","Klaim APOL"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -89,7 +106,7 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         tbResepRalan.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbResepRalan.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (int i = 0; i <16; i++) {
+        for (int i = 0; i <17; i++) {
             TableColumn column = tbResepRalan.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(75);
@@ -125,9 +142,11 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
                 column.setPreferredWidth(85);
             }else if(i==15){
                 column.setPreferredWidth(90);
+            }else if(i==16){
+                column.setPreferredWidth(110);
             }
         }
-        tbResepRalan.setDefaultRenderer(Object.class, new WarnaTable());
+        tbResepRalan.setDefaultRenderer(Object.class, new RendererKlaimApol());
         
         tabMode2=new DefaultTableModel(null,new Object[]{
                 "No.Resep","Tgl.Resep","Poli/Unit","Status","Pasien","Dokter Peresep"
@@ -160,7 +179,7 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         
         tabMode3=new DefaultTableModel(null,new Object[]{
                 "No.Resep","Tgl.Peresepan","Jam Peresepan","No.Rawat","No.RM","Pasien","Dokter Peresep",
-                "Status","Kode Dokter","Ruang/Kamar","Kode Bangsal","Jenis Bayar","Tgl.Validasi","Jam Validasi"
+            "Status","Kode Dokter","Ruang/Kamar","Kode Bangsal","Jenis Bayar","Tgl.Validasi","Jam Validasi","Klaim APOL"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
@@ -170,7 +189,7 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         tbResepRanap.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbResepRanap.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (int i = 0; i <14; i++) {
+        for (int i = 0; i <15; i++) {
             TableColumn column = tbResepRanap.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(75);
@@ -202,9 +221,11 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
                 column.setPreferredWidth(65);
             }else if(i==13){
                 column.setPreferredWidth(70);
+            }else if(i==14){
+                column.setPreferredWidth(110);
             }
         }
-        tbResepRanap.setDefaultRenderer(Object.class, new WarnaTable());
+        tbResepRanap.setDefaultRenderer(Object.class, new RendererKlaimApol());
         
         tabMode4=new DefaultTableModel(null,new Object[]{
                 "No.Resep","Tgl.Resep","Ruang/Kamar","Status","Pasien","Dokter Peresep"
@@ -406,6 +427,202 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         
         ChkAccor.setSelected(false);
         isMenu();
+        addPreviewToRightSide();
+        tbResepRalan.getSelectionModel().addListSelectionListener(new ListSelectionListener() {
+            @Override
+            public void valueChanged(ListSelectionEvent evt) {
+                if (!evt.getValueIsAdjusting()) {
+                    tampilkanPreviewResepRalan();
+                }
+            }
+        });
+    }
+
+    private String filterJenisBayarSql() {
+        return "BPJS".equals(cmbJenisBayar.getSelectedItem())
+                ? " and penjab.png_jawab like '%BPJS%' " : "";
+    }
+
+    private void addPreviewToRightSide() {
+        panelPreviewKan = new JPanel(new BorderLayout());
+        panelPreviewKan.setBackground(internalFrame1.getBackground());
+        panelPreviewKan.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(tbResepRalan.getGridColor()),
+                "Preview Resep Rawat Jalan", TitledBorder.DEFAULT_JUSTIFICATION,
+            TitledBorder.DEFAULT_POSITION, tbResepRalan.getFont(),
+            tbResepRalan.getForeground()));
+        panelPreviewKan.setPreferredSize(new Dimension(280, 0));
+        panelPreviewKan.setMinimumSize(new Dimension(250, 0));
+
+        JLabel labelHeader = new JLabel("Pilih resep rawat jalan untuk melihat obat", SwingConstants.CENTER);
+        labelHeader.setFont(tbResepRalan.getFont());
+        labelHeader.setForeground(tbResepRalan.getForeground());
+        panelPreviewKan.add(labelHeader, BorderLayout.NORTH);
+
+        txtPreviewResep = new JEditorPane();
+        txtPreviewResep.setEditable(false);
+        txtPreviewResep.setContentType("text/html");
+        txtPreviewResep.setBackground(tbResepRalan.getBackground());
+        txtPreviewResep.setForeground(tbResepRalan.getForeground());
+        txtPreviewResep.setFont(tbResepRalan.getFont());
+        txtPreviewResep.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        scrollPreviewKan = new JScrollPane(txtPreviewResep);
+        scrollPreviewKan.setBorder(BorderFactory.createLineBorder(tbResepRalan.getGridColor()));
+        scrollPreviewKan.getViewport().setBackground(tbResepRalan.getBackground());
+        panelPreviewKan.add(scrollPreviewKan, BorderLayout.CENTER);
+
+        internalFrame1.add(panelPreviewKan, BorderLayout.EAST);
+        internalFrame1.revalidate();
+        internalFrame1.repaint();
+        tampilkanPesanPreview("Pilih baris resep rawat jalan untuk melihat preview obat.");
+    }
+
+    private void tampilkanPreviewResepRalan() {
+        int barisTerpilih = tbResepRalan.getSelectedRow();
+        if (barisTerpilih < 0) {
+            tampilkanPesanPreview("Pilih baris resep rawat jalan untuk melihat preview obat.");
+            return;
+        }
+
+        showSimplePreview(
+                tbResepRalan.getValueAt(barisTerpilih, 0),
+                tbResepRalan.getValueAt(barisTerpilih, 3),
+                tbResepRalan.getValueAt(barisTerpilih, 4),
+                tbResepRalan.getValueAt(barisTerpilih, 5),
+                tbResepRalan.getValueAt(barisTerpilih, 6),
+                tbResepRalan.getValueAt(barisTerpilih, 7),
+                tbResepRalan.getValueAt(barisTerpilih, 1),
+                tbResepRalan.getValueAt(barisTerpilih, 2));
+    }
+
+    private void showSimplePreview(Object noResep, Object noRawat, Object noRM,
+            Object pasien, Object dokter, Object status, Object tglResep, Object jamResep) {
+        StringBuilder preview = new StringBuilder();
+        Font previewFont = tbResepRalan.getFont();
+        preview.append("<html><head><style>")
+            .append("body{font-family:'").append(escapeHtml(previewFont.getFamily()))
+            .append("',sans-serif;font-size:").append(previewFont.getSize()).append("pt;color:")
+            .append(toHtmlColor(tbResepRalan.getForeground())).append(";background-color:")
+            .append(toHtmlColor(tbResepRalan.getBackground())).append(";margin:6px}")
+                .append(".apol,.notmapped,.claimed{font-weight:bold;color:")
+                .append(toHtmlColor(tbResepRalan.getForeground())).append("}")
+                .append(".item{margin-bottom:10px}")
+                .append("</style></head><body>");
+        preview.append("<b>No. Resep:</b> ").append(escapeHtml(noResep)).append("<br>")
+                .append("<b>Tgl. Peresepan:</b> ").append(escapeHtml(tglResep)).append("<br>")
+                .append("<b>Jam:</b> ").append(escapeHtml(jamResep)).append("<br>")
+                .append("<b>No. Rawat:</b> ").append(escapeHtml(noRawat)).append("<br>")
+                .append("<b>No. RM:</b> ").append(escapeHtml(noRM)).append("<br>")
+                .append("<b>Pasien:</b> ").append(escapeHtml(pasien)).append("<br>")
+                .append("<b>Dokter:</b> ").append(escapeHtml(dokter)).append("<br>")
+                .append("<b>Status:</b> ").append(escapeHtml(status))
+                .append("<hr><b>Obat:</b><br>");
+
+        String sql = "SELECT databarang.kode_brng,databarang.nama_brng,resep_dokter.jml,"
+                + "kodesatuan.satuan,resep_dokter.aturan_pakai,"
+            + "maping_obat_apotek_bpjs.nama_brng_apotek_bpjs,"
+            + "CASE WHEN EXISTS(SELECT 1 FROM bridging_resep_apotek_bpjs_nonracikan apol_non "
+            + "WHERE apol_non.no_resep=resep_dokter.no_resep "
+            + "AND apol_non.kode_brng_apotek_bpjs=maping_obat_apotek_bpjs.kode_brng_apotek_bpjs) "
+            + "OR EXISTS(SELECT 1 FROM bridging_resep_apotek_bpjs_racikan apol_racik "
+            + "WHERE apol_racik.no_resep=resep_dokter.no_resep "
+            + "AND apol_racik.kode_brng_apotek_bpjs=maping_obat_apotek_bpjs.kode_brng_apotek_bpjs) "
+            + "THEN 1 ELSE 0 END AS pernah_diklaim "
+                + "FROM resep_obat "
+                + "INNER JOIN resep_dokter ON resep_obat.no_resep=resep_dokter.no_resep "
+                + "INNER JOIN databarang ON databarang.kode_brng=resep_dokter.kode_brng "
+                + "INNER JOIN kodesatuan ON kodesatuan.kode_sat=databarang.kode_sat "
+                + "LEFT JOIN maping_obat_apotek_bpjs ON databarang.kode_brng=maping_obat_apotek_bpjs.kode_brng "
+                + "WHERE resep_obat.no_resep=? AND resep_obat.status='ralan' "
+                + "ORDER BY databarang.nama_brng";
+
+        try (PreparedStatement psPreview = koneksi.prepareStatement(sql)) {
+            psPreview.setString(1, noResep == null ? "" : noResep.toString());
+            try (ResultSet rsPreview = psPreview.executeQuery()) {
+                int nomor = 0;
+                while (rsPreview.next()) {
+                    nomor++;
+                    String namaMappingApol = rsPreview.getString("nama_brng_apotek_bpjs");
+                    preview.append("<div class='item'><b>").append(nomor).append(". ")
+                            .append(escapeHtml(rsPreview.getString("nama_brng"))).append("</b><br>")
+                            .append("Kode: ").append(escapeHtml(rsPreview.getString("kode_brng"))).append("<br>")
+                            .append("Jumlah: ").append(escapeHtml(rsPreview.getString("jml"))).append(" ")
+                            .append(escapeHtml(rsPreview.getString("satuan"))).append("<br>")
+                            .append("Aturan: ").append(escapeHtml(rsPreview.getString("aturan_pakai"))).append("<br>");
+                    if (namaMappingApol != null && !namaMappingApol.trim().isEmpty()) {
+                        preview.append("<span class='apol'>Obat APOL: ")
+                                .append(escapeHtml(namaMappingApol)).append("</span>");
+                    } else {
+                        preview.append("<span class='notmapped'>Belum termapping APOL</span>");
+                    }
+                    preview.append("<br>");
+                    if (rsPreview.getBoolean("pernah_diklaim")) {
+                        preview.append("<span class='claimed'>Sudah diklaim APOL</span>");
+                    } else {
+                        preview.append("<span class='notmapped'>Belum diklaim APOL</span>");
+                    }
+                    preview.append("</div>");
+                }
+                if (nomor == 0) {
+                    preview.append("Tidak ada data obat pada resep ini.");
+                }
+            }
+        } catch (SQLException e) {
+            System.out.println("Gagal memuat preview resep " + noResep + ": " + e);
+            tampilkanPesanPreview("Preview obat gagal dimuat: " + e.getMessage());
+            return;
+        }
+
+        preview.append("</body></html>");
+        txtPreviewResep.setText(preview.toString());
+        txtPreviewResep.setCaretPosition(0);
+    }
+
+    private String escapeHtml(Object value) {
+        if (value == null) {
+            return "";
+        }
+        return value.toString().replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
+    }
+
+    private String toHtmlColor(Color color) {
+        return String.format("#%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue());
+    }
+
+    private void tampilkanPesanPreview(String pesan) {
+        txtPreviewResep.setText("<html><body style='font-family:"
+            + escapeHtml(txtPreviewResep.getFont().getFamily()) + ",sans-serif;font-size:"
+                + txtPreviewResep.getFont().getSize() + "pt;color:" + toHtmlColor(txtPreviewResep.getForeground())
+                + ";background-color:" + toHtmlColor(txtPreviewResep.getBackground()) + ";margin:6px'>"
+                + escapeHtml(pesan) + "</body></html>");
+        txtPreviewResep.setCaretPosition(0);
+    }
+
+    private class RendererKlaimApol extends WarnaTable {
+        private static final long serialVersionUID = 1L;
+        private final Color sudahDikirim = new Color(232, 246, 235);
+        private final Color belumDikirim = new Color(252, 235, 235);
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
+                boolean hasFocus, int row, int column) {
+            Component component = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (!isSelected) {
+                int modelRow = table.convertRowIndexToModel(row);
+                int kolomKlaim = table == tbResepRalan ? 16 : 14;
+                Object statusKlaim = table.getModel().getValueAt(modelRow, kolomKlaim);
+                if ("Sudah".equals(statusKlaim)) {
+                    component.setBackground(sudahDikirim);
+                } else if ("Belum".equals(statusKlaim)) {
+                    component.setBackground(belumDikirim);
+                }
+            }
+            return component;
+        }
     }
 
     /** This method is called from within the constructor to
@@ -426,6 +643,8 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         DTPCari2 = new widget.Tanggal();
         jLabel12 = new widget.Label();
         cmbStatus = new widget.ComboBox();
+        labelJenisBayar = new widget.Label();
+        cmbJenisBayar = new widget.ComboBox();
         label9 = new widget.Label();
         TCari = new widget.TextBox();
         BtnCari = new widget.Button();
@@ -511,12 +730,12 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
 
         jPanel2.setName("jPanel2"); // NOI18N
         jPanel2.setOpaque(false);
-        jPanel2.setPreferredSize(new java.awt.Dimension(816, 100));
+        jPanel2.setPreferredSize(new java.awt.Dimension(816, 124));
         jPanel2.setLayout(new java.awt.BorderLayout(1, 1));
 
         panelisi2.setBackground(new java.awt.Color(255, 150, 255));
         panelisi2.setName("panelisi2"); // NOI18N
-        panelisi2.setPreferredSize(new java.awt.Dimension(100, 44));
+        panelisi2.setPreferredSize(new java.awt.Dimension(100, 76));
         panelisi2.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 9));
 
         jLabel20.setText("Tgl.Peresepan :");
@@ -525,10 +744,9 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         panelisi2.add(jLabel20);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "07-02-2026" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-10-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
-        DTPCari1.setOpaque(false);
         DTPCari1.setPreferredSize(new java.awt.Dimension(90, 23));
         panelisi2.add(DTPCari1);
 
@@ -539,10 +757,9 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         panelisi2.add(jLabel21);
 
         DTPCari2.setForeground(new java.awt.Color(50, 70, 50));
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "07-02-2026" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "20-10-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
-        DTPCari2.setOpaque(false);
         DTPCari2.setPreferredSize(new java.awt.Dimension(90, 23));
         panelisi2.add(DTPCari2);
 
@@ -555,6 +772,16 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         cmbStatus.setName("cmbStatus"); // NOI18N
         cmbStatus.setPreferredSize(new java.awt.Dimension(130, 23));
         panelisi2.add(cmbStatus);
+
+        labelJenisBayar.setText("Jenis Bayar :");
+        labelJenisBayar.setName("labelJenisBayar"); // NOI18N
+        labelJenisBayar.setPreferredSize(new java.awt.Dimension(85, 23));
+        panelisi2.add(labelJenisBayar);
+
+        cmbJenisBayar.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Semua", "BPJS" }));
+        cmbJenisBayar.setName("cmbJenisBayar"); // NOI18N
+        cmbJenisBayar.setPreferredSize(new java.awt.Dimension(100, 23));
+        panelisi2.add(cmbJenisBayar);
 
         label9.setText("Key Word :");
         label9.setName("label9"); // NOI18N
@@ -752,7 +979,6 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         internalFrame1.add(jPanel2, java.awt.BorderLayout.PAGE_END);
 
         TabPilihRawat.setBackground(new java.awt.Color(255, 255, 253));
-        TabPilihRawat.setForeground(new java.awt.Color(50, 50, 50));
         TabPilihRawat.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         TabPilihRawat.setName("TabPilihRawat"); // NOI18N
         TabPilihRawat.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -766,7 +992,6 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         internalFrame2.setLayout(new java.awt.BorderLayout());
 
         TabRawatJalan.setBackground(new java.awt.Color(255, 255, 253));
-        TabRawatJalan.setForeground(new java.awt.Color(50, 50, 50));
         TabRawatJalan.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         TabRawatJalan.setName("TabRawatJalan"); // NOI18N
         TabRawatJalan.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -885,7 +1110,6 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         internalFrame3.setLayout(new java.awt.BorderLayout());
 
         TabRawatInap.setBackground(new java.awt.Color(255, 255, 253));
-        TabRawatInap.setForeground(new java.awt.Color(50, 50, 50));
         TabRawatInap.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         TabRawatInap.setName("TabRawatInap"); // NOI18N
         TabRawatInap.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -1186,7 +1410,7 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         FormMenu.add(BtnPiutangObat);
 
         BtnTelaahResep.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
-        BtnTelaahResep.setText("Pengkajian Resep");
+        BtnTelaahResep.setText("Telaah Resep");
         BtnTelaahResep.setFocusPainted(false);
         BtnTelaahResep.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnTelaahResep.setGlassColor(new java.awt.Color(255, 255, 255));
@@ -1288,7 +1512,7 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
         FormMenu.add(BtnSEPBPJS);
 
         BtnObat23HariBPJS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png"))); // NOI18N
-        BtnObat23HariBPJS.setText("Obat ApOL BPJS");
+        BtnObat23HariBPJS.setText("Klaim Apol BPJS");
         BtnObat23HariBPJS.setFocusPainted(false);
         BtnObat23HariBPJS.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         BtnObat23HariBPJS.setGlassColor(new java.awt.Color(255, 255, 255));
@@ -3868,6 +4092,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
     private widget.TabPane TabRawatInap;
     private widget.TabPane TabRawatJalan;
     private widget.ComboBox cmbStatus;
+    private widget.ComboBox cmbJenisBayar;
     private widget.InternalFrame internalFrame1;
     private widget.InternalFrame internalFrame2;
     private widget.InternalFrame internalFrame3;
@@ -3880,6 +4105,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
     private widget.Label jLabel21;
     private javax.swing.JPanel jPanel2;
     private widget.Label label10;
+    private widget.Label labelJenisBayar;
     private widget.Label label9;
     private widget.panelisi panelGlass8;
     private widget.panelisi panelGlass9;
@@ -3919,7 +4145,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " reg_periksa.kd_poli,penjab.png_jawab,if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
                                     " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
                                     " if(resep_obat.tgl_penyerahan='0000-00-00','',resep_obat.tgl_penyerahan) as tgl_penyerahan,"+
-                                    " if(resep_obat.jam_penyerahan='00:00:00','',resep_obat.jam_penyerahan) as jam_penyerahan from resep_obat "+
+                                    " if(resep_obat.jam_penyerahan='00:00:00','',resep_obat.jam_penyerahan) as jam_penyerahan,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                                     " inner join dokter on resep_obat.kd_dokter=dokter.kd_dokter "+
@@ -3928,7 +4156,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " where resep_obat.tgl_peresepan<>'0000-00-00' and resep_obat.status='ralan' and resep_obat.tgl_peresepan between ? and ? "+
                                     (semua?"":"and dokter.nm_dokter like ? and poliklinik.nm_poli like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
-                                    "penjab.png_jawab like ?)")+" order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
+                                    "penjab.png_jawab like ?) ")+filterJenisBayarSql()+" order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
                         }else{
                             ps=koneksi.prepareStatement("select resep_obat.no_resep,resep_obat.tgl_peresepan,resep_obat.jam_peresepan,"+
                                     " resep_obat.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,resep_obat.kd_dokter,dokter.nm_dokter,"+
@@ -3936,7 +4164,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " reg_periksa.kd_poli,penjab.png_jawab,if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
                                     " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
                                     " if(resep_obat.tgl_penyerahan='0000-00-00','',resep_obat.tgl_penyerahan) as tgl_penyerahan,"+
-                                    " if(resep_obat.jam_penyerahan='00:00:00','',resep_obat.jam_penyerahan) as jam_penyerahan from resep_obat "+
+                                    " if(resep_obat.jam_penyerahan='00:00:00','',resep_obat.jam_penyerahan) as jam_penyerahan,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                                     " inner join dokter on resep_obat.kd_dokter=dokter.kd_dokter "+
@@ -3946,7 +4176,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " where set_depo_ralan.kd_bangsal='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and resep_obat.status='ralan' and resep_obat.tgl_peresepan between ? and ? "+
                                     (semua?"":"and dokter.nm_dokter like ? and poliklinik.nm_poli like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
-                                    "penjab.png_jawab like ?)")+" order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
+                                    "penjab.png_jawab like ?) ")+filterJenisBayarSql()+" order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
                         }
 
                         try{
@@ -3970,7 +4200,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                         rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                         rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                         rs.getString("kd_dokter"),rs.getString("nm_poli"),rs.getString("kd_poli"),rs.getString("png_jawab"),
-                                        rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("tgl_penyerahan"),rs.getString("jam_penyerahan")
+                                        rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("tgl_penyerahan"),rs.getString("jam_penyerahan"),
+                                        rs.getString("klaim_apol")
                                     });
                                 }  
                             }else{
@@ -3981,7 +4212,8 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                             rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                             rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                             rs.getString("kd_dokter"),rs.getString("nm_poli"),rs.getString("kd_poli"),rs.getString("png_jawab"),
-                                            rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("tgl_penyerahan"),rs.getString("jam_penyerahan")
+                                            rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("tgl_penyerahan"),rs.getString("jam_penyerahan"),
+                                            rs.getString("klaim_apol")
                                         });
                                     }                    
                                 }  
@@ -4134,7 +4366,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " where resep_obat.tgl_peresepan<>'0000-00-00' and resep_obat.status='ralan' and resep_obat.tgl_peresepan between ? and ? "+
                                     (semua?"":"and dokter.nm_dokter like ? and poliklinik.nm_poli like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
-                                    "penjab.png_jawab like ?) ")+"order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
+                                    "penjab.png_jawab like ?) ")+filterJenisBayarSql()+"order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
                         }else{
                             ps=koneksi.prepareStatement("select resep_obat.no_resep,resep_obat.tgl_peresepan,resep_obat.jam_peresepan,resep_obat.no_rawat,pasien.no_rkm_medis,"+
                                     " pasien.nm_pasien,resep_obat.kd_dokter,dokter.nm_dokter,if(resep_obat.tgl_perawatan='0000-00-00','Belum Terlayani','Sudah Terlayani') as status,"+
@@ -4148,7 +4380,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " where set_depo_ralan.kd_bangsal='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and resep_obat.status='ralan' and resep_obat.tgl_peresepan between ? and ? "+
                                     (semua?"":"and dokter.nm_dokter like ? and poliklinik.nm_poli like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or "+
-                                    "penjab.png_jawab like ?) ")+"order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
+                                    "penjab.png_jawab like ?) ")+filterJenisBayarSql()+"order by resep_obat.tgl_peresepan desc,resep_obat.jam_peresepan desc");
                         }
 
                         try{
@@ -4582,7 +4814,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " if(resep_obat.tgl_perawatan='0000-00-00','Belum Terlayani','Sudah Terlayani') as status,"+
                                     " bangsal.nm_bangsal,kamar.kd_bangsal,penjab.png_jawab,"+
                                     " if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
-                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam from resep_obat  "+
+                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat  "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                                     " inner join dokter on resep_obat.kd_dokter=dokter.kd_dokter "+
@@ -4590,7 +4824,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " inner join kamar_inap on reg_periksa.no_rawat=kamar_inap.no_rawat "+
                                     " inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
                                     " inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
-                                    " where resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+
+                                    " where resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+filterJenisBayarSql()+
                                     (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or "+
                                     "pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or penjab.png_jawab like ?)")+
@@ -4601,7 +4835,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " if(resep_obat.tgl_perawatan='0000-00-00','Belum Terlayani','Sudah Terlayani') as status,"+
                                     " bangsal.nm_bangsal,kamar.kd_bangsal,penjab.png_jawab,"+
                                     " if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
-                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam from resep_obat  "+
+                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat  "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
                                     " inner join dokter on resep_obat.kd_dokter=dokter.kd_dokter "+
@@ -4610,7 +4846,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
                                     " inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                                     " inner join set_depo_ranap on set_depo_ranap.kd_bangsal=bangsal.kd_bangsal "+
-                                    " where set_depo_ranap.kd_depo='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+
+                                    " where set_depo_ranap.kd_depo='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+filterJenisBayarSql()+
                                     (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or "+
                                     "pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or penjab.png_jawab like ?)")+
@@ -4639,7 +4875,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                         rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                         rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                         rs.getString("kd_dokter"),rs.getString("nm_bangsal"),rs.getString("kd_bangsal"),rs.getString("png_jawab"),
-                                        rs.getString("tgl_perawatan"),rs.getString("jam")
+                                        rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("klaim_apol")
                                     });
                                 }
                             }else{
@@ -4650,7 +4886,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                             rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                             rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                             rs.getString("kd_dokter"),rs.getString("nm_bangsal"),rs.getString("kd_bangsal"),rs.getString("png_jawab"),
-                                            rs.getString("tgl_perawatan"),rs.getString("jam")
+                                            rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("klaim_apol")
                                         });
                                     }                  
                                 } 
@@ -4672,7 +4908,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " if(resep_obat.tgl_perawatan='0000-00-00','Belum Terlayani','Sudah Terlayani') as status,"+
                                     " bangsal.nm_bangsal,kamar.kd_bangsal,penjab.png_jawab,"+
                                     " if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
-                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam from resep_obat  "+
+                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat  "+
                                     " inner join ranap_gabung on ranap_gabung.no_rawat2=resep_obat.no_rawat "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -4681,7 +4919,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " inner join kamar_inap on ranap_gabung.no_rawat=kamar_inap.no_rawat "+
                                     " inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
                                     " inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
-                                    " where resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+
+                                    " where resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+filterJenisBayarSql()+
                                     (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or "+
                                     "pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or penjab.png_jawab like ?)")+
@@ -4692,7 +4930,9 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " if(resep_obat.tgl_perawatan='0000-00-00','Belum Terlayani','Sudah Terlayani') as status,"+
                                     " bangsal.nm_bangsal,kamar.kd_bangsal,penjab.png_jawab,"+
                                     " if(resep_obat.tgl_perawatan='0000-00-00','',resep_obat.tgl_perawatan) as tgl_perawatan,"+
-                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam from resep_obat  "+
+                                    " if(resep_obat.jam='00:00:00','',resep_obat.jam) as jam,"+
+                                    " if(exists(select 1 from bridging_resep_apotek_bpjs_nonracikan where no_resep=resep_obat.no_resep) or "+
+                                    "exists(select 1 from bridging_resep_apotek_bpjs_racikan where no_resep=resep_obat.no_resep),'Sudah','Belum') as klaim_apol from resep_obat  "+
                                     " inner join ranap_gabung on ranap_gabung.no_rawat2=resep_obat.no_rawat "+
                                     " inner join reg_periksa on resep_obat.no_rawat=reg_periksa.no_rawat "+
                                     " inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "+
@@ -4702,7 +4942,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                     " inner join kamar on kamar_inap.kd_kamar=kamar.kd_kamar "+
                                     " inner join bangsal on kamar.kd_bangsal=bangsal.kd_bangsal "+
                                     " inner join set_depo_ranap on set_depo_ranap.kd_bangsal=bangsal.kd_bangsal "+
-                                    " where set_depo_ranap.kd_depo='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+
+                                    " where set_depo_ranap.kd_depo='"+DEPOAKTIFOBAT+"' and resep_obat.tgl_peresepan<>'0000-00-00' and kamar_inap.stts_pulang='-' and resep_obat.status='ranap' and resep_obat.tgl_peresepan between ? and ? "+filterJenisBayarSql()+
                                     (semua?"":"and dokter.nm_dokter like ? and bangsal.nm_bangsal like ? and "+
                                     "(resep_obat.no_resep like ? or resep_obat.no_rawat like ? or "+
                                     "pasien.no_rkm_medis like ? or pasien.nm_pasien like ? or penjab.png_jawab like ?)")+
@@ -4730,7 +4970,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                         rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                         rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                         rs.getString("kd_dokter"),rs.getString("nm_bangsal"),rs.getString("kd_bangsal"),rs.getString("png_jawab"),
-                                        rs.getString("tgl_perawatan"),rs.getString("jam")
+                                        rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("klaim_apol")
                                     });
                                 } 
                             }else{
@@ -4741,7 +4981,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                                             rs.getString("no_resep"),rs.getString("tgl_peresepan"),rs.getString("jam_peresepan"),rs.getString("no_rawat"),
                                             rs.getString("no_rkm_medis"),rs.getString("nm_pasien"),rs.getString("nm_dokter"),rs.getString("status"),
                                             rs.getString("kd_dokter"),rs.getString("nm_bangsal"),rs.getString("kd_bangsal"),rs.getString("png_jawab"),
-                                            rs.getString("tgl_perawatan"),rs.getString("jam")
+                                            rs.getString("tgl_perawatan"),rs.getString("jam"),rs.getString("klaim_apol")
                                         });
                                     }                  
                                 }

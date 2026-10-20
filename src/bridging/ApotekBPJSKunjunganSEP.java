@@ -279,6 +279,16 @@ public final class ApotekBPJSKunjunganSEP extends javax.swing.JDialog {
         }
     }//GEN-LAST:event_BtnCariActionPerformed
 
+    public void setNoSep(String noSep) {
+        NoSEP.setText(noSep == null ? "" : noSep.trim());
+    }
+
+    public void cariNoSep() {
+        if (!NoSEP.getText().trim().isEmpty()) {
+            runBackground(() -> tampil(NoSEP.getText().trim()));
+        }
+    }
+
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
             BtnCariActionPerformed(null);

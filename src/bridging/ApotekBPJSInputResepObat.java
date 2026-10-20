@@ -23,6 +23,7 @@ import fungsi.lokasidepoutama;
 import fungsi.ppnralan;
 import inventory.riwayatobat;
 import java.awt.Cursor;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -50,6 +51,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import simrskhanza.DlgCariBangsal;
+import simrskhanza.DlgCariPeriksaLab;
 
 /**
  *
@@ -80,6 +82,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
     private JsonNode response;
     private String[] arrSplit;
     private boolean sukses=true;
+    private boolean wajibMapping=false;
     private ApiApotekBPJS api = new ApiApotekBPJS();
     private ApotekBPJSDaftarResepObat rekapdaftarobat;
     private ApotekBPJSPermintaanIterResep resepiter;
@@ -443,6 +446,11 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         jLabel3 = new widget.Label();
         TglSEP = new widget.TextBox();
         jLabel19 = new widget.Label();
+        labelWajibMapping = new widget.Label();
+        ChkWajibMapping = new javax.swing.JCheckBox();
+        btnDetailSEP1 = new widget.Button();
+        btnSEPResume = new widget.Button();
+        btnHasilLab = new widget.Button();
         LabelDepo = new widget.Label();
         nmgudang = new widget.TextBox();
         BtnGudang = new widget.Button();
@@ -783,6 +791,57 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         FormInput.add(jLabel19);
         jLabel19.setBounds(243, 40, 80, 23);
 
+        labelWajibMapping.setText("Wajib Mapping :");
+        labelWajibMapping.setName("labelWajibMapping"); // NOI18N
+        labelWajibMapping.setPreferredSize(new java.awt.Dimension(80, 23));
+        FormInput.add(labelWajibMapping);
+        labelWajibMapping.setBounds(750, 40, 80, 23);
+
+        ChkWajibMapping.setName("ChkWajibMapping"); // NOI18N
+        ChkWajibMapping.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                ChkWajibMappingActionPerformed(evt);
+            }
+        });
+        FormInput.add(ChkWajibMapping);
+        ChkWajibMapping.setBounds(830, 40, 20, 20);
+
+        btnDetailSEP1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/190.png"))); // NOI18N
+        btnDetailSEP1.setText("Detail SEP");
+        btnDetailSEP1.setToolTipText("Lihat detail SEP BPJS");
+        btnDetailSEP1.setName("btnDetailSEP1"); // NOI18N
+        btnDetailSEP1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDetailSEP1ActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnDetailSEP1);
+        btnDetailSEP1.setBounds(740, 10, 100, 23);
+
+        btnSEPResume.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/b_print.png"))); // NOI18N
+        btnSEPResume.setText("Resume SEP");
+        btnSEPResume.setToolTipText("Cetak resume SEP BPJS");
+        btnSEPResume.setName("btnSEPResume"); // NOI18N
+        btnSEPResume.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnSEPResumeActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnSEPResume);
+        btnSEPResume.setBounds(740, 70, 120, 23);
+
+        btnHasilLab.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/labpng.png"))); // NOI18N
+        btnHasilLab.setText("Hasil Lab");
+        btnHasilLab.setToolTipText("Buka hasil laboratorium pasien");
+        btnHasilLab.setName("btnHasilLab"); // NOI18N
+        btnHasilLab.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHasilLabActionPerformed(evt);
+            }
+        });
+        FormInput.add(btnHasilLab);
+        btnHasilLab.setBounds(740, 100, 100, 23);
+
         LabelDepo.setText("Depo :");
         LabelDepo.setName("LabelDepo"); // NOI18N
         LabelDepo.setPreferredSize(new java.awt.Dimension(70, 23));
@@ -812,7 +871,6 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
 
         TabRawat.setBackground(new java.awt.Color(255, 255, 253));
         TabRawat.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(241, 246, 236)));
-        TabRawat.setForeground(new java.awt.Color(50, 50, 50));
         TabRawat.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         TabRawat.setName("TabRawat"); // NOI18N
 
@@ -861,7 +919,7 @@ public final class ApotekBPJSInputResepObat extends javax.swing.JDialog {
         Scroll2.setName("Scroll2"); // NOI18N
         Scroll2.setOpaque(true);
 
-        tbDetailObatRacikan.setAutoCreateRowSorter(false);
+        tbDetailObatRacikan.setAutoCreateRowSorter(true);
         tbDetailObatRacikan.setToolTipText("Silahkan klik untuk memilih data yang mau diedit ataupun dihapus");
         tbDetailObatRacikan.setName("tbDetailObatRacikan"); // NOI18N
         tbDetailObatRacikan.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -1068,15 +1126,21 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                             root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
                                             nameNode = root.path("metaData");
                                             System.out.println("Respon JSON : "+nameNode);
-                                            if(nameNode.path("code").asText().equals("200")) {
-                                                if(Sequel.menyimpantf("bridging_resep_apotek_bpjs_nonracikan","?,?,?,?,?,?,?","Obat Non Racikan BPJS",7,new String[]{
-                                                    response.path("noApotik").asText(),NoResep.getText(),tbObat.getValueAt(i,1).toString(),tbObat.getValueAt(i,3).toString(),tbObat.getValueAt(i,4).toString(),tbObat.getValueAt(i,0).toString(),tbObat.getValueAt(i,5).toString()
-                                                })==false) {
-                                                    sukses=false;
+                                            if (wajibMapping) {
+                                                if (nameNode.path("code").asText().equals("200")) {
+                                                    if (Sequel.menyimpantf("bridging_resep_apotek_bpjs_nonracikan", "?,?,?,?,?,?,?", "Obat Non Racikan BPJS", 7, new String[]{
+                                                        response.path("noApotik").asText(), NoResep.getText(), tbObat.getValueAt(i, 1).toString(), tbObat.getValueAt(i, 3).toString(), tbObat.getValueAt(i, 4).toString(), tbObat.getValueAt(i, 0).toString(), tbObat.getValueAt(i, 5).toString()
+                                                    }) == false) {
+                                                        sukses = false;
+                                                    }
+                                                } else {
+                                                    sukses = false;
+                                                    JOptionPane.showMessageDialog(rootPane, "Respon Server BPJS : " + nameNode.path("message").asText());
                                                 }
-                                            }else {
-                                                sukses=false;
-                                                JOptionPane.showMessageDialog(rootPane,"Respon Server BPJS : "+nameNode.path("message").asText());
+                                            } else {
+                                                Sequel.menyimpantf("bridging_resep_apotek_bpjs_nonracikan", "?,?,?,?,?,?,?", "Obat Non Racikan BPJS", 7, new String[]{
+                                                    response.path("noApotik").asText(), NoResep.getText(), tbObat.getValueAt(i, 1).toString(), tbObat.getValueAt(i, 3).toString(), tbObat.getValueAt(i, 4).toString(), tbObat.getValueAt(i, 0).toString(), tbObat.getValueAt(i, 5).toString()
+                                                });
                                             }
                                         } catch (Exception ex) {
                                             sukses=false;
@@ -1111,17 +1175,25 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                                             root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
                                             nameNode = root.path("metaData");
                                             System.out.println("Respon JSON : "+nameNode);
-                                            if(nameNode.path("code").asText().equals("200")) {
-                                                if(Sequel.menyimpantf("bridging_resep_apotek_bpjs_racikan","?,?,?,?,?,?,?,?,?","Obat Racikan",9,new String[]{
-                                                    response.path("noApotik").asText(),(tbDetailObatRacikan.getValueAt(i,0).toString().length()==1?"R.0"+tbDetailObatRacikan.getValueAt(i,0).toString():"R."+tbDetailObatRacikan.getValueAt(i,0).toString()),NoResep.getText(),
-                                                    tbDetailObatRacikan.getValueAt(i,2).toString(),tbDetailObatRacikan.getValueAt(i,4).toString(),tbDetailObatRacikan.getValueAt(i,5).toString(),tbDetailObatRacikan.getValueAt(i,1).toString(),tbDetailObatRacikan.getValueAt(i,1).toString(), 
-                                                    tbDetailObatRacikan.getValueAt(i,6).toString()
-                                                })==false) {
-                                                    sukses=false;
+                                            if (wajibMapping) {
+                                                if (nameNode.path("code").asText().equals("200")) {
+                                                    if (Sequel.menyimpantf("bridging_resep_apotek_bpjs_racikan", "?,?,?,?,?,?,?,?,?", "Obat Racikan", 9, new String[]{
+                                                        response.path("noApotik").asText(), (tbDetailObatRacikan.getValueAt(i, 0).toString().length() == 1 ? "R.0" + tbDetailObatRacikan.getValueAt(i, 0).toString() : "R." + tbDetailObatRacikan.getValueAt(i, 0).toString()), NoResep.getText(),
+                                                        tbDetailObatRacikan.getValueAt(i, 2).toString(), tbDetailObatRacikan.getValueAt(i, 4).toString(), tbDetailObatRacikan.getValueAt(i, 5).toString(), tbDetailObatRacikan.getValueAt(i, 1).toString(), tbDetailObatRacikan.getValueAt(i, 1).toString(),
+                                                        tbDetailObatRacikan.getValueAt(i, 6).toString()
+                                                    }) == false) {
+                                                        sukses = false;
+                                                    }
+                                                } else {
+                                                    sukses = false;
+                                                    JOptionPane.showMessageDialog(rootPane, "Respon Server BPJS : " + nameNode.path("message").asText());
                                                 }
-                                            }else {
-                                                sukses=false;
-                                                JOptionPane.showMessageDialog(rootPane,"Respon Server BPJS : "+nameNode.path("message").asText());
+                                            } else {
+                                                Sequel.menyimpantf("bridging_resep_apotek_bpjs_racikan", "?,?,?,?,?,?,?,?,?", "Obat Racikan", 9, new String[]{
+                                                    response.path("noApotik").asText(), (tbDetailObatRacikan.getValueAt(i, 0).toString().length() == 1 ? "R.0" + tbDetailObatRacikan.getValueAt(i, 0).toString() : "R." + tbDetailObatRacikan.getValueAt(i, 0).toString()), NoResep.getText(),
+                                                    tbDetailObatRacikan.getValueAt(i, 2).toString(), tbDetailObatRacikan.getValueAt(i, 4).toString(), tbDetailObatRacikan.getValueAt(i, 5).toString(), tbDetailObatRacikan.getValueAt(i, 1).toString(), tbDetailObatRacikan.getValueAt(i, 1).toString(),
+                                                    tbDetailObatRacikan.getValueAt(i, 6).toString()
+                                                });
                                             }
                                         } catch (Exception ex) {
                                             sukses=false;
@@ -1564,6 +1636,71 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         // TODO add your handling code here:
     }//GEN-LAST:event_ChkJlnActionPerformed
 
+    private void ChkWajibMappingActionPerformed(java.awt.event.ActionEvent evt) {
+        wajibMapping = ChkWajibMapping.isSelected();
+    }
+
+    private void btnDetailSEP1ActionPerformed(java.awt.event.ActionEvent evt) {
+        if (NoSEP.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(rootPane, "Nomor SEP tidak tersedia.");
+            return;
+        }
+        ApotekBPJSKunjunganSEP detailSEP = new ApotekBPJSKunjunganSEP(null, false);
+        detailSEP.setSize(628, 674);
+        detailSEP.setLocationRelativeTo(internalFrame1);
+        detailSEP.setNoSep(NoSEP.getText().trim());
+        detailSEP.setVisible(true);
+        detailSEP.cariNoSep();
+    }
+
+    private void btnSEPResumeActionPerformed(java.awt.event.ActionEvent evt) {
+        if (NoSEP.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(rootPane, "Nomor SEP tidak tersedia.");
+            return;
+        }
+        Map<String, Object> param = new HashMap<>();
+        param.put("namars", akses.getnamars());
+        param.put("alamatrs", akses.getalamatrs());
+        param.put("kotars", akses.getkabupatenrs());
+        param.put("propinsirs", akses.getpropinsirs());
+        param.put("kontakrs", akses.getkontakrs());
+        param.put("emailrs", akses.getemailrs());
+        param.put("logo", Sequel.cariGambar("select gambar.bpjs from gambar"));
+        param.put("prb", Sequel.cariIsi("select bpjs_prb.prb from bpjs_prb where bpjs_prb.no_sep=?", NoSEP.getText().trim()));
+        param.put("parameter", NoSEP.getText().trim());
+        Valid.MyReport("rptBridgingSEP4Resume.jasper", "report", "::[ Resume SEP ]::", param);
+    }
+
+    private void btnHasilLabActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TNoRW.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(rootPane, "Nomor rawat tidak tersedia.");
+            return;
+        }
+        DlgCariPeriksaLab hasilLab = new DlgCariPeriksaLab(null, false);
+        hasilLab.isCek();
+        hasilLab.setSize(Math.max(900, internalFrame1.getWidth() - 20), Math.max(600, internalFrame1.getHeight() - 20));
+        hasilLab.setLocationRelativeTo(internalFrame1);
+        hasilLab.setVisible(true);
+        hasilLab.SetNoRw(TNoRW.getText().trim());
+    }
+
+    private void cekDanUbahTeksTombol() {
+        Color hijau = new Color(0, 120, 70);
+        Color merah = new Color(200, 0, 0);
+        String noRawat = TNoRW.getText().trim();
+        if (noRawat.isEmpty()) {
+            return;
+        }
+
+        boolean adaSEP = Sequel.cariInteger("select count(no_rawat) from bridging_sep where no_rawat='" + noRawat + "'") > 0;
+        btnSEPResume.setText(adaSEP ? "Ada" : "Tidak Ada");
+        btnSEPResume.setForeground(adaSEP ? hijau : merah);
+
+        boolean adaLab = Sequel.cariInteger("select count(no_rawat) from periksa_lab where no_rawat='" + noRawat + "'") > 0;
+        btnHasilLab.setText(adaLab ? "Ada" : "Tidak Ada");
+        btnHasilLab.setForeground(adaLab ? hijau : merah);
+    }
+
     private void kdgudangKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_kdgudangKeyPressed
         switch (evt.getKeyCode()) {
             case KeyEvent.VK_ENTER:
@@ -1636,6 +1773,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     private widget.Button BtnSimpan;
     private widget.Button CariDataObat;
     private widget.CekBox ChkJln;
+    private javax.swing.JCheckBox ChkWajibMapping;
     private widget.Tanggal DTPTgl;
     private widget.PanelBiasa FormInput;
     private javax.swing.JComboBox<String> Iterasi;
@@ -1665,6 +1803,9 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     private widget.TabPane TabRawat;
     private widget.TextBox TglResep;
     private widget.TextBox TglSEP;
+    private widget.Button btnDetailSEP1;
+    private widget.Button btnHasilLab;
+    private widget.Button btnSEPResume;
     private widget.ComboBox cmbDtk;
     private widget.ComboBox cmbJam;
     private widget.ComboBox cmbMnt;
@@ -1682,6 +1823,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     private widget.Label jLabel8;
     private javax.swing.JPanel jPanel3;
     private widget.TextBox kdgudang;
+    private widget.Label labelWajibMapping;
     private widget.TextBox nmgudang;
     private widget.panelisi panelisi3;
     private widget.Table tbDetailObatRacikan;
@@ -1699,6 +1841,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         NoKartu.setText(no_kartu);
         TglSEP.setText(tglsep+" "+Sequel.cariIsi("select reg_periksa.jam_reg from reg_periksa where no_rawat=?",norwt));
         NoSEP.setText(no_sep);
+        cekDanUbahTeksTombol();
         KdDPJP.setText(kddpjp);
         NmDPJP.setText(nmdpdjp);
         KdPoli.setText(kdpolitujuan);
