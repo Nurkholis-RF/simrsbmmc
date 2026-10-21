@@ -1,11 +1,11 @@
 /*
-  Dilarang keras menggandakan/mengcopy/menyebarkan/membajak/mendecompile 
+  Dilarang keras menggandakan/mengcopy/menyebarkan/membajak/mendecompile
   Software ini dalam bentuk apapun tanpa seijin pembuat software
   (Khanza.Soft Media). Bagi yang sengaja membajak softaware ini ta
   npa ijin, kami sumpahi sial 1000 turunan, miskin sampai 500 turu
   nan. Selalu mendapat kecelakaan sampai 400 turunan. Anak pertama
   nya cacat tidak punya kaki sampai 300 turunan. Susah cari jodoh
-  sampai umur 50 tahun sampai 200 turunan. Ya Alloh maafkan kami 
+  sampai umur 50 tahun sampai 200 turunan. Ya Alloh maafkan kami
   karena telah berdoa buruk, semua ini kami lakukan karena kami ti
   dak pernah rela karya kami dibajak tanpa ijin.
  */
@@ -17,8 +17,36 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
+import java.awt.Color;
+import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.File;
+import java.io.IOException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Properties;
+import net.sf.jasperreports.engine.JasperExportManager;
+import net.sf.jasperreports.engine.JasperFillManager;
+import net.sf.jasperreports.engine.JasperPrint;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import javax.swing.JTable;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import fungsi.sekuel;
@@ -51,6 +79,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
+import org.apache.pdfbox.io.MemoryUsageSetting;
+import org.apache.pdfbox.multipdf.PDFMergerUtility;
 
 /**
  *
@@ -71,6 +101,11 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
     private JsonNode response;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private final Connection koneksi = koneksiDB.condb();
+    private String selectedNoSEP = "";
+    private String selectedNoRawat = "";
+    private String selectedNoRM = "";
+    private String selectedNoResep = "";
 
     /** Creates new form DlgKamar
      * @param parent
@@ -121,18 +156,260 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
             }
         }
         tbKamar.setDefaultRenderer(Object.class, new WarnaTable());
-        
+
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
-        
+
         try {
             link=koneksiDB.URLAPIAPOTEKBPJS();
         } catch (Exception e) {
             System.out.println("E : "+e);
         }
-              
+
+        tbKamar.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (SwingUtilities.isRightMouseButton(e)) {
+                    int row = tbKamar.rowAtPoint(e.getPoint());
+                    if (row >= 0) {
+                        tbKamar.setRowSelectionInterval(row, row);
+                        showPopupMenu(e);
+                    }
+                }
+            }
+        });
+
     }
-    
-    
+
+    private void showPopupMenu(MouseEvent e) {
+        JPopupMenu popupMenu = new JPopupMenu();
+        popupMenu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(208, 218, 228)),
+                BorderFactory.createEmptyBorder(4, 4, 4, 4)));
+        popupMenu.setBackground(Color.WHITE);
+
+        JMenuItem menuBerkasKlaim = new JMenuItem(
+                "Berkas Klaim (PDF)",
+                new ImageIcon(getClass().getResource("/picture/pdf.png")));
+        menuBerkasKlaim.setFont(new Font("Tahoma", Font.PLAIN, 12));
+        menuBerkasKlaim.setForeground(new Color(45, 55, 72));
+        menuBerkasKlaim.setBackground(Color.WHITE);
+        menuBerkasKlaim.setOpaque(true);
+        menuBerkasKlaim.setBorder(BorderFactory.createEmptyBorder(9, 10, 9, 14));
+        menuBerkasKlaim.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                menuBerkasKlaim.setBackground(new Color(232, 242, 252));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                menuBerkasKlaim.setBackground(Color.WHITE);
+            }
+        });
+        menuBerkasKlaim.addActionListener(evt -> generateBerkasKlaim());
+        popupMenu.add(menuBerkasKlaim);
+        popupMenu.show(tbKamar, e.getX(), e.getY());
+    }
+
+    private void generateBerkasKlaim() {
+        int selectedRow = tbKamar.getSelectedRow();
+        if (selectedRow < 0) {
+            JOptionPane.showMessageDialog(rootPane,
+                    "Silakan pilih data resep terlebih dahulu.",
+                    "Peringatan",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            selectedNoSEP = String.valueOf(tbKamar.getValueAt(selectedRow, 1));
+            selectedNoResep = String.valueOf(tbKamar.getValueAt(selectedRow, 2));
+            selectedNoRawat = getNoRawatFromSEP(selectedNoSEP);
+            selectedNoRM = getNoRMFromSEP(selectedNoSEP);
+
+            if (selectedNoRawat == null || selectedNoRawat.trim().isEmpty()) {
+                throw new SQLException("Data rawat tidak ditemukan untuk SEP " + selectedNoSEP + ".");
+            }
+
+            gabungberkasobat(selectedNoRawat, selectedNoSEP);
+        } catch (Exception ex) {
+            System.err.println("Gagal membuat berkas klaim APOL BPJS: " + ex.getMessage());
+            JOptionPane.showMessageDialog(rootPane,
+                    "Berkas klaim tidak dapat dibuat:\n" + ex.getMessage(),
+                    "Gagal Membuat Berkas Klaim",
+                    JOptionPane.ERROR_MESSAGE);
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+    }
+
+    private String getNoRawatFromSEP(String noSEP) throws SQLException {
+        try (PreparedStatement statement = koneksi.prepareStatement(
+                "SELECT no_rawat FROM bridging_sep WHERE no_sep = ?")) {
+            statement.setString(1, noSEP);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getString("no_rawat") : "";
+            }
+        }
+    }
+
+    private String getNoRMFromSEP(String noSEP) throws SQLException {
+        try (PreparedStatement statement = koneksi.prepareStatement(
+                "SELECT nomr FROM bridging_sep WHERE no_sep = ?")) {
+            statement.setString(1, noSEP);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getString("nomr") : "";
+            }
+        }
+    }
+
+    private void gabungberkasobat(String norawat, String nosep) {
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Properties systemProp = System.getProperties();
+        String currentDir = systemProp.getProperty("user.dir");
+        String folderPath = currentDir + "/hasilkompilasifarmasi/";
+        String outputPath = currentDir + "/hasilkompilasifarmasi/HASILGABUNG" + nosep.replaceAll("/", "") + ".pdf";
+
+        File folder = new File(folderPath);
+        if (!folder.exists()) {
+            folder.mkdirs();
+        }
+
+        deleteFilesInFolder(folderPath);
+
+        if (Sequel.cariInteger("select count(resep_obat.no_rawat) from resep_obat where resep_obat.no_rawat='" + norawat + "'") > 0) {
+            try {
+                inventory.DlgResepObat billingresep = new inventory.DlgResepObat(null, false);
+                billingresep.tampilBerkasKlaimObat(norawat, selectedNoRM);
+            } catch (Exception e) {
+                System.out.println("Error generate resep obat: " + e);
+            }
+        }
+
+        if (Sequel.cariInteger("select count(resep_obat.no_rawat) from resep_obat where resep_obat.no_rawat='" + norawat + "'") > 0) {
+            try {
+                PreparedStatement pscetakepress = koneksi.prepareStatement(
+                        "select resep_obat.no_resep from resep_obat where resep_obat.no_rawat='" + norawat + "' order by resep_obat.tgl_perawatan desc, resep_obat.jam desc limit 1"
+                );
+                ResultSet rscetakepress = pscetakepress.executeQuery();
+                if (rscetakepress.next()) {
+                    inventory.DlgDaftarPermintaanResep epress = new inventory.DlgDaftarPermintaanResep(null, false);
+                    epress.CetakEPrresKlaimPDF(rscetakepress.getString("no_resep"), norawat);
+                }
+                rscetakepress.close();
+                pscetakepress.close();
+            } catch (Exception e) {
+                System.out.println("Error generate e-prescription: " + e);
+            }
+        }
+
+        btnSEPResumePDFFarmasi(norawat, nosep);
+
+        if (Sequel.cariInteger("select count(no_rawat) from periksa_lab where no_rawat='" + norawat + "'") > 0) {
+            try {
+                simrskhanza.DlgCariPeriksaLab hasillab = new simrskhanza.DlgCariPeriksaLab(null, false);
+                hasillab.HasilLabPDFKlaimBPJSKompilasiFarmasi(norawat, selectedNoRM);
+            } catch (Exception e) {
+                System.out.println("Error generate hasil lab: " + e);
+            }
+        }
+
+        mergePDFsFromFolder(folderPath, outputPath, norawat.replaceAll("/", ""));
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void deleteFilesInFolder(String folderPath) {
+        File folder = new File(folderPath);
+        File[] files = folder.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.isFile() && file.getName().endsWith(".pdf")) {
+                    file.delete();
+                }
+            }
+        }
+    }
+
+    private void mergePDFsFromFolder(String folderPath, String outputPath, String nomorrawat) {
+        PDFMergerUtility pdfMerger = new PDFMergerUtility();
+        File folder = new File(folderPath);
+        File[] files = folder.listFiles();
+
+        if (files != null) {
+            Arrays.sort(files, (file1, file2) -> file1.getName().compareTo(file2.getName()));
+            for (File file : files) {
+                if (file.isFile() && file.getName().contains(nomorrawat) && file.getName().endsWith(".pdf")) {
+                    try {
+                        pdfMerger.addSource(file);
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            pdfMerger.setDestinationFileName(outputPath);
+            try {
+                pdfMerger.mergeDocuments(MemoryUsageSetting.setupMainMemoryOnly());
+                Desktop.getDesktop().open(new File(outputPath));
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private void btnSEPResumePDFFarmasi(String norawat, String nosep) {
+        if (norawat.equals("")) {
+            JOptionPane.showMessageDialog(rootPane, "Maaf, silahkan pilih pasien terlebih dahulu");
+            return;
+        }
+
+        String statusRawat = Sequel.cariIsi("select reg_periksa.status_lanjut from reg_periksa where reg_periksa.no_rawat='" + norawat + "'");
+
+        if (statusRawat.equals("Ralan")) {
+            String nomorsep = Sequel.cariIsi("select bridging_sep.no_sep from bridging_sep where bridging_sep.no_rawat='" + norawat + "' and bridging_sep.jnspelayanan='2'");
+            String kodedokterregis = Sequel.cariIsi("select reg_periksa.kd_dokter from reg_periksa where reg_periksa.no_rawat='" + norawat + "'");
+            String namadokterregis = Sequel.cariIsi("select dokter.nm_dokter from dokter where dokter.kd_dokter='" + kodedokterregis + "'");
+
+            Map<String, Object> param = new HashMap<>();
+            param.put("namars", akses.getnamars());
+            param.put("alamatrs", akses.getalamatrs());
+            param.put("kotars", akses.getkabupatenrs());
+            param.put("propinsirs", akses.getpropinsirs());
+            param.put("kontakrs", akses.getkontakrs());
+            param.put("logo", Sequel.cariGambar("select gambar.bpjs from gambar"));
+            param.put("parameter", nomorsep);
+            param.put("dokterregis", namadokterregis);
+
+            String diagnosa = Sequel.cariIsi(
+                    "select nm_penyakit from diagnosa_pasien "
+                    + "join penyakit on diagnosa_pasien.kd_penyakit=penyakit.kd_penyakit "
+                    + "where prioritas='1' and no_rawat='" + norawat + "'"
+            );
+            param.put("diagnosautama", diagnosa != null ? diagnosa : "");
+            param.put("uraian", "");
+            param.put("prosedurutama", "");
+            param.put("finger", "Dikeluarkan di " + akses.getnamars());
+
+            Valid.MyReportPDFKlaim("rptBridgingSEP4Resume.jasper", "report", "1SEP", param, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+        } else if (statusRawat.equals("Ranap")) {
+            String nomorsep = Sequel.cariIsi("select bridging_sep.no_sep from bridging_sep where bridging_sep.jnspelayanan='1' and bridging_sep.no_rawat='" + norawat + "'");
+
+            Map<String, Object> param = new HashMap<>();
+            param.put("namars", akses.getnamars());
+            param.put("alamatrs", akses.getalamatrs());
+            param.put("kotars", akses.getkabupatenrs());
+            param.put("propinsirs", akses.getpropinsirs());
+            param.put("kontakrs", akses.getkontakrs());
+            param.put("logo", Sequel.cariGambar("select gambar.bpjs from gambar"));
+            param.put("parameter", nomorsep);
+
+            Valid.MyReportPDFKlaim("rptBridgingSEP.jasper", "report", "1SEP", param, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+        }
+    }
+
+    // ============================================================
+    // METHOD UPDATE TOTAL PASIEN
+    // ============================================================
 
     /** This method is called from within the constructor to
      * initialize the form.
@@ -343,7 +620,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
         }else if(tabMode.getRowCount()!=0){
             this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
             Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
-            for(int i=0;i<tabMode.getRowCount();i++){  
+            for(int i=0;i<tabMode.getRowCount();i++){
                 Sequel.menyimpan("temporary","'"+i+"','"+
                                 tabMode.getValueAt(i,0).toString()+"','"+
                                 tabMode.getValueAt(i,1).toString()+"','"+
@@ -356,21 +633,21 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                                 tabMode.getValueAt(i,8).toString()+"','"+
                                 tabMode.getValueAt(i,9).toString()+"','"+
                                 tabMode.getValueAt(i,10).toString()+"','"+
-                                tabMode.getValueAt(i,11).toString()+"','','','','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Daftar Pelayanan Obat Apotek BPJS"); 
+                                tabMode.getValueAt(i,11).toString()+"','','','','','','','','','','','','','','','','','','','','','','','','','"+akses.getalamatip()+"'","Daftar Pelayanan Obat Apotek BPJS");
             }
-            
-            Map<String, Object> param = new HashMap<>();                 
+
+            Map<String, Object> param = new HashMap<>();
             param.put("namars",akses.getnamars());
             param.put("alamatrs",akses.getalamatrs());
             param.put("kotars",akses.getkabupatenrs());
             param.put("propinsirs",akses.getpropinsirs());
             //param.put("peserta","No.Peserta : "+NoKartu.getText()+" Nama Peserta : "+NamaPasien.getText());
             param.put("kontakrs",akses.getkontakrs());
-            param.put("emailrs",akses.getemailrs());   
-            param.put("logo",Sequel.cariGambar("select setting.logo from setting")); 
+            param.put("emailrs",akses.getemailrs());
+            param.put("logo",Sequel.cariGambar("select setting.logo from setting"));
             Valid.MyReportqry("rptApotekBPJSResepObat.jasper","report","[ Daftar Resep Apotek BPJS ]","select * from temporary where temporary.temp37='"+akses.getalamatip()+"' order by temporary.no",param);
             this.setCursor(Cursor.getDefaultCursor());
-        }        
+        }
     }//GEN-LAST:event_BtnPrintActionPerformed
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
@@ -430,7 +707,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                     }
                 }
             });
-        } 
+        }
     }//GEN-LAST:event_formWindowOpened
 
     private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCariKeyPressed
@@ -510,50 +787,9 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                                 "\"JnsTgl\": \"TGLRSP\"," +
                                 "\"TglMulai\": \""+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:01\"," +
                                 "\"TglAkhir\": \""+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59\"" +
-                              "}";            
+                              "}";
                 requestEntity = new HttpEntity(requestJson,headers);
-                URL = link+"/daftarresep";	
-                System.out.println(URL);
-                System.out.println("JSON Dikirim : "+requestJson);
-                root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
-                nameNode = root.path("metaData");
-                if(nameNode.path("code").asText().equals("200")){
-                    requestJson=api.Decrypt(root.path("response").asText(),utc);
-                    System.out.println("Respon JSON : "+requestJson);
-                    response = mapper.readTree(requestJson);
-                    if(response.isArray()){
-                        if(TCari.getText().trim().equals("")){
-                            for(JsonNode list:response){
-                                tabMode.addRow(new Object[]{
-                                    list.path("NOAPOTIK").asText(),list.path("NOSEP_KUNJUNGAN").asText(),list.path("NORESEP").asText(),list.path("NOKARTU").asText(),list.path("NAMA").asText(),list.path("KDJNSOBAT").asText().replaceAll("1","Obat PRB").replaceAll("2","Obat Kronis").replaceAll("3","Obat Kemoterapi"),
-                                    list.path("TGLENTRY").asText(),list.path("TGLRESEP").asText(),list.path("TGLPELRSP").asText(),list.path("FASKESASAL").asText(),Valid.SetAngka(list.path("BYTAGRSP").asDouble()),Valid.SetAngka(list.path("BYVERRSP").asDouble())
-                                });
-                            }
-                        }else{
-                            for(JsonNode list:response){
-                                if(list.path("NOSEP_KUNJUNGAN").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||list.path("NOAPOTIK").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||
-                                        list.path("NOKARTU").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||list.path("NAMA").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||
-                                        list.path("FASKESASAL").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())
-                                    ){
-                                    tabMode.addRow(new Object[]{
-                                        list.path("NOAPOTIK").asText(),list.path("NOSEP_KUNJUNGAN").asText(),list.path("NORESEP").asText(),list.path("NOKARTU").asText(),list.path("NAMA").asText(),list.path("KDJNSOBAT").asText().replaceAll("1","Obat PRB").replaceAll("2","Obat Kronis").replaceAll("3","Obat Kemoterapi"),
-                                        list.path("TGLENTRY").asText(),list.path("TGLRESEP").asText(),list.path("TGLPELRSP").asText(),list.path("FASKESASAL").asText(),Valid.SetAngka(list.path("BYTAGRSP").asDouble()),Valid.SetAngka(list.path("BYVERRSP").asDouble())
-                                    });
-                                }
-                            }
-                        }
-                    }
-                } 
-                
-                requestJson = "{"+
-                                "\"kdppk\":\""+koneksiDB.KODEPPKAPOTEKBPJS()+"\"," +
-                                "\"KdJnsObat\":\"2\"," +
-                                "\"JnsTgl\": \"TGLRSP\"," +
-                                "\"TglMulai\": \""+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:01\"," +
-                                "\"TglAkhir\": \""+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59\"" +
-                              "}";            
-                requestEntity = new HttpEntity(requestJson,headers);
-                URL = link+"/daftarresep";	
+                URL = link+"/daftarresep";
                 System.out.println(URL);
                 System.out.println("JSON Dikirim : "+requestJson);
                 root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
@@ -585,16 +821,16 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                         }
                     }
                 }
-                
+
                 requestJson = "{"+
                                 "\"kdppk\":\""+koneksiDB.KODEPPKAPOTEKBPJS()+"\"," +
-                                "\"KdJnsObat\":\"3\"," +
+                                "\"KdJnsObat\":\"2\"," +
                                 "\"JnsTgl\": \"TGLRSP\"," +
                                 "\"TglMulai\": \""+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:01\"," +
                                 "\"TglAkhir\": \""+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59\"" +
-                              "}";            
+                              "}";
                 requestEntity = new HttpEntity(requestJson,headers);
-                URL = link+"/daftarresep";	
+                URL = link+"/daftarresep";
                 System.out.println(URL);
                 System.out.println("JSON Dikirim : "+requestJson);
                 root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
@@ -625,7 +861,48 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                             }
                         }
                     }
-                } 
+                }
+
+                requestJson = "{"+
+                                "\"kdppk\":\""+koneksiDB.KODEPPKAPOTEKBPJS()+"\"," +
+                                "\"KdJnsObat\":\"3\"," +
+                                "\"JnsTgl\": \"TGLRSP\"," +
+                                "\"TglMulai\": \""+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:01\"," +
+                                "\"TglAkhir\": \""+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59\"" +
+                              "}";
+                requestEntity = new HttpEntity(requestJson,headers);
+                URL = link+"/daftarresep";
+                System.out.println(URL);
+                System.out.println("JSON Dikirim : "+requestJson);
+                root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
+                nameNode = root.path("metaData");
+                if(nameNode.path("code").asText().equals("200")){
+                    requestJson=api.Decrypt(root.path("response").asText(),utc);
+                    System.out.println("Respon JSON : "+requestJson);
+                    response = mapper.readTree(requestJson);
+                    if(response.isArray()){
+                        if(TCari.getText().trim().equals("")){
+                            for(JsonNode list:response){
+                                tabMode.addRow(new Object[]{
+                                    list.path("NOAPOTIK").asText(),list.path("NOSEP_KUNJUNGAN").asText(),list.path("NORESEP").asText(),list.path("NOKARTU").asText(),list.path("NAMA").asText(),list.path("KDJNSOBAT").asText().replaceAll("1","Obat PRB").replaceAll("2","Obat Kronis").replaceAll("3","Obat Kemoterapi"),
+                                    list.path("TGLENTRY").asText(),list.path("TGLRESEP").asText(),list.path("TGLPELRSP").asText(),list.path("FASKESASAL").asText(),Valid.SetAngka(list.path("BYTAGRSP").asDouble()),Valid.SetAngka(list.path("BYVERRSP").asDouble())
+                                });
+                            }
+                        }else{
+                            for(JsonNode list:response){
+                                if(list.path("NOSEP_KUNJUNGAN").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||list.path("NOAPOTIK").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||
+                                        list.path("NOKARTU").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||list.path("NAMA").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())||
+                                        list.path("FASKESASAL").asText().toLowerCase().contains(TCari.getText().trim().toLowerCase())
+                                    ){
+                                    tabMode.addRow(new Object[]{
+                                        list.path("NOAPOTIK").asText(),list.path("NOSEP_KUNJUNGAN").asText(),list.path("NORESEP").asText(),list.path("NOKARTU").asText(),list.path("NAMA").asText(),list.path("KDJNSOBAT").asText().replaceAll("1","Obat PRB").replaceAll("2","Obat Kronis").replaceAll("3","Obat Kemoterapi"),
+                                        list.path("TGLENTRY").asText(),list.path("TGLRESEP").asText(),list.path("TGLPELRSP").asText(),list.path("FASKESASAL").asText(),Valid.SetAngka(list.path("BYTAGRSP").asDouble()),Valid.SetAngka(list.path("BYVERRSP").asDouble())
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
             }else{
                 requestJson = "{"+
                                 "\"kdppk\":\""+koneksiDB.KODEPPKAPOTEKBPJS()+"\"," +
@@ -633,9 +910,9 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                                 "\"JnsTgl\": \"TGLRSP\"," +
                                 "\"TglMulai\": \""+Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:01\"," +
                                 "\"TglAkhir\": \""+Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59\"" +
-                              "}";            
+                              "}";
                 requestEntity = new HttpEntity(requestJson,headers);
-                URL = link+"/daftarresep";	
+                URL = link+"/daftarresep";
                 System.out.println(URL);
                 System.out.println("JSON Dikirim : "+requestJson);
                 root = mapper.readTree(api.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
@@ -667,21 +944,21 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
                         }
                     }
                 }else {
-                    JOptionPane.showMessageDialog(null,nameNode.path("message").asText());                
-                } 
-            }     
+                    JOptionPane.showMessageDialog(null,nameNode.path("message").asText());
+                }
+            }
         } catch (Exception ex) {
             System.out.println("Notifikasi : "+ex);
             if(ex.toString().contains("UnknownHostException")){
                 JOptionPane.showMessageDialog(rootPane,"Koneksi ke server BPJS terputus...!");
             }
         }
-    }    
+    }
 
     public JTable getTable(){
         return tbKamar;
     }
-    
+
     public static class HttpEntityEnclosingDeleteRequest extends HttpEntityEnclosingRequestBase {
         public HttpEntityEnclosingDeleteRequest(final URI uri) {
             super();
@@ -708,7 +985,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
         sslContext.init(null,trustManagers , new SecureRandom());
         SSLSocketFactory sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
         Scheme scheme=new Scheme("https",443,sslFactory);
-    
+
         HttpComponentsClientHttpRequestFactory factory=new HttpComponentsClientHttpRequestFactory(){
             @Override
             protected HttpUriRequest createHttpUriRequest(HttpMethod httpMethod, URI uri) {
@@ -720,7 +997,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
         };
         factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
         restTemplate.setRequestFactory(factory);
-        
+
         try {
             headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
@@ -730,7 +1007,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
             headers.add("x-signature", api.getHmac(utc));
             headers.add("user_key", koneksiDB.USERKEYAPIAPOTEKBPJS());
             URL = link+"/hapusresep";
-            requestJson ="{\"nosjp\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),0).toString()+"\",\"refasalsjp\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),1).toString()+"\",\"noresep\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),2).toString()+"\"}";            
+            requestJson ="{\"nosjp\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),0).toString()+"\",\"refasalsjp\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),1).toString()+"\",\"noresep\":\""+tbKamar.getValueAt(tbKamar.getSelectedRow(),2).toString()+"\"}";
             System.out.println(URL);
             System.out.println("JSON Dikirim : "+requestJson);
             requestEntity = new HttpEntity(requestJson,headers);
@@ -743,14 +1020,14 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
             }else{
                 JOptionPane.showMessageDialog(null,nameNode.path("message").asText());
             }
-        } catch (Exception e) {   
+        } catch (Exception e) {
             System.out.println("Notif : "+e);
             if(e.toString().contains("UnknownHostException")){
                 JOptionPane.showMessageDialog(null,"Koneksi ke server BPJS terputus...!");
             }
         }
     }
-    
+
     private void runBackground(Runnable task) {
         if (ceksukses) return;
         if (executor.isShutdown() || executor.isTerminated()) return;
@@ -776,7 +1053,7 @@ public final class ApotekBPJSResepObat extends javax.swing.JDialog {
             ceksukses = false;
         }
     }
-    
+
     @Override
     public void dispose() {
         executor.shutdownNow();

@@ -60,8 +60,11 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
     private Connection koneksi=koneksiDB.condb();
+    private PreparedStatement pscetakracikan,pscetakracikandetail,pscetaknonracik;
     private PreparedStatement ps,ps2,ps3;
+    private ResultSet rscetakracikan,rscetakracikandetail,rscetaknonracik;
     private ResultSet rs,rs2,rs3;
+    private String rinciobat = "";
     private RMRiwayatPerawatan resume;
     private DlgPemberianObat pemberianobat;
     private DlgPiutang piutangjual;
@@ -605,7 +608,6 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
     private class RendererKlaimApol extends WarnaTable {
         private static final long serialVersionUID = 1L;
         private final Color sudahDikirim = new Color(232, 246, 235);
-        private final Color belumDikirim = new Color(252, 235, 235);
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
@@ -617,8 +619,6 @@ public class DlgDaftarPermintaanResep extends javax.swing.JDialog {
                 Object statusKlaim = table.getModel().getValueAt(modelRow, kolomKlaim);
                 if ("Sudah".equals(statusKlaim)) {
                     component.setBackground(sudahDikirim);
-                } else if ("Belum".equals(statusKlaim)) {
-                    component.setBackground(belumDikirim);
                 }
             }
             return component;
@@ -6625,4 +6625,325 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
             ChkAccor.setVisible(true);
         }
     }
+
+public void CetakEPrresKlaimPDF(String noresep, String norawat) {
+
+    // ============================================================
+    // 1. KASUS GABUNGAN (RACIKAN + NON-RACIK)
+    // ============================================================
+    if (Sequel.cariInteger("select COUNT(resep_dokter_racikan.no_resep) from resep_dokter_racikan where resep_dokter_racikan.no_resep='" + noresep + "'") > 0
+        && Sequel.cariInteger("select COUNT(resep_dokter.no_resep) from resep_dokter where resep_dokter.no_resep='" + noresep + "'") > 0) {
+
+        Sequel.queryu("truncate table temporary_resep_gabung");
+        try {
+            pscetakracikan = koneksi.prepareStatement("SELECT\n"
+                    + "	resep_dokter_racikan.no_resep,\n"
+                    + "	resep_dokter_racikan.nama_racik,\n"
+                    + "	resep_dokter_racikan.jml_dr,resep_dokter_racikan.no_racik,\n"
+                    + "	resep_dokter_racikan.aturan_pakai,\n"
+                    + "	resep_dokter_racikan.keterangan,\n"
+                    + "	metode_racik.nm_racik,\n"
+                    + "	resep_obat.tgl_peresepan,\n"
+                    + "	resep_obat.jam_peresepan \n"
+                    + "FROM\n"
+                    + "	resep_dokter_racikan\n"
+                    + "	INNER JOIN metode_racik ON resep_dokter_racikan.kd_racik = metode_racik.kd_racik\n"
+                    + "	INNER JOIN resep_obat ON resep_dokter_racikan.no_resep = resep_obat.no_resep \n"
+                    + "WHERE\n"
+                    + "	resep_obat.no_resep = '" + noresep + "'");
+            rscetakracikan = pscetakracikan.executeQuery();
+            try {
+                while (rscetakracikan.next()) {
+                    rinciobat = "";
+                    pscetakracikandetail = koneksi.prepareStatement("SELECT\n"
+                            + "	databarang.kode_brng, \n"
+                            + "	databarang.nama_brng,databarang.kode_sat, \n"
+                            + "	resep_dokter_racikan_detail.p1, \n"
+                            + "	resep_dokter_racikan_detail.p2, \n"
+                            + "	resep_dokter_racikan_detail.jml\n"
+                            + "FROM\n"
+                            + "	resep_dokter_racikan_detail\n"
+                            + "	INNER JOIN\n"
+                            + "	databarang\n"
+                            + "	ON \n"
+                            + "		resep_dokter_racikan_detail.kode_brng = databarang.kode_brng\n"
+                            + "		where resep_dokter_racikan_detail.no_resep='" + rscetakracikan.getString("no_resep") + "' and resep_dokter_racikan_detail.no_racik='" + rscetakracikan.getString("no_racik") + "' ");
+                    rscetakracikandetail = pscetakracikandetail.executeQuery();
+                    try {
+                        while (rscetakracikandetail.next()) {
+                            rinciobat = "- " + rscetakracikandetail.getString("kode_brng") + " " + rscetakracikandetail.getString("nama_brng") + " " + rscetakracikandetail.getString("p1") + "/" + rscetakracikandetail.getString("p2") + " sebanyak " + rscetakracikandetail.getString("jml") + " " + rscetakracikandetail.getString("kode_sat") + " \n" + rinciobat;
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Notifikasi Detail Racikan : " + e);
+                    } finally {
+                        if (rscetakracikandetail != null) {
+                            rscetakracikandetail.close();
+                        }
+                        if (pscetakracikandetail != null) {
+                            pscetakracikandetail.close();
+                        }
+                    }
+
+                    Sequel.menyimpan("temporary_resep_gabung", "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?", 38, new String[]{
+                        "racikan", rscetakracikan.getString("no_racik"), rscetakracikan.getString("nama_racik") + "\n" + " " + rinciobat + "", rscetakracikan.getString("aturan_pakai"), rscetakracikan.getString("jml_dr"), rscetakracikan.getString("nm_racik"), rscetakracikan.getString("no_resep"), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+                    });
+
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi Detail Racikan : " + e);
+            } finally {
+                if (rscetakracikan != null) {
+                    rscetakracikan.close();
+                }
+                if (pscetakracikan != null) {
+                    pscetakracikan.close();
+                }
+            }
+        } catch (Exception e) {
+
+        }
+        try {
+            pscetaknonracik = koneksi.prepareStatement("SELECT resep_dokter.kode_brng, databarang.nama_brng, resep_dokter.jml, resep_dokter.aturan_pakai, resep_dokter.no_resep FROM resep_obat INNER JOIN resep_dokter ON resep_obat.no_resep = resep_dokter.no_resep INNER JOIN databarang ON resep_dokter.kode_brng = databarang.kode_brng WHERE resep_obat.no_resep = '" + noresep + "'");
+            rscetaknonracik = pscetaknonracik.executeQuery();
+            try {
+                while (rscetaknonracik.next()) {
+                    Sequel.menyimpan("temporary_resep_gabung", "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?", 38, new String[]{
+                        "nonracik", rscetaknonracik.getString("kode_brng"), rscetaknonracik.getString("nama_brng"), rscetaknonracik.getString("jml"), rscetaknonracik.getString("aturan_pakai"), "", rscetaknonracik.getString("no_resep"), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+                    });
+
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi Detail Racikan : " + e);
+            } finally {
+                if (rscetaknonracik != null) {
+                    rscetaknonracik.close();
+                }
+                if (pscetaknonracik != null) {
+                    pscetaknonracik.close();
+                }
+            }
+        } catch (Exception e) {
+
+        }
+
+        System.out.println("mulai cetak gabung");
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Map<String, Object> paramgabung = new HashMap<>();
+        paramgabung.put("namars", akses.getnamars());
+        paramgabung.put("alamatrs", akses.getalamatrs());
+        paramgabung.put("kotars", akses.getkabupatenrs());
+        paramgabung.put("propinsirs", akses.getpropinsirs());
+        paramgabung.put("kontakrs", akses.getkontakrs());
+        paramgabung.put("emailrs", akses.getemailrs());
+        paramgabung.put("noresep", noresep);
+        paramgabung.put("tglresep", Sequel.cariIsi("select concat(resep_obat.tgl_peresepan, ',',resep_obat.jam_peresepan) from resep_obat where resep_obat.no_resep='" + noresep + "'"));
+        paramgabung.put("dokterperesep", Sequel.cariIsi("select dokter.nm_dokter from dokter join resep_obat on dokter.kd_dokter=resep_obat.kd_dokter where resep_obat.no_resep='" + noresep + "'"));
+        paramgabung.put("norm", Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        paramgabung.put("penjamin", Sequel.cariIsi("select penjab.png_jawab from reg_periksa inner join penjab on reg_periksa.kd_pj=penjab.kd_pj where reg_periksa.no_rawat='" + norawat + "'"));
+        paramgabung.put("namapasien", Sequel.cariIsi("select concat(pasien.nm_pasien,' / ',pasien.jk) from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        paramgabung.put("alergipasien", Sequel.cariIsi("SELECT konseling_farmasi.riwayat_alergi FROM konseling_farmasi WHERE konseling_farmasi.no_rawat = '" + norawat + "'"));
+        paramgabung.put("tgllahir", Sequel.cariIsi("select pasien.tgl_lahir from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'") + " / " + Sequel.cariIsi("select concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur) from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        paramgabung.put("alamat", Sequel.cariIsi("select concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "
+                + "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        paramgabung.put("logo", Sequel.cariGambar("select logo from setting"));
+
+        // ========== AMBIL FOTO UNTUK GABUNGAN ==========
+        String fullUrlFotoGabung = "";
+        try {
+            ps = koneksi.prepareStatement("SELECT photo FROM bukti_penyerahan_resep_obat WHERE no_resep = ?");
+            ps.setString(1, noresep);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                String pathFoto = rs.getString("photo");
+                if (pathFoto != null && !pathFoto.isEmpty()) {
+                    pathFoto = pathFoto.trim();
+                    pathFoto = pathFoto.replace("\\", "/");
+                    fullUrlFotoGabung = "http://" + koneksiDB.HOST() + "/webapps/penyerahanresep/" + pathFoto;
+                    System.out.println("URL Foto Gabung: " + fullUrlFotoGabung);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error ambil foto gabung: " + e);
+        }
+        paramgabung.put("pathFoto", fullUrlFotoGabung);
+
+        Valid.MyReportqrypdfKlaim("rptBuktiResepGabung.jasper", "report", "2EPRES",
+                "select temporary_resep_gabung.no, temporary_resep_gabung.temp1,temporary_resep_gabung.temp2,temporary_resep_gabung.temp3,temporary_resep_gabung.temp4,temporary_resep_gabung.temp5 from temporary_resep_gabung where temporary_resep_gabung.temp6='" + noresep + "'",
+                paramgabung, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+
+        this.setCursor(Cursor.getDefaultCursor());
+
+    // ============================================================
+    // 2. KASUS HANYA RACIKAN
+    // ============================================================
+    } else if (Sequel.cariInteger("select COUNT(resep_dokter_racikan.no_resep) from resep_dokter_racikan where resep_dokter_racikan.no_resep='" + noresep + "'") > 0) {
+        Sequel.queryu("truncate table temporary_resep_racikan");
+        try {
+            pscetakracikan = koneksi.prepareStatement("SELECT\n"
+                    + "	resep_dokter_racikan.no_resep,\n"
+                    + "	resep_dokter_racikan.nama_racik,\n"
+                    + "	resep_dokter_racikan.jml_dr,resep_dokter_racikan.no_racik,\n"
+                    + "	resep_dokter_racikan.aturan_pakai,\n"
+                    + "	resep_dokter_racikan.keterangan,\n"
+                    + "	metode_racik.nm_racik,\n"
+                    + "	resep_obat.tgl_peresepan,\n"
+                    + "	resep_obat.jam_peresepan \n"
+                    + "FROM\n"
+                    + "	resep_dokter_racikan\n"
+                    + "	INNER JOIN metode_racik ON resep_dokter_racikan.kd_racik = metode_racik.kd_racik\n"
+                    + "	INNER JOIN resep_obat ON resep_dokter_racikan.no_resep = resep_obat.no_resep \n"
+                    + "WHERE\n"
+                    + "	resep_obat.no_resep = '" + noresep + "'");
+            rscetakracikan = pscetakracikan.executeQuery();
+            try {
+                while (rscetakracikan.next()) {
+                    rinciobat = "";
+                    pscetakracikandetail = koneksi.prepareStatement("SELECT\n"
+                            + "	databarang.kode_brng, \n"
+                            + "	databarang.nama_brng,databarang.kode_sat, \n"
+                            + "	resep_dokter_racikan_detail.p1, \n"
+                            + "	resep_dokter_racikan_detail.p2, \n"
+                            + "	resep_dokter_racikan_detail.jml\n"
+                            + "FROM\n"
+                            + "	resep_dokter_racikan_detail\n"
+                            + "	INNER JOIN\n"
+                            + "	databarang\n"
+                            + "	ON \n"
+                            + "		resep_dokter_racikan_detail.kode_brng = databarang.kode_brng\n"
+                            + "		where resep_dokter_racikan_detail.no_resep='" + rscetakracikan.getString("no_resep") + "' and resep_dokter_racikan_detail.no_racik='" + rscetakracikan.getString("no_racik") + "' ");
+                    rscetakracikandetail = pscetakracikandetail.executeQuery();
+                    try {
+                        while (rscetakracikandetail.next()) {
+                            rinciobat = "- " + rscetakracikandetail.getString("kode_brng") + " " + rscetakracikandetail.getString("nama_brng") + " " + rscetakracikandetail.getString("p1") + "/" + rscetakracikandetail.getString("p2") + " sebanyak " + rscetakracikandetail.getString("jml") + " " + rscetakracikandetail.getString("kode_sat") + " \n" + rinciobat;
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Notifikasi Detail Racikan : " + e);
+                    } finally {
+                        if (rscetakracikandetail != null) {
+                            rscetakracikandetail.close();
+                        }
+                        if (pscetakracikandetail != null) {
+                            pscetakracikandetail.close();
+                        }
+                    }
+
+                    Sequel.menyimpan("temporary_resep_racikan", "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?", 38, new String[]{
+                        rscetakracikan.getString("no_racik"), rscetakracikan.getString("nama_racik") + "\n" + " " + rinciobat + "", rscetakracikan.getString("aturan_pakai"), rscetakracikan.getString("jml_dr"), rscetakracikan.getString("nm_racik"), rscetakracikan.getString("no_resep"), "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+                    });
+
+                }
+            } catch (Exception e) {
+                System.out.println("Notifikasi Detail Racikan : " + e);
+            } finally {
+                if (rscetakracikan != null) {
+                    rscetakracikan.close();
+                }
+                if (pscetakracikan != null) {
+                    pscetakracikan.close();
+                }
+            }
+        } catch (Exception e) {
+        }
+
+        System.out.println("mulai cetak racik");
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Map<String, Object> paramracik = new HashMap<>();
+        paramracik.put("namars", akses.getnamars());
+        paramracik.put("alamatrs", akses.getalamatrs());
+        paramracik.put("kotars", akses.getkabupatenrs());
+        paramracik.put("propinsirs", akses.getpropinsirs());
+        paramracik.put("kontakrs", akses.getkontakrs());
+        paramracik.put("emailrs", akses.getemailrs());
+        paramracik.put("noresep", tbResepRalan.getValueAt(tbResepRalan.getSelectedRow(), 0).toString());
+        paramracik.put("tglresep", Sequel.cariIsi("select concat(resep_obat.tgl_peresepan, ',',resep_obat.jam_peresepan) from resep_obat where resep_obat.no_resep='" + noresep + "'"));
+        paramracik.put("dokterperesep", Sequel.cariIsi("select dokter.nm_dokter from dokter join resep_obat on dokter.kd_dokter=resep_obat.kd_dokter where resep_obat.no_resep='" + noresep + "'"));
+        paramracik.put("norm", Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        paramracik.put("penjamin", Sequel.cariIsi("select penjab.png_jawab from reg_periksa inner join penjab on reg_periksa.kd_pj=penjab.kd_pj where reg_periksa.no_rawat='" + norawat + "'"));
+        paramracik.put("namapasien", Sequel.cariIsi("select concat(pasien.nm_pasien,' / ',pasien.jk) from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        paramracik.put("alergipasien", Sequel.cariIsi("SELECT konseling_farmasi.riwayat_alergi FROM konseling_farmasi WHERE konseling_farmasi.no_rawat = '" + norawat + "'"));
+        paramracik.put("tgllahir", Sequel.cariIsi("select pasien.tgl_lahir from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'") + " / " + Sequel.cariIsi("select concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur) from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        paramracik.put("alamat", Sequel.cariIsi("select concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "
+                + "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        paramracik.put("logo", Sequel.cariGambar("select logo from setting"));
+
+        // ========== AMBIL FOTO UNTUK RACIKAN ==========
+        String fullUrlFotoRacik = "";
+        try {
+            ps = koneksi.prepareStatement("SELECT photo FROM bukti_penyerahan_resep_obat WHERE no_resep = ?");
+            ps.setString(1, noresep);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                String pathFoto = rs.getString("photo");
+                if (pathFoto != null && !pathFoto.isEmpty()) {
+                    pathFoto = pathFoto.trim();
+                    pathFoto = pathFoto.replace("\\", "/");
+                    fullUrlFotoRacik = "http://" + koneksiDB.HOST() + "/webapps/penyerahanresep/" + pathFoto;
+                    System.out.println("URL Foto Racik: " + fullUrlFotoRacik);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error ambil foto racik: " + e);
+        }
+        paramracik.put("pathFoto", fullUrlFotoRacik);
+
+        Valid.MyReportqrypdfKlaim("rptBuktiResepRacikan.jasper", "report", "2EPRESRACIK",
+                "select temporary_resep_racikan.no, temporary_resep_racikan.temp1,temporary_resep_racikan.temp2,temporary_resep_racikan.temp3,temporary_resep_racikan.temp4 from temporary_resep_racikan where temporary_resep_racikan.temp5='" + noresep + "'",
+                paramracik, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+
+        this.setCursor(Cursor.getDefaultCursor());
+
+    // ============================================================
+    // 3. KASUS NON-RACIK
+    // ============================================================
+    } else {
+        System.out.println("mulai cetak non racik");
+
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Map<String, Object> param = new HashMap<>();
+
+        param.put("namars", akses.getnamars());
+        param.put("alamatrs", akses.getalamatrs());
+        param.put("kotars", akses.getkabupatenrs());
+        param.put("propinsirs", akses.getpropinsirs());
+        param.put("kontakrs", akses.getkontakrs());
+        param.put("emailrs", akses.getemailrs());
+        param.put("noresep", noresep);
+        param.put("tglresep", Sequel.cariIsi("select concat(resep_obat.tgl_peresepan, ',',resep_obat.jam_peresepan) from resep_obat where resep_obat.no_resep='" + noresep + "'"));
+        param.put("dokterperesep", Sequel.cariIsi("select dokter.nm_dokter from dokter join resep_obat on dokter.kd_dokter=resep_obat.kd_dokter where resep_obat.no_resep='" + noresep + "'"));
+        param.put("norm", Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        param.put("penjamin", Sequel.cariIsi("select penjab.png_jawab from reg_periksa inner join penjab on reg_periksa.kd_pj=penjab.kd_pj where reg_periksa.no_rawat='" + norawat + "'"));
+        param.put("namapasien", Sequel.cariIsi("select concat(pasien.nm_pasien,' / ',pasien.jk) from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        param.put("alergipasien", Sequel.cariIsi("SELECT konseling_farmasi.riwayat_alergi FROM konseling_farmasi WHERE konseling_farmasi.no_rawat = '" + norawat + "'"));
+        param.put("tgllahir", Sequel.cariIsi("select pasien.tgl_lahir from pasien where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'") + " / " + Sequel.cariIsi("select concat(reg_periksa.umurdaftar,' ',reg_periksa.sttsumur) from reg_periksa where reg_periksa.no_rawat='" + norawat + "'"));
+        param.put("alamat", Sequel.cariIsi("select concat(pasien.alamat,', ',kelurahan.nm_kel,', ',kecamatan.nm_kec,', ',kabupaten.nm_kab,', ',propinsi.nm_prop) as alamat from pasien inner join kelurahan on pasien.kd_kel=kelurahan.kd_kel inner join kecamatan on pasien.kd_kec=kecamatan.kd_kec "
+                + "inner join kabupaten on pasien.kd_kab=kabupaten.kd_kab inner join propinsi on pasien.kd_prop=propinsi.kd_prop where pasien.no_rkm_medis='" + Sequel.cariIsi("select reg_periksa.no_rkm_medis from reg_periksa where reg_periksa.no_rawat='" + norawat + "'") + "'"));
+        param.put("logo", Sequel.cariGambar("select logo from setting"));
+
+        // ========== AMBIL FOTO UNTUK NON-RACIK ==========
+        String fullUrlFoto = "";
+        try {
+            ps = koneksi.prepareStatement("SELECT photo FROM bukti_penyerahan_resep_obat WHERE no_resep = ?");
+            ps.setString(1, noresep);
+            rs = ps.executeQuery();
+            if (rs.next()) {
+                String pathFoto = rs.getString("photo");
+                if (pathFoto != null && !pathFoto.isEmpty()) {
+                    pathFoto = pathFoto.trim();
+                    pathFoto = pathFoto.replace("\\", "/");
+                    fullUrlFoto = "http://" + koneksiDB.HOST() + "/webapps/penyerahanresep/" + pathFoto;
+                    System.out.println("URL Foto Non-Racik: " + fullUrlFoto);
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error ambil foto: " + e);
+        }
+        param.put("pathFoto", fullUrlFoto);
+
+        Valid.MyReportqrypdfKlaim("rptBuktiResepNonRacik.jasper", "report", "2EPRESNR",
+                "SELECT resep_dokter.kode_brng, databarang.nama_brng, resep_dokter.jml, resep_dokter.aturan_pakai, resep_dokter.no_resep FROM resep_obat INNER JOIN resep_dokter ON resep_obat.no_resep = resep_dokter.no_resep INNER JOIN databarang ON resep_dokter.kode_brng = databarang.kode_brng WHERE resep_obat.no_resep = '" + noresep + "'",
+                param, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+}
+
 }

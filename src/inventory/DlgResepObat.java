@@ -2962,4 +2962,163 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         executor.shutdownNow();
         super.dispose();
     }
+
+
+    private void simpanuntukcetak(String p1, String p2, String p3, String p4) {
+
+        Sequel.menyimpan("temporary_resep", "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?", 38, new String[]{
+            "0", p1, p2, p3, p4, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
+        });
+
+    }
+
+    public void tampilBerkasKlaimObat(String norawat, String norm) {
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        Sequel.queryu("truncate table temporary_resep");
+        try {
+            ps = koneksi.prepareStatement("select resep_obat.no_resep,resep_obat.tgl_perawatan,resep_obat.jam,"
+                    + " resep_obat.no_rawat,pasien.no_rkm_medis,pasien.nm_pasien,resep_obat.kd_dokter,dokter.nm_dokter "
+                    + " from resep_obat inner join reg_periksa inner join pasien inner join dokter on resep_obat.no_rawat=reg_periksa.no_rawat  "
+                    + " and reg_periksa.no_rkm_medis=pasien.no_rkm_medis and resep_obat.kd_dokter=dokter.kd_dokter where "
+                    + " resep_obat.no_rawat='" + norawat + "' order by resep_obat.tgl_perawatan,resep_obat.jam");
+            try {
+                rs = ps.executeQuery();
+                jumlahtotal = 0;
+                while (rs.next()) {
+
+                    simpanuntukcetak(rs.getString("no_resep"), rs.getString("tgl_perawatan") + " " + rs.getString("jam"),
+                            rs.getString("no_rawat") + " " + rs.getString("no_rkm_medis") + " " + rs.getString("nm_pasien"),
+                            rs.getString("nm_dokter"));
+
+                    simpanuntukcetak("", "Nama Obat", "Jumlah x Harga + Embalase + Tuslah = Total", "Aturan Pakai");
+                    ps2 = koneksi.prepareStatement("select databarang.kode_brng,databarang.nama_brng,detail_pemberian_obat.jml,"
+                            + "detail_pemberian_obat.biaya_obat,detail_pemberian_obat.embalase,detail_pemberian_obat.tuslah,detail_pemberian_obat.total from "
+                            + "detail_pemberian_obat inner join databarang on detail_pemberian_obat.kode_brng=databarang.kode_brng "
+                            + "where detail_pemberian_obat.tgl_perawatan=? and detail_pemberian_obat.jam=? and detail_pemberian_obat.no_rawat=? "
+                            + "and databarang.kode_brng not in (select kode_brng from detail_obat_racikan where tgl_perawatan=? and jam=? and no_rawat=?) "
+                            + "order by databarang.kode_brng");
+                    try {
+                        ps2.setString(1, rs.getString("tgl_perawatan"));
+                        ps2.setString(2, rs.getString("jam"));
+                        ps2.setString(3, rs.getString("no_rawat"));
+                        ps2.setString(4, rs.getString("tgl_perawatan"));
+                        ps2.setString(5, rs.getString("jam"));
+                        ps2.setString(6, rs.getString("no_rawat"));
+                        rs2 = ps2.executeQuery();
+                        total = 0;
+                        while (rs2.next()) {
+                            simpanuntukcetak("", rs2.getString("nama_brng"), rs2.getString("jml") + "  x  " + Valid.SetAngka(rs2.getDouble("biaya_obat"))
+                                    + " + " + Valid.SetAngka(rs2.getDouble("embalase")) + " + " + Valid.SetAngka(rs2.getDouble("tuslah")) + " = " + Valid.SetAngka(rs2.getDouble("total")),
+                                    Sequel.cariIsi("select aturan from aturan_pakai where tgl_perawatan='" + rs.getString("tgl_perawatan") + "' and "
+                                            + "jam='" + rs.getString("jam") + "' and no_rawat='" + rs.getString("no_rawat") + "' and kode_brng='" + rs2.getString("kode_brng") + "'"));
+                            total = total + rs2.getDouble("total");
+                            jumlahtotal = jumlahtotal + rs2.getDouble("total");
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Notifikasi : " + e);
+                    } finally {
+                        if (rs2 != null) {
+                            rs2.close();
+                        }
+                        if (ps2 != null) {
+                            ps2.close();
+                        }
+                    }
+                    psracikan = koneksi.prepareStatement(
+                            "select obat_racikan.no_racik,obat_racikan.nama_racik,"
+                            + "obat_racikan.kd_racik,metode_racik.nm_racik as metode,"
+                            + "obat_racikan.jml_dr,obat_racikan.aturan_pakai,"
+                            + "obat_racikan.keterangan from obat_racikan inner join metode_racik "
+                            + "on obat_racikan.kd_racik=metode_racik.kd_racik where "
+                            + "obat_racikan.tgl_perawatan=? and obat_racikan.jam=? "
+                            + "and obat_racikan.no_rawat=? ");
+                    try {
+                        psracikan.setString(1, rs.getString("tgl_perawatan"));
+                        psracikan.setString(2, rs.getString("jam"));
+                        psracikan.setString(3, rs.getString("no_rawat"));
+                        rsracikan = psracikan.executeQuery();
+                        while (rsracikan.next()) {
+                            simpanuntukcetak("", rsracikan.getString("no_racik") + ". " + rsracikan.getString("nama_racik"),
+                                    rsracikan.getString("jml_dr") + " " + rsracikan.getString("metode") + ", Keterangan : " + rsracikan.getString("keterangan"),
+                                    rsracikan.getString("aturan_pakai"));
+                            ps2 = koneksi.prepareStatement(
+                                    "select databarang.kode_brng,databarang.nama_brng,detail_pemberian_obat.jml,"
+                                    + "detail_pemberian_obat.biaya_obat,detail_pemberian_obat.embalase,detail_pemberian_obat.tuslah,detail_pemberian_obat.total from "
+                                    + "detail_pemberian_obat inner join databarang inner join detail_obat_racikan "
+                                    + "on detail_pemberian_obat.kode_brng=databarang.kode_brng and "
+                                    + "detail_pemberian_obat.kode_brng=detail_obat_racikan.kode_brng and "
+                                    + "detail_pemberian_obat.tgl_perawatan=detail_obat_racikan.tgl_perawatan and "
+                                    + "detail_pemberian_obat.jam=detail_obat_racikan.jam and "
+                                    + "detail_pemberian_obat.no_rawat=detail_obat_racikan.no_rawat "
+                                    + "where detail_pemberian_obat.tgl_perawatan=? and detail_pemberian_obat.jam=? and "
+                                    + "detail_pemberian_obat.no_rawat=? and detail_obat_racikan.no_racik=? order by databarang.kode_brng");
+                            try {
+                                ps2.setString(1, rs.getString("tgl_perawatan"));
+                                ps2.setString(2, rs.getString("jam"));
+                                ps2.setString(3, rs.getString("no_rawat"));
+                                ps2.setString(4, rsracikan.getString("no_racik"));
+                                rs2 = ps2.executeQuery();
+                                total = 0;
+                                while (rs2.next()) {
+                                    simpanuntukcetak("", "   " + rs2.getString("nama_brng"), rs2.getString("jml") + "  x  " + Valid.SetAngka(rs2.getDouble("biaya_obat"))
+                                            + " + " + Valid.SetAngka(rs2.getDouble("embalase")) + " + " + Valid.SetAngka(rs2.getDouble("tuslah")) + " = " + Valid.SetAngka(rs2.getDouble("total")),
+                                            "");
+                                    total = total + rs2.getDouble("total");
+                                    jumlahtotal = jumlahtotal + rs2.getDouble("total");
+                                }
+                            } catch (Exception e) {
+                                System.out.println("Notifikasi Detail Racikan : " + e);
+                            } finally {
+                                if (rs2 != null) {
+                                    rs2.close();
+                                }
+                                if (ps2 != null) {
+                                    ps2.close();
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Notif Racikan : " + e);
+                    } finally {
+                        if (rsracikan != null) {
+                            rsracikan.close();
+                        }
+                        if (psracikan != null) {
+                            psracikan.close();
+                        }
+                    }
+                    if (total > 0) {
+                        simpanuntukcetak("", "", "Total Biaya Resep = " + Valid.SetAngka(total), "");
+                    }
+                }
+                rs.last();
+                if (rs.getRow() > 0) {
+                    simpanuntukcetak(">>", "Jumlah Total Biaya Resep", Valid.SetAngka(jumlahtotal), "");
+                }
+            } catch (Exception ex) {
+                System.out.println("Notifikasi : " + ex);
+            } finally {
+                if (rs != null) {
+                    rs.close();
+                }
+                if (ps != null) {
+                    ps.close();
+                }
+            }
+
+            Map<String, Object> param = new HashMap<>();
+            param.put("namars", akses.getnamars());
+            param.put("alamatrs", akses.getalamatrs());
+            param.put("kotars", akses.getkabupatenrs());
+            param.put("propinsirs", akses.getpropinsirs());
+            param.put("kontakrs", akses.getkontakrs());
+            param.put("emailrs", akses.getemailrs());
+            param.put("logo", Sequel.cariGambar("select logo from setting"));
+            Valid.MyReport2toPDFFiles("rptResep.jasper", "report", "3BILLING", param, "hasilkompilasifarmasi", norawat.replaceAll("/", ""));
+            this.setCursor(Cursor.getDefaultCursor());
+        } catch (SQLException e) {
+            System.out.println("Notifikasi : " + e);
+        }
+    }
+
 }

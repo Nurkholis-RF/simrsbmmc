@@ -1263,6 +1263,7 @@ public class frmUtama extends javax.swing.JFrame {
     private final INACBGCariCoderNIK cariNIK=new INACBGCariCoderNIK(this,false);
     private final DlgListKlaim inadrgklaim=new DlgListKlaim(this,false);
     private static frmUtama myInstance;
+    private LiveChatPetugas liveChat;
     private final java.util.List<Window> dialogTersembunyi = new java.util.ArrayList<>();
     private final java.util.Map<Window, Point> posisiDialogModal = new java.util.HashMap<>();
     private Window dialogAktifSebelumnya;
@@ -1282,6 +1283,7 @@ public class frmUtama extends javax.swing.JFrame {
     private frmUtama() {
         super();
         initComponents();
+        liveChat = new LiveChatPetugas(this, internalFrame4, btnLiveChat);
         initKhanza();
         initKhanza2();
         setIconImage(new ImageIcon(super.getClass().getResource("/picture/yaski24.png")).getImage());
@@ -1849,6 +1851,7 @@ public class frmUtama extends javax.swing.JFrame {
         LblIP = new javax.swing.JLabel();
         jSeparator6 = new javax.swing.JSeparator();
         jLabel7 = new javax.swing.JLabel();
+        btnLiveChat = new javax.swing.JToggleButton();
         PanelUtama = new javax.swing.JPanel();
         scrollPane1 = new widget.ScrollPane();
         PanelWall = new usu.widget.glass.PanelGlass();
@@ -2115,7 +2118,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         tanggal.setEditable(false);
         tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "14/10/2026" }));
+        tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "22/10/2026" }));
         tanggal.setDisplayFormat("dd/MM/yyyy");
         tanggal.setName("tanggal"); // NOI18N
 
@@ -7514,6 +7517,18 @@ public class frmUtama extends javax.swing.JFrame {
         jLabel7.setPreferredSize(new java.awt.Dimension(287, 23));
         internalFrame4.add(jLabel7);
 
+        btnLiveChat.setText("Live Chat");
+        btnLiveChat.setToolTipText("Tampilkan atau sembunyikan live chat petugas");
+        btnLiveChat.setFocusable(false);
+        btnLiveChat.setName("btnLiveChat"); // NOI18N
+        btnLiveChat.setPreferredSize(new java.awt.Dimension(150, 23));
+        btnLiveChat.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnLiveChatActionPerformed(evt);
+            }
+        });
+        internalFrame4.add(btnLiveChat);
+
         getContentPane().add(internalFrame4, java.awt.BorderLayout.PAGE_END);
 
         PanelUtama.setName("PanelUtama"); // NOI18N
@@ -8281,6 +8296,9 @@ public class frmUtama extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void formWindowClosed(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowClosed
+        if (liveChat != null) {
+            liveChat.close();
+        }
         isTutup();
         DlgHome.dispose();
         System.exit(0);
@@ -8291,6 +8309,9 @@ public class frmUtama extends javax.swing.JFrame {
         DlgHome.dispose();
         int jawab=JOptionPane.showConfirmDialog(null, "Yakin anda mau keluar dari program ini ????","Konfirmasi",JOptionPane.YES_NO_OPTION);
         if(jawab==JOptionPane.YES_OPTION){
+            if (liveChat != null) {
+                liveChat.close();
+            }
             System.exit(0);
         }
     }//GEN-LAST:event_BtnCloseActionPerformed
@@ -8329,6 +8350,9 @@ public class frmUtama extends javax.swing.JFrame {
                 lblStts.setText("Status Admin : ");
                 lblUser.setText("Log Out");
                 BtnMenu.setEnabled(false);
+                if (liveChat != null) {
+                    liveChat.stop();
+                }
                 akses.setLogOut();
                 isTutup();
                 break;
@@ -8400,6 +8424,7 @@ public class frmUtama extends javax.swing.JFrame {
                         Sequel.menyimpan("tracker","'Admin Utama',current_date(),current_time()","Login");
                     }
                     tampilkanSambutanLogin();
+                    mulaiLiveChat();
                 }else if(akses.getjml2()>=1){  
                     jumlahGagalLogin = 0;
                     loginTerkunciSampaiNanos = 0L;
@@ -8455,6 +8480,7 @@ public class frmUtama extends javax.swing.JFrame {
                         Sequel.menyimpan("tracker","'"+edAdmin.getText()+"',current_date(),current_time()","Login");
                     }
                     tampilkanSambutanLogin();
+                    mulaiLiveChat();
                 }else if((akses.getjml1()==0)&&(akses.getjml2()==0)){
                     jumlahGagalLogin++;
                     if(jumlahGagalLogin >= BATAS_GAGAL_LOGIN){
@@ -8504,6 +8530,35 @@ public class frmUtama extends javax.swing.JFrame {
             }
         }
     }//GEN-LAST:event_BtnLoginActionPerformed
+
+    private void mulaiLiveChat() {
+        if (liveChat == null) {
+            return;
+        }
+        String userId = akses.getkode();
+        String nama = akses.getjml1() > 0 ? "Admin Utama" : "";
+        if (nama.isEmpty()) {
+            try {
+                nama = Sequel.CariDokter(userId);
+                if (nama == null || nama.trim().isEmpty()) {
+                    nama = Sequel.CariPetugas(userId);
+                }
+            } catch (Exception e) {
+                System.out.println("Tidak dapat membaca nama user untuk live chat: " + e);
+            }
+        }
+        try {
+            liveChat.start(userId, nama);
+        } catch (java.sql.SQLException e) {
+            System.out.println("Tidak dapat memulai live chat: " + e);
+            JOptionPane.showMessageDialog(this,
+                    "Live chat tidak dapat diaktifkan. Pastikan koneksi database aktif dan akun database "
+                    + "memiliki izin membuat tabel chat.\n"
+                    + e.getMessage(),
+                    "Live Chat Tidak Tersedia",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+    }
 
     private void tampilkanSambutanLogin() {
         if (sambutanLoginDitampilkan) {
@@ -14715,6 +14770,10 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         About.setLocationRelativeTo(PanelWall); 
         About.setVisible(true); 
     }//GEN-LAST:event_jMenu4MouseClicked
+
+    private void btnLiveChatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLiveChatActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_btnLiveChatActionPerformed
 
     private void btnKategoriPerpustakaanActionPerformed(java.awt.event.ActionEvent evt) {
         isTutup();
@@ -24134,11 +24193,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private widget.ButtonBig btnICD;
     private widget.ButtonBig btnICD9;
     private widget.ButtonBig btnIGD;
+    private widget.ButtonBig btnINADRG;
     private widget.ButtonBig btnInaCBGCoderNIK;
     private widget.ButtonBig btnInaCBGKlaimBaruManual;
     private widget.ButtonBig btnInaCBGKlaimBaruManual2;
     private widget.ButtonBig btnInaCBGKlaimBaruOtomatis;
-    private widget.ButtonBig btnINADRG;
     private widget.ButtonBig btnIndustriFarmasi;
     private widget.ButtonBig btnInhealthSJP;
     private widget.ButtonBig btnInputPenjualan;
@@ -24191,6 +24250,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private widget.ButtonBig btnLihatPiutang;
     private widget.ButtonBig btnLimbahB3Medis;
     private widget.ButtonBig btnLimbahDomestik;
+    private javax.swing.JToggleButton btnLiveChat;
     private widget.ButtonBig btnMapingPoliBPJS;
     private widget.ButtonBig btnMasterBerkasPegawai;
     private widget.ButtonBig btnMerkInventaris;
