@@ -82,7 +82,7 @@
             <fileset dir="setting/" includes="**/*.xml, **/*.png, **/*.jpg" />
         </copy>
         <copy todir="${build.dir}/suara">
-            <fileset dir="suara/" includes="**/*.mp3" />
+            <fileset dir="suara/" includes="**/*.mp3, **/*.wav" />
         </copy>
         <copy todir="${build.dir}/gambar">
             <fileset dir="gambar/" includes="**/*.png, **/*.jpg" />
@@ -101,7 +101,7 @@
             <fileset dir="setting/" includes="**/*.xml, **/*.png, **/*.jpg" />
         </copy> 
         <copy todir="${dist.dir}/suara">
-            <fileset dir="suara/" includes="**/*.mp3" />
+            <fileset dir="suara/" includes="**/*.mp3, **/*.wav" />
         </copy> 
         <copy todir="${build.dir}/gambar">
             <fileset dir="gambar/" includes="**/*.png, **/*.jpg" />

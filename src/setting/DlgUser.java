@@ -20,13 +20,19 @@ import fungsi.sekuel;
 import fungsi.validasi;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
+import java.awt.BorderLayout;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Map;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
@@ -5716,21 +5722,166 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
     }//GEN-LAST:event_BtnBatalKeyPressed
 
     private void MnCopyHakAksesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnCopyHakAksesActionPerformed
+        if(copyhakakses.equals("copy")){
+            int[] targetRows = selectCopyTargets();
+            if(targetRows.length==0){
+                userdicopy="";
+                copyhakakses="";
+                barisdicopy=-1;
+                return;
+            }
+            tbUser.setSelectionMode(javax.swing.ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
+            tbUser.clearSelection();
+            for (int targetRow : targetRows) {
+                tbUser.addRowSelectionInterval(targetRow, targetRow);
+            }
+            copyhakakses="apply";
+            tbUserMouseClicked(new java.awt.event.MouseEvent(tbUser,
+                    java.awt.event.MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(),
+                    0, 0, 0, 1, false));
+            return;
+        }
         if(tabMode.getRowCount()==0){
             JOptionPane.showMessageDialog(null,"Maaf, data user...!!!!");
             TCari.requestFocus();
         }else if(TKd.getText().trim().equals("")){
             JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu data user yang mau dicopy hak aksesnya...!!!");
             tbUser.requestFocus();
+        }else if(tbUser.getSelectedRows().length!=1){
+            JOptionPane.showMessageDialog(rootPane,"Pilih tepat satu user sebagai sumber hak akses terlebih dahulu..!!");
+            tbUser.requestFocus();
         }else{
             copyhakakses="copy";
             userdicopy=TKd.getText();
-            if(tbUser.getSelectedRow()!= -1){
-                barisdicopy=tbUser.getSelectedRow();
-            }
-            JOptionPane.showMessageDialog(null,"Silahkan pilih user tujuan..!!"); 
+            barisdicopy=tbUser.getSelectedRow();
+            MnCopyHakAksesActionPerformed(evt);
         }
     }//GEN-LAST:event_MnCopyHakAksesActionPerformed
+
+    private int[] selectCopyTargets() {
+        DefaultTableModel targetModel = new DefaultTableModel(
+                new Object[]{"Pilih", "ID User", "Nama User"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return column == 0;
+            }
+
+            @Override
+            public Class<?> getColumnClass(int column) {
+                return column == 0 ? Boolean.class : String.class;
+            }
+        };
+        List<Integer> targetRows = new ArrayList<>();
+        for (int row = 0; row < tabMode.getRowCount(); row++) {
+            String targetId = tabMode.getValueAt(row, 0).toString();
+            if (!targetId.equals(userdicopy)) {
+                targetModel.addRow(new Object[]{false, targetId, tabMode.getValueAt(row, 1).toString()});
+                targetRows.add(row);
+            }
+        }
+        if (targetRows.isEmpty()) {
+            JOptionPane.showMessageDialog(rootPane, "Tidak ada user lain yang dapat dipilih sebagai tujuan.");
+            return new int[0];
+        }
+
+        JTable targetTable = new JTable(targetModel);
+        targetTable.setRowHeight(24);
+        targetTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+        targetTable.setPreferredScrollableViewportSize(new Dimension(480,
+                Math.min(350, Math.max(120, targetModel.getRowCount() * 24))));
+        targetTable.getColumnModel().getColumn(0).setPreferredWidth(55);
+        targetTable.getColumnModel().getColumn(1).setPreferredWidth(140);
+        targetTable.getColumnModel().getColumn(2).setPreferredWidth(260);
+        javax.swing.JPanel panel = new javax.swing.JPanel(new BorderLayout(0, 8));
+        panel.add(new javax.swing.JLabel("Centang user tujuan yang akan menerima hak akses:"), BorderLayout.NORTH);
+        panel.add(new javax.swing.JScrollPane(targetTable), BorderLayout.CENTER);
+        int result = JOptionPane.showOptionDialog(this, panel, "Pilih Tujuan Copy Hak Akses",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.PLAIN_MESSAGE, null,
+                new Object[]{"Selesai", "Batal"}, "Selesai");
+        if (result != 0) {
+            return new int[0];
+        }
+
+        if (targetTable.isEditing() && targetTable.getCellEditor() != null) {
+            targetTable.getCellEditor().stopCellEditing();
+        }
+        List<Integer> selectedRows = new ArrayList<>();
+        for (int row = 0; row < targetModel.getRowCount(); row++) {
+            if (Boolean.TRUE.equals(targetModel.getValueAt(row, 0))) {
+                selectedRows.add(targetRows.get(row));
+            }
+        }
+        if (selectedRows.isEmpty()) {
+            JOptionPane.showMessageDialog(rootPane, "Belum ada user tujuan yang dicentang.");
+            return new int[0];
+        }
+        int[] resultRows = new int[selectedRows.size()];
+        for (int index = 0; index < selectedRows.size(); index++) {
+            resultRows[index] = selectedRows.get(index);
+        }
+        return resultRows;
+    }
+
+    private boolean copyPermissionsFromUser(String sourceUserId, String targetUserId) {
+        try {
+            if (koneksi == null || koneksi.isClosed()) {
+                throw new SQLException("Koneksi database tidak tersedia.");
+            }
+            if (!userExists(sourceUserId) || !userExists(targetUserId)) {
+                throw new SQLException("User sumber atau tujuan tidak ditemukan di database.");
+            }
+
+            List<String> permissionColumns = new ArrayList<>();
+            try (Statement statement = koneksi.createStatement();
+                    ResultSet result = statement.executeQuery("show columns from `user`")) {
+                while (result.next()) {
+                    String type = result.getString("Type");
+                    String field = result.getString("Field");
+                    if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("enum(")
+                            && !"idrg_klaim".equalsIgnoreCase(field)) {
+                        permissionColumns.add("`"
+                                + field.replace("`", "``") + "`");
+                    }
+                }
+            }
+            if (permissionColumns.isEmpty()) {
+                throw new SQLException("Kolom hak akses ENUM tidak ditemukan pada tabel user.");
+            }
+
+            StringBuilder query = new StringBuilder(
+                    "update `user` as target join `user` as source "
+                    + "on source.id_user=AES_ENCRYPT(?,'nur') set ");
+            for (int column = 0; column < permissionColumns.size(); column++) {
+                if (column > 0) {
+                    query.append(',');
+                }
+                String permission = permissionColumns.get(column);
+                query.append("target.").append(permission)
+                        .append("=source.").append(permission);
+            }
+            query.append(" where target.id_user=AES_ENCRYPT(?,'nur')");
+
+            try (PreparedStatement statement = koneksi.prepareStatement(query.toString())) {
+                statement.setString(1, sourceUserId);
+                statement.setString(2, targetUserId);
+                statement.executeUpdate();
+            }
+            return true;
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Gagal menyalin hak akses dari "
+                    + sourceUserId + " ke " + targetUserId + ": " + ex.getMessage(), ex);
+        }
+    }
+
+    private boolean userExists(String userId) throws SQLException {
+        try (PreparedStatement statement = koneksi.prepareStatement(
+                "select 1 from `user` where id_user=AES_ENCRYPT(?,'nur')")) {
+            statement.setString(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        }
+    }
 
     private void MnSetUserActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnSetUserActionPerformed
         if(tbUser.getSelectedRow()!= -1){
@@ -5745,8 +5896,14 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                     }
                 });
 
-                personal.setSize(460,this.getHeight()-50);
-                personal.setLocationRelativeTo(internalFrame1);
+                Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment()
+                        .getMaximumWindowBounds();
+                int editorWidth = Math.max(480, Math.min(900, usableBounds.width - 40));
+                int editorHeight = Math.max(300,
+                        Math.min(usableBounds.height - 40, Math.max(400, this.getHeight() - 50)));
+                personal.setResizable(true);
+                personal.setSize(editorWidth, editorHeight);
+                personal.setLocationRelativeTo(this);
                 if (personal == null) return;
                 if (!personal.isVisible()) {
                     personal.isUser(TKd.getText(),TNmUser.getText(),TPass.getText());
@@ -5770,19 +5927,33 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
             }
 
             if(evt.getClickCount()==1){
-                if(copyhakakses.equals("copy")){
-                    if(userdicopy.equals(TKd.getText())){
-                        JOptionPane.showMessageDialog(null,"Copy hak akses gagal karena user dicopy dan user tujuan yang dipilih sama..!!");
+                if(copyhakakses.equals("apply")){
+                    int[] targetRows = tbUser.getSelectedRows();
+                    int validTargets = 0;
+                    for (int targetRow : targetRows) {
+                        if (!userdicopy.equals(tbUser.getValueAt(targetRow, 0).toString())) {
+                            validTargets++;
+                        }
+                    }
+                    if(validTargets==0){
+                        JOptionPane.showMessageDialog(null,"Pilih user tujuan yang berbeda dari user sumber hak akses..!!");
                         userdicopy="";
                         copyhakakses="";
                         barisdicopy=-1;
+                        tbUser.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
                     }else{
-                        int reply = JOptionPane.showConfirmDialog(rootPane,"Eeiiiiiits, udah bener belum data copy hak aksesnya..??","Konfirmasi",JOptionPane.YES_NO_OPTION);
-                        if (reply == JOptionPane.YES_OPTION) {
-                            try {
-                                i=tbUser.getSelectedRow();
-                                if(i!= -1){
-                                    Sequel.mengedit("user","id_user=AES_ENCRYPT('"+tbUser.getValueAt(i,0).toString()+"','nur')",
+                        try {
+                            int copiedCount = 0;
+                            for (int targetRow : targetRows) {
+                                String targetUserId = tbUser.getValueAt(targetRow, 0).toString();
+                                if (userdicopy.equals(targetUserId)) {
+                                    continue;
+                                }
+                                i = targetRow;
+                                TKd.setText(targetUserId);
+                                TPass.setText(tbUser.getValueAt(targetRow, 3).toString());
+                                if (copyPermissionsFromUser(userdicopy, targetUserId)
+                                        || Sequel.mengedittf("user","id_user=AES_ENCRYPT('"+tbUser.getValueAt(i,0).toString()+"','nur')",
                                         "id_user=AES_ENCRYPT('"+TKd.getText()+"','nur'),"+
                                         "password=AES_ENCRYPT('"+TPass.getText()+"','windi'),"+
                                         "penyakit='"+tbUser.getValueAt(barisdicopy,4).toString()+"', "+
@@ -7009,21 +7180,26 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1225).toString()+"',"+
                                         "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1226).toString()+"',"+
                                         "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1227).toString()+"',"+
-                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1228).toString()+"'");
+                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1228).toString()+"'")) {
+                                    copiedCount++;
                                 }
-                                userdicopy="";
-                                copyhakakses="";
-                                barisdicopy=-1;
-                                tampil();
-                            } catch (Exception e) {
-                                userdicopy="";
-                                barisdicopy=-1;
-                                copyhakakses="";
                             }
-                        }else{
+                            userdicopy="";
+                            copyhakakses="";
+                            barisdicopy=-1;
+                            tbUser.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+                            tampil();
+                            JOptionPane.showMessageDialog(rootPane,
+                                    "Hak akses berhasil disalin ke " + copiedCount + " user.",
+                                    "Copy Hak Akses Selesai", JOptionPane.INFORMATION_MESSAGE);
+                        } catch (Exception e) {
+                            JOptionPane.showMessageDialog(rootPane,
+                                    "Gagal menyalin hak akses: " + e.getMessage(),
+                                    "Copy Hak Akses", JOptionPane.ERROR_MESSAGE);
                             userdicopy="";
                             barisdicopy=-1;
                             copyhakakses="";
+                            tbUser.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
                         }
                     }
                 }

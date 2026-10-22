@@ -6,13 +6,21 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GraphicsConfiguration;
+import java.awt.Insets;
 import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -31,12 +39,19 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineEvent;
+import javax.sound.sampled.LineUnavailableException;
+import javax.sound.sampled.UnsupportedAudioFileException;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -54,6 +69,13 @@ final class LiveChatPetugas {
     private static final int MAX_MESSAGE_LENGTH = 2000;
     private static final int PRESENCE_TIMEOUT_SECONDS = 45;
     private static final int MESSAGE_HISTORY_LIMIT = 50;
+    private static final String NOTIFICATION_SOUND_PATH = "suara/livechat.wav";
+    private static final Color PRIMARY = new Color(31, 55, 85);
+    private static final Color PRIMARY_DARK = new Color(21, 39, 62);
+    private static final Color SELECTION = new Color(229, 235, 243);
+    private static final Color SURFACE = Color.WHITE;
+    private static final Color MUTED = new Color(103, 116, 132);
+    private static final Color BORDER = new Color(220, 226, 234);
 
     private final JFrame owner;
     private final JPanel footer;
@@ -64,6 +86,7 @@ final class LiveChatPetugas {
     private final JTextField messageInput = new JTextField();
     private final JButton sendButton = new JButton("Kirim");
     private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih petugas atau dokter online.");
+    private final JPanel dialogHeader = new JPanel(new BorderLayout());
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "LiveChatPetugas");
         thread.setDaemon(true);
@@ -76,6 +99,7 @@ final class LiveChatPetugas {
     private volatile String sessionId = "";
     private volatile String selectedPeerId = "";
     private volatile long lastMessageId;
+    private volatile long lastIncomingMessageId;
     private volatile boolean conversationInitialized;
     private volatile boolean active;
     private volatile boolean closed;
@@ -84,11 +108,22 @@ final class LiveChatPetugas {
         this.owner = owner;
         this.footer = footer;
         this.toggleButton = toggleButton;
-        dialog = new JDialog(owner, "Live Chat Petugas", false);
+        dialog = new JDialog(owner, "Live Chat Petugas", false) {
+            @Override
+            public void setLocationRelativeTo(Component component) {
+                // frmUtama centers every visible JDialog on mouse movement.
+                if (isVisible()) {
+                    return;
+                }
+                super.setLocationRelativeTo(component);
+            }
+        };
+        dialog.setUndecorated(true);
+        dialog.setLocationByPlatform(false);
         dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
         dialog.setContentPane(createContent());
-        dialog.setSize(560, 440);
-        dialog.setMinimumSize(new Dimension(480, 360));
+        dialog.setSize(500, 500);
+        dialog.setMinimumSize(new Dimension(440, 380));
         installToggleButton();
         installWindowListeners();
     }
@@ -102,6 +137,7 @@ final class LiveChatPetugas {
         userName = name == null || name.trim().isEmpty() ? userId : name.trim();
         sessionId = UUID.randomUUID().toString();
         initializeTables();
+        lastIncomingMessageId = getLatestIncomingMessageId();
         active = true;
         closed = false;
         toggleButton.setEnabled(true);
@@ -133,6 +169,7 @@ final class LiveChatPetugas {
         userName = "";
         selectedPeerId = "";
         lastMessageId = 0;
+        lastIncomingMessageId = 0;
         conversationInitialized = false;
         toggleButton.setSelected(false);
         toggleButton.setEnabled(false);
@@ -153,10 +190,17 @@ final class LiveChatPetugas {
     }
 
     private JPanel createContent() {
-        JPanel content = new JPanel(new BorderLayout(6, 6));
-        content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        JPanel content = new JPanel(new BorderLayout());
+        content.setBackground(SURFACE);
+        content.setBorder(BorderFactory.createLineBorder(BORDER));
+        createDialogHeader();
+        content.add(dialogHeader, BorderLayout.NORTH);
 
         onlineUsers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        onlineUsers.setBackground(SURFACE);
+        onlineUsers.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        onlineUsers.setFixedCellHeight(42);
+        onlineUsers.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
         onlineUsers.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
@@ -166,6 +210,9 @@ final class LiveChatPetugas {
                     ChatUser user = (ChatUser) value;
                     setText(user.name + (user.unreadCount > 0 ? " (" + user.unreadCount + ")" : ""));
                 }
+                setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 8));
+                setBackground(isSelected ? SELECTION : SURFACE);
+                setForeground(isSelected ? PRIMARY_DARK : new Color(47, 62, 67));
                 return this;
             }
         });
@@ -186,19 +233,51 @@ final class LiveChatPetugas {
         });
 
         JPanel usersPanel = new JPanel(new BorderLayout());
-        usersPanel.setBorder(BorderFactory.createTitledBorder("Sedang online"));
-        usersPanel.add(new JScrollPane(onlineUsers), BorderLayout.CENTER);
+        usersPanel.setBackground(SURFACE);
+        usersPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER));
+        JLabel usersTitle = new JLabel("PETUGAS ONLINE");
+        usersTitle.setFont(new Font("SansSerif", Font.BOLD, 10));
+        usersTitle.setForeground(MUTED);
+        usersTitle.setBorder(BorderFactory.createEmptyBorder(14, 12, 10, 8));
+        usersPanel.add(usersTitle, BorderLayout.NORTH);
+        JScrollPane usersScrollPane = new JScrollPane(onlineUsers);
+        usersScrollPane.setBorder(BorderFactory.createEmptyBorder());
+        usersScrollPane.getViewport().setBackground(SURFACE);
+        usersPanel.add(usersScrollPane, BorderLayout.CENTER);
 
         conversation.setEditable(false);
         conversation.setLineWrap(true);
         conversation.setWrapStyleWord(true);
-        conversation.setBackground(new Color(250, 252, 250));
-        JPanel chatPanel = new JPanel(new BorderLayout(4, 4));
-        chatPanel.setBorder(BorderFactory.createTitledBorder("Percakapan"));
-        chatPanel.add(new JScrollPane(conversation), BorderLayout.CENTER);
+        conversation.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        conversation.setForeground(new Color(47, 62, 67));
+        conversation.setBackground(new Color(248, 250, 250));
+        conversation.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        JPanel chatPanel = new JPanel(new BorderLayout());
+        chatPanel.setBackground(SURFACE);
+        JLabel conversationTitle = new JLabel("Percakapan");
+        conversationTitle.setFont(new Font("SansSerif", Font.BOLD, 14));
+        conversationTitle.setForeground(new Color(47, 62, 67));
+        conversationTitle.setBorder(BorderFactory.createEmptyBorder(12, 14, 11, 10));
+        chatPanel.add(conversationTitle, BorderLayout.NORTH);
+        JScrollPane conversationScrollPane = new JScrollPane(conversation);
+        conversationScrollPane.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, BORDER));
+        conversationScrollPane.getViewport().setBackground(conversation.getBackground());
+        chatPanel.add(conversationScrollPane, BorderLayout.CENTER);
 
-        JPanel composePanel = new JPanel(new BorderLayout(4, 0));
+        JPanel composePanel = new JPanel(new BorderLayout(8, 0));
+        composePanel.setBackground(SURFACE);
+        composePanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        messageInput.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        messageInput.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(BORDER),
+                BorderFactory.createEmptyBorder(7, 9, 7, 9)));
         composePanel.add(messageInput, BorderLayout.CENTER);
+        sendButton.setFont(new Font("SansSerif", Font.BOLD, 12));
+        sendButton.setForeground(Color.WHITE);
+        sendButton.setBackground(PRIMARY);
+        sendButton.setFocusPainted(false);
+        sendButton.setBorder(BorderFactory.createEmptyBorder(0, 16, 0, 16));
+        sendButton.setPreferredSize(new Dimension(76, 36));
         composePanel.add(sendButton, BorderLayout.EAST);
         messageInput.setEnabled(false);
         sendButton.setEnabled(false);
@@ -215,11 +294,44 @@ final class LiveChatPetugas {
         chatPanel.add(composePanel, BorderLayout.SOUTH);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, usersPanel, chatPanel);
-        splitPane.setResizeWeight(0.32);
-        splitPane.setDividerLocation(175);
+        splitPane.setResizeWeight(0.30);
+        splitPane.setDividerLocation(150);
+        splitPane.setDividerSize(1);
+        splitPane.setBorder(BorderFactory.createEmptyBorder());
+        splitPane.setBackground(SURFACE);
         content.add(splitPane, BorderLayout.CENTER);
+        statusLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        statusLabel.setForeground(MUTED);
+        statusLabel.setBorder(BorderFactory.createEmptyBorder(8, 12, 9, 12));
+        statusLabel.setBackground(new Color(248, 250, 250));
+        statusLabel.setOpaque(true);
         content.add(statusLabel, BorderLayout.SOUTH);
         return content;
+    }
+
+    private void createDialogHeader() {
+        dialogHeader.setBackground(PRIMARY);
+        dialogHeader.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 10));
+        JPanel titles = new JPanel(new BorderLayout(0, 3));
+        titles.setOpaque(false);
+        JLabel title = new JLabel("Live Chat");
+        title.setFont(new Font("SansSerif", Font.BOLD, 15));
+        title.setForeground(Color.WHITE);
+        JLabel subtitle = new JLabel("Terhubung dengan petugas dan dokter");
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        subtitle.setForeground(new Color(220, 228, 239));
+        titles.add(title, BorderLayout.NORTH);
+        titles.add(subtitle, BorderLayout.SOUTH);
+        JButton closeButton = new JButton("x");
+        closeButton.setFont(new Font("SansSerif", Font.BOLD, 16));
+        closeButton.setForeground(Color.WHITE);
+        closeButton.setContentAreaFilled(false);
+        closeButton.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
+        closeButton.setFocusPainted(false);
+        closeButton.setToolTipText("Tutup live chat");
+        closeButton.addActionListener(event -> hideDialog());
+        dialogHeader.add(titles, BorderLayout.CENTER);
+        dialogHeader.add(closeButton, BorderLayout.EAST);
     }
 
     private void installToggleButton() {
@@ -236,14 +348,23 @@ final class LiveChatPetugas {
         toggleButton.setEnabled(false);
         toggleButton.setFocusable(false);
         toggleButton.setToolTipText("Tampilkan atau sembunyikan live chat petugas");
-        toggleButton.setPreferredSize(new Dimension(150, 23));
+        toggleButton.setFont(new Font("SansSerif", Font.BOLD, 11));
+        toggleButton.setForeground(Color.WHITE);
+        toggleButton.setBackground(PRIMARY);
+        toggleButton.setOpaque(true);
+        toggleButton.setFocusPainted(false);
+        toggleButton.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12));
+        toggleButton.setPreferredSize(new Dimension(160, 30));
+        toggleButton.setRolloverEnabled(true);
         toggleButton.addActionListener(event -> {
             if (toggleButton.isSelected()) {
                 showDialog();
             } else {
-                dialog.setVisible(false);
+                hideDialog();
             }
         });
+        toggleButton.addItemListener(event -> toggleButton.setBackground(
+                toggleButton.isSelected() ? PRIMARY_DARK : PRIMARY));
         footer.add(toggleButton, BorderLayout.EAST);
         footer.revalidate();
         footer.repaint();
@@ -253,13 +374,14 @@ final class LiveChatPetugas {
         dialog.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent event) {
-                toggleButton.setSelected(false);
+                hideDialog();
             }
 
             @Override
             public void windowClosed(WindowEvent event) {
                 toggleButton.setSelected(false);
             }
+
         });
         owner.addComponentListener(new ComponentAdapter() {
             @Override
@@ -279,9 +401,11 @@ final class LiveChatPetugas {
             toggleButton.setSelected(false);
             return;
         }
-        repositionDialog();
+        dialog.setLocation(calculateDialogLocation());
         dialog.setVisible(true);
+        repositionDialog();
         dialog.toFront();
+        SwingUtilities.invokeLater(this::repositionDialog);
         worker.execute(() -> {
             try {
                 refreshOnlineUsers();
@@ -296,10 +420,35 @@ final class LiveChatPetugas {
         if (!dialog.isVisible() || !toggleButton.isShowing()) {
             return;
         }
+        Point location = calculateDialogLocation();
+        if (!location.equals(dialog.getLocation())) {
+            dialog.setLocation(location);
+        }
+    }
+
+    private Point calculateDialogLocation() {
         Point buttonLocation = toggleButton.getLocationOnScreen();
+        GraphicsConfiguration configuration = toggleButton.getGraphicsConfiguration();
+        Rectangle screen = configuration == null
+                ? new Rectangle(Toolkit.getDefaultToolkit().getScreenSize())
+                : configuration.getBounds();
+        Insets insets = configuration == null
+                ? new Insets(0, 0, 0, 0)
+                : Toolkit.getDefaultToolkit().getScreenInsets(configuration);
+        int minX = screen.x + insets.left;
+        int minY = screen.y + insets.top;
+        int maxX = screen.x + screen.width - insets.right;
+        int maxY = screen.y + screen.height - insets.bottom;
         int x = buttonLocation.x + toggleButton.getWidth() - dialog.getWidth();
-        int y = buttonLocation.y - dialog.getHeight() - 4;
-        dialog.setLocation(Math.max(0, x), Math.max(0, y));
+        int y = buttonLocation.y - dialog.getHeight() - 8;
+        x = Math.max(minX, Math.min(x, maxX - dialog.getWidth()));
+        y = Math.max(minY, Math.min(y, maxY - dialog.getHeight()));
+        return new Point(x, y);
+    }
+
+    private void hideDialog() {
+        dialog.setVisible(false);
+        toggleButton.setSelected(false);
     }
 
     private void initializeTables() throws SQLException {
@@ -313,7 +462,7 @@ final class LiveChatPetugas {
                     + "last_seen timestamp not null default current_timestamp,"
                     + "key idx_livechat_presence_user (user_id),"
                     + "key idx_livechat_presence_last_seen (last_seen)"
-                    + ") engine=InnoDB default charset=utf8mb4");
+                    + ") engine=InnoDB default charset=latin1 collate=latin1_swedish_ci");
             statement.executeUpdate(
                     "create table if not exists livechat_message ("
                     + "message_id bigint not null auto_increment primary key,"
@@ -324,7 +473,7 @@ final class LiveChatPetugas {
                     + "read_at timestamp null default null,"
                     + "key idx_livechat_message_conversation (sender_id, receiver_id, message_id),"
                     + "key idx_livechat_message_unread (receiver_id, read_at)"
-                    + ") engine=InnoDB default charset=utf8mb4");
+                    + ") engine=InnoDB default charset=latin1 collate=latin1_swedish_ci");
         }
     }
 
@@ -334,6 +483,7 @@ final class LiveChatPetugas {
         }
         try {
             updatePresence();
+            notifyForIncomingMessages();
             refreshOnlineUsers();
             refreshSelectedConversation();
         } catch (SQLException ex) {
@@ -352,6 +502,62 @@ final class LiveChatPetugas {
             statement.setString(2, userId);
             statement.setString(3, userName);
             statement.executeUpdate();
+        }
+    }
+
+    private long getLatestIncomingMessageId() throws SQLException {
+        Connection connection = getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "select max(message_id) from livechat_message where receiver_id=? and sender_id<>?")) {
+            statement.setString(1, userId);
+            statement.setString(2, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getLong(1) : 0;
+            }
+        }
+    }
+
+    private void notifyForIncomingMessages() throws SQLException {
+        long latestMessageId = getLatestIncomingMessageId();
+        if (latestMessageId <= lastIncomingMessageId) {
+            return;
+        }
+        lastIncomingMessageId = latestMessageId;
+        playNotificationSound();
+    }
+
+    private void playNotificationSound() {
+        Clip clip = null;
+        File soundFile = new File(NOTIFICATION_SOUND_PATH);
+        URL soundUrl = null;
+        try {
+            if (soundFile.isFile()) {
+                soundUrl = soundFile.toURI().toURL();
+            } else {
+                soundUrl = LiveChatPetugas.class.getResource("/" + NOTIFICATION_SOUND_PATH);
+            }
+            if (soundUrl == null) {
+                throw new IOException("File suara tidak ditemukan: "
+                        + soundFile.getAbsolutePath());
+            }
+            try (AudioInputStream audio = AudioSystem.getAudioInputStream(soundUrl)) {
+                clip = AudioSystem.getClip();
+                clip.open(audio);
+                Clip playingClip = clip;
+                clip.addLineListener(event -> {
+                    if (event.getType() == LineEvent.Type.STOP) {
+                        playingClip.close();
+                    }
+                });
+                clip.start();
+            }
+        } catch (IOException | LineUnavailableException | UnsupportedAudioFileException ex) {
+            if (clip != null) {
+                clip.close();
+            }
+            LOGGER.log(Level.WARNING,
+                    "Tidak dapat memutar suara notifikasi live chat dari "
+                    + (soundUrl == null ? soundFile.getAbsolutePath() : soundUrl), ex);
         }
     }
 
@@ -382,10 +588,29 @@ final class LiveChatPetugas {
             return;
         }
         String selectedId = selectedPeerId;
-        onlineUsersModel.clear();
+        boolean sameOrder = onlineUsersModel.getSize() == users.size();
+        if (sameOrder) {
+            for (int i = 0; i < users.size(); i++) {
+                if (!onlineUsersModel.get(i).id.equals(users.get(i).id)) {
+                    sameOrder = false;
+                    break;
+                }
+            }
+        }
+        if (!sameOrder) {
+            onlineUsersModel.clear();
+        }
         ChatUser selectedUser = null;
-        for (ChatUser user : users) {
-            onlineUsersModel.addElement(user);
+        for (int i = 0; i < users.size(); i++) {
+            ChatUser user = users.get(i);
+            if (!sameOrder) {
+                onlineUsersModel.addElement(user);
+            } else {
+                ChatUser current = onlineUsersModel.get(i);
+                if (!current.name.equals(user.name) || current.unreadCount != user.unreadCount) {
+                    onlineUsersModel.set(i, user);
+                }
+            }
             if (user.id.equals(selectedId)) {
                 selectedUser = user;
             }
