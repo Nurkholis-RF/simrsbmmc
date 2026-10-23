@@ -25,6 +25,8 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -34,6 +36,8 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.text.Document;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.text.html.StyleSheet;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -309,7 +313,7 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
         tbIGDSekunder.setDefaultRenderer(Object.class, new WarnaTable());
         
         tabModeAwalKeperawatanIGD=new DefaultTableModel(null,new String[]{
-                "P","No.Rawat","No.RM","Nama Pasien","No.KTP Pasien","ID Encounter","Petugas/Dokter/Praktisi","No.KTP Praktisi","Tanggal"
+                "P","No.Rawat","No.RM","Nama Pasien","No.KTP Pasien","ID Encounter","Petugas/Dokter/Praktisi","No.KTP Praktisi","Tanggal","Ringkasan Pengkajian"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){
                 boolean a = false;
@@ -319,7 +323,7 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
                 return a;
              }
              Class[] types = new Class[] {
-                 java.lang.Boolean.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, 
+                 java.lang.Boolean.class,                  java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class,
                  java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class
              };
              @Override
@@ -331,7 +335,7 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
         tbAwalKeperawatanIGD.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbAwalKeperawatanIGD.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 9; i++) {
+        for (i = 0; i < 10; i++) {
             TableColumn column = tbAwalKeperawatanIGD.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(20);
@@ -351,6 +355,8 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
                 column.setPreferredWidth(110);
             }else if(i==8){
                 column.setPreferredWidth(115);
+            }else if(i==9){
+                column.setPreferredWidth(350);
             }
         }
         tbAwalKeperawatanIGD.setDefaultRenderer(Object.class, new WarnaTable());
@@ -1036,7 +1042,7 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
         }else if(TabRawat.getSelectedIndex()==1){
             KirimTriaseIGDSekunder();
         }else if(TabRawat.getSelectedIndex()==2){
-            
+            KirimAwalKeperawatanIGD();
         }
     }//GEN-LAST:event_BtnKirimActionPerformed
 
@@ -1051,8 +1057,8 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
                     tbIGDSekunder.setValueAt(true,i,0);
                 }   break;
             case 2:
-                for(i=0;i<tbNadi.getRowCount();i++){
-                    tbNadi.setValueAt(true,i,0);
+                for(i=0;i<tbAwalKeperawatanIGD.getRowCount();i++){
+                    tbAwalKeperawatanIGD.setValueAt(true,i,0);
                 }   break;
             default:
                 break;
@@ -1070,8 +1076,8 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
                     tbIGDSekunder.setValueAt(false,i,0);
                 }   break;
             case 2:
-                for(i=0;i<tbNadi.getRowCount();i++){
-                    tbNadi.setValueAt(false,i,0);
+                for(i=0;i<tbAwalKeperawatanIGD.getRowCount();i++){
+                    tbAwalKeperawatanIGD.setValueAt(false,i,0);
                 }   break;
             default:
                 break;
@@ -1085,6 +1091,9 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
                 break;
             case 1:
                 runBackground(() ->tampilIGDSekunder());
+                break;
+            case 2:
+                runBackground(() ->tampilAwalKeperawatanIGD());
                 break;
             default:
                 break;
@@ -1192,7 +1201,7 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
         }else if(TabRawat.getSelectedIndex()==1){
             UpdateTriaseIGDSekunder();
         }else if(TabRawat.getSelectedIndex()==2){
-            
+            KirimAwalKeperawatanIGD();
         }
     }//GEN-LAST:event_BtnUpdateActionPerformed
 
@@ -1370,6 +1379,264 @@ public final class SatuSehatKirimCompositionRME extends javax.swing.JDialog {
             System.out.println("Notifikasi IGD Sekunder : "+e);
         }
         LCount.setText(""+tabModeIGDSekunder.getRowCount());
+    }
+
+    private void tampilAwalKeperawatanIGD() {
+        Valid.tabelKosong(tabModeAwalKeperawatanIGD);
+        String sql =
+                "select reg_periksa.no_rawat,reg_periksa.no_rkm_medis,pasien.nm_pasien,pasien.no_ktp,"+
+                "satu_sehat_encounter.id_encounter,COALESCE(pegawai.nama,petugas.nama) as nama,"+
+                "COALESCE(pegawai.no_ktp,'') as ktppraktisi,p.tanggal,"+
+                "p.informasi,p.keluhan_utama,p.rpd,p.rpo,p.status_kehamilan,p.gravida,p.para,p.abortus,p.hpht,"+
+                "p.tekanan,p.pupil,p.neurosensorik,p.integumen,p.turgor,p.edema,p.mukosa,p.perdarahan,"+
+                "p.jumlah_perdarahan,p.warna_perdarahan,p.intoksikasi,p.bab,p.xbab,p.kbab,p.wbab,p.bak,p.xbak,p.wbak,p.lbak,"+
+                "p.psikologis,p.jiwa,p.perilaku,p.dilaporkan,p.sebutkan,p.hubungan,p.tinggal_dengan,p.ket_tinggal,"+
+                "p.budaya,p.ket_budaya,p.pendidikan_pj,p.ket_pendidikan_pj,p.edukasi,p.ket_edukasi,p.kemampuan,p.aktifitas,"+
+                "p.alat_bantu,p.ket_bantu,p.nyeri,p.provokes,p.ket_provokes,p.quality,p.ket_quality,p.lokasi,p.menyebar,"+
+                "p.skala_nyeri,p.durasi,p.nyeri_hilang,p.ket_nyeri,p.pada_dokter,p.ket_dokter,p.berjalan_a,p.berjalan_b,"+
+                "p.berjalan_c,p.hasil,p.lapor,p.ket_lapor,p.rencana "+
+                "from reg_periksa inner join penilaian_awal_keperawatan_igd p on reg_periksa.no_rawat=p.no_rawat "+
+                "inner join petugas on p.nip=petugas.nip left join pegawai on p.nip=pegawai.nik "+
+                "inner join pasien on pasien.no_rkm_medis=reg_periksa.no_rkm_medis "+
+                "inner join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat "+
+                "where p.tanggal between ? and ? "+
+                (TCari.getText().isEmpty()?"":"and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or pasien.nm_pasien like ? or pasien.no_ktp like ? or pegawai.no_ktp like ? or COALESCE(pegawai.nama,petugas.nama) like ?)");
+        try(PreparedStatement statement=koneksi.prepareStatement(sql)){
+            statement.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
+            statement.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
+            if(!TCari.getText().isEmpty()){
+                String filter="%"+TCari.getText()+"%";
+                for(int parameter=3;parameter<=8;parameter++){
+                    statement.setString(parameter,filter);
+                }
+            }
+            try(ResultSet result=statement.executeQuery()){
+                while(result.next()){
+                    StringBuilder narrative=new StringBuilder();
+                    String[][] assessmentFields={
+                        {"Informasi",result.getString("informasi")},
+                        {"Keluhan utama",result.getString("keluhan_utama")},
+                        {"Riwayat penyakit sekarang",result.getString("rpd")},
+                        {"Riwayat penggunaan obat",result.getString("rpo")},
+                        {"Status kehamilan",result.getString("status_kehamilan")},
+                        {"Gravida",result.getString("gravida")},
+                        {"Para",result.getString("para")},
+                        {"Abortus",result.getString("abortus")},
+                        {"HPHT",result.getString("hpht")},
+                        {"Tekanan darah",result.getString("tekanan")},
+                        {"Pupil",result.getString("pupil")},
+                        {"Neurosensorik",result.getString("neurosensorik")},
+                        {"Integumen",result.getString("integumen")},
+                        {"Turgor",result.getString("turgor")},
+                        {"Edema",result.getString("edema")},
+                        {"Mukosa",result.getString("mukosa")},
+                        {"Perdarahan",result.getString("perdarahan")},
+                        {"Jumlah perdarahan",result.getString("jumlah_perdarahan")},
+                        {"Warna perdarahan",result.getString("warna_perdarahan")},
+                        {"Intoksikasi",result.getString("intoksikasi")},
+                        {"Frekuensi BAB",result.getString("bab")},
+                        {"Konsistensi BAB",result.getString("xbab")},
+                        {"Keluhan BAB",result.getString("kbab")},
+                        {"Warna BAB",result.getString("wbab")},
+                        {"Frekuensi BAK",result.getString("bak")},
+                        {"Keluhan BAK",result.getString("xbak")},
+                        {"Warna BAK",result.getString("wbak")},
+                        {"Jumlah BAK",result.getString("lbak")},
+                        {"Kondisi psikologis",result.getString("psikologis")},
+                        {"Gangguan jiwa",result.getString("jiwa")},
+                        {"Perilaku",result.getString("perilaku")},
+                        {"Dilaporkan kepada",result.getString("dilaporkan")},
+                        {"Keterangan perilaku",result.getString("sebutkan")},
+                        {"Hubungan sosial",result.getString("hubungan")},
+                        {"Tinggal dengan",result.getString("tinggal_dengan")},
+                        {"Keterangan tinggal",result.getString("ket_tinggal")},
+                        {"Nilai kebudayaan",result.getString("budaya")},
+                        {"Keterangan budaya",result.getString("ket_budaya")},
+                        {"Pendidikan penanggung jawab",result.getString("pendidikan_pj")},
+                        {"Keterangan pendidikan",result.getString("ket_pendidikan_pj")},
+                        {"Edukasi",result.getString("edukasi")},
+                        {"Keterangan edukasi",result.getString("ket_edukasi")},
+                        {"Kemampuan aktivitas",result.getString("kemampuan")},
+                        {"Aktivitas sehari-hari",result.getString("aktifitas")},
+                        {"Alat bantu",result.getString("alat_bantu")},
+                        {"Keterangan alat bantu",result.getString("ket_bantu")},
+                        {"Nyeri",result.getString("nyeri")},
+                        {"Pencetus nyeri",result.getString("provokes")},
+                        {"Keterangan pencetus",result.getString("ket_provokes")},
+                        {"Kualitas nyeri",result.getString("quality")},
+                        {"Keterangan kualitas",result.getString("ket_quality")},
+                        {"Lokasi nyeri",result.getString("lokasi")},
+                        {"Penyebaran nyeri",result.getString("menyebar")},
+                        {"Skala nyeri",result.getString("skala_nyeri")},
+                        {"Durasi nyeri",result.getString("durasi")},
+                        {"Nyeri hilang dengan",result.getString("nyeri_hilang")},
+                        {"Keterangan nyeri",result.getString("ket_nyeri")},
+                        {"Dilaporkan kepada dokter",result.getString("pada_dokter")},
+                        {"Keterangan laporan dokter",result.getString("ket_dokter")},
+                        {"Cara berjalan A",result.getString("berjalan_a")},
+                        {"Cara berjalan B",result.getString("berjalan_b")},
+                        {"Cara berjalan C",result.getString("berjalan_c")},
+                        {"Hasil risiko jatuh",result.getString("hasil")},
+                        {"Dilaporkan",result.getString("lapor")},
+                        {"Keterangan laporan",result.getString("ket_lapor")},
+                        {"Rencana keperawatan",result.getString("rencana")}
+                    };
+                    for(String[] field:assessmentFields){
+                        appendAssessmentLine(narrative,field[0],field[1]);
+                    }
+                    tabModeAwalKeperawatanIGD.addRow(new Object[]{
+                        false,result.getString("no_rawat"),result.getString("no_rkm_medis"),
+                        result.getString("nm_pasien"),safeString(result.getString("no_ktp")),
+                        result.getString("id_encounter"),result.getString("nama"),
+                        result.getString("ktppraktisi"),result.getString("tanggal"),
+                        narrative.toString()
+                    });
+                }
+            }
+        }catch(Exception e){
+            System.err.println("Gagal memuat Pengkajian Awal Keperawatan IGD: "+e.getMessage());
+        }
+        LCount.setText(""+tabModeAwalKeperawatanIGD.getRowCount());
+    }
+
+    private void appendAssessmentLine(StringBuilder narrative,String label,String value) {
+        if(value!=null&&!value.trim().isEmpty()){
+            if(narrative.length()>0){
+                narrative.append('\n');
+            }
+            narrative.append(label).append(": ").append(value.trim());
+        }
+    }
+
+    private String safeString(Object value) {
+        return value==null?"":value.toString();
+    }
+
+    private void KirimAwalKeperawatanIGD() {
+        for(int row=0;row<tbAwalKeperawatanIGD.getRowCount();row++){
+            if(!Boolean.TRUE.equals(tbAwalKeperawatanIGD.getValueAt(row,0))){
+                continue;
+            }
+            String noRawat=safeString(tbAwalKeperawatanIGD.getValueAt(row,1));
+            try{
+                String nikPasien=safeString(tbAwalKeperawatanIGD.getValueAt(row,4));
+                String nikPraktisi=safeString(tbAwalKeperawatanIGD.getValueAt(row,7));
+                String idEncounter=safeString(tbAwalKeperawatanIGD.getValueAt(row,5));
+                String dateValue=safeString(tbAwalKeperawatanIGD.getValueAt(row,8));
+                String narrative=safeString(tbAwalKeperawatanIGD.getValueAt(row,9));
+                if(nikPasien.trim().isEmpty()||nikPraktisi.trim().isEmpty()||
+                        idEncounter.trim().isEmpty()||dateValue.trim().isEmpty()||narrative.trim().isEmpty()){
+                    throw new IllegalStateException("NIK pasien/praktisi, Encounter, tanggal, dan isi pengkajian wajib tersedia.");
+                }
+                String patientId=cekViaSatuSehat.tampilIDPasien(nikPasien);
+                String practitionerId=cekViaSatuSehat.tampilIDParktisi(nikPraktisi);
+                if(patientId==null||patientId.trim().isEmpty()||
+                        practitionerId==null||practitionerId.trim().isEmpty()){
+                    throw new IllegalStateException("ID Patient atau Practitioner SATUSEHAT tidak ditemukan.");
+                }
+                String dateTime=toSatusehatDateTime(dateValue);
+                String observationId=stableResourceId("nursing-observation",noRawat);
+                String compositionId=stableResourceId("nursing-composition",noRawat);
+
+                ObjectNode bundle=mapper.createObjectNode();
+                bundle.put("resourceType","Bundle");
+                bundle.put("type","transaction");
+                ArrayNode entries=bundle.putArray("entry");
+
+                ObjectNode observation=mapper.createObjectNode();
+                observation.put("resourceType","Observation");
+                observation.put("id",observationId);
+                observation.put("status","final");
+                observation.putObject("code").putArray("coding").addObject()
+                        .put("system","http://loinc.org")
+                        .put("code","34746-8")
+                        .put("display","Nurse Note");
+                observation.putObject("subject").put("reference","Patient/"+patientId);
+                observation.putObject("encounter").put("reference","Encounter/"+idEncounter);
+                observation.putArray("performer").addObject()
+                        .put("reference","Practitioner/"+practitionerId);
+                observation.put("effectiveDateTime",dateTime);
+                observation.put("issued",dateTime);
+                observation.put("valueString",narrative);
+                addTransactionEntry(entries,"urn:uuid:"+observationId,observation,"Observation/"+observationId);
+
+                ObjectNode composition=mapper.createObjectNode();
+                composition.put("resourceType","Composition");
+                composition.put("id",compositionId);
+                composition.put("status","final");
+                composition.putObject("type").putArray("coding").addObject()
+                        .put("system","http://loinc.org")
+                        .put("code","34746-8")
+                        .put("display","Nurse Note");
+                composition.putObject("subject").put("reference","Patient/"+patientId);
+                composition.putObject("encounter").put("reference","Encounter/"+idEncounter);
+                composition.put("date",dateTime);
+                composition.putArray("author").addObject()
+                        .put("reference","Practitioner/"+practitionerId)
+                        .put("display",safeString(tbAwalKeperawatanIGD.getValueAt(row,6)));
+                composition.put("title","Pengkajian Awal Keperawatan IGD");
+                ObjectNode section=composition.putArray("section").addObject();
+                section.put("title","Pengkajian Awal Keperawatan IGD");
+                section.putObject("code").putArray("coding").addObject()
+                        .put("system","http://loinc.org")
+                        .put("code","34746-8")
+                        .put("display","Nurse Note");
+                section.putObject("text").put("status","generated")
+                        .put("div","<div xmlns=\"http://www.w3.org/1999/xhtml\">"+
+                                escapeXhtml(narrative)+"</div>");
+                section.putArray("entry").addObject()
+                        .put("reference","Observation/"+observationId);
+                addTransactionEntry(entries,"urn:uuid:"+compositionId,composition,"Composition/"+compositionId);
+
+                if(link==null||link.trim().isEmpty()){
+                    throw new IllegalStateException("Endpoint FHIR SATUSEHAT belum dikonfigurasi.");
+                }
+                headers=new HttpHeaders();
+                headers.setContentType(MediaType.APPLICATION_JSON);
+                headers.add("Authorization","Bearer "+api.TokenSatuSehat());
+                HttpEntity<String> request=new HttpEntity<>(mapper.writeValueAsString(bundle),headers);
+                String responseText=api.getRest().exchange(link,HttpMethod.POST,request,String.class).getBody();
+                JsonNode responseBundle=mapper.readTree(responseText);
+                JsonNode responseEntries=responseBundle.path("entry");
+                if(!"transaction-response".equals(responseBundle.path("type").asText())||
+                        responseEntries.size()!=2){
+                    throw new IllegalStateException("Respons SATUSEHAT tidak menunjukkan transaksi berhasil.");
+                }
+                for(JsonNode responseEntry:responseEntries){
+                    String status=responseEntry.path("response").path("status").asText();
+                    if(!status.startsWith("2")){
+                        throw new IllegalStateException("SATUSEHAT menolak transaksi: "+status);
+                    }
+                }
+                System.out.println("Composition Pengkajian Awal Keperawatan IGD berhasil dikirim untuk "+noRawat);
+            }catch(Exception e){
+                System.err.println("Gagal kirim Composition Pengkajian Awal Keperawatan IGD untuk "+
+                        noRawat+": "+e.getMessage());
+            }
+        }
+    }
+
+    private void addTransactionEntry(ArrayNode entries,String fullUrl,ObjectNode resource,String requestUrl) {
+        ObjectNode entry=entries.addObject();
+        entry.put("fullUrl",fullUrl);
+        entry.set("resource",resource);
+        entry.putObject("request").put("method","PUT").put("url",requestUrl);
+    }
+
+    private String stableResourceId(String resourceType,String visitNumber) {
+        return UUID.nameUUIDFromBytes(("simrs-khanza:"+resourceType+":"+visitNumber)
+                .getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private String toSatusehatDateTime(String value) {
+        String dateTime=value.trim().replace(' ','T');
+        return dateTime.matches(".*(Z|[+-][0-9]{2}:[0-9]{2})$")
+                ?dateTime:dateTime+"+07:00";
+    }
+
+    private String escapeXhtml(String value) {
+        return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+                .replace("\"","&quot;").replace("'","&#39;").replace("\n","<br/>");
     }
     
     public void isCek(){

@@ -160,17 +160,19 @@ public class SatuSehatObatKronis {
         List<ObatK> list = new ArrayList<>();
         // Obat kronis apotek BPJS utk rawat ini: bridging_resep_apotek_bpjs.no_sep -> bridging_sep.no_rawat.
         // Hanya KFA valid (obat_code non-BHP) dan yg BELUM terkirim (left join tracking).
-        String sql = "select h.no_sep_apotek, d.kode_brng, ifnull(db.nama_brng,'') as nama_obat, "
+        String sql = "select h.no_sep_apotek, mb.kode_brng, ifnull(db.nama_brng,'') as nama_obat, "
                 + "ifnull(m.obat_code,'') as kfa, ifnull(m.obat_display,'') as kfa_display, "
                 + "ifnull(d.jml_obat,'1') as jml, ifnull(d.signa2,'1') as signa, h.tgl_pelayanan, "
-                + "ifnull(pg.no_ktp,'') as ktp_dokter, ifnull(pg.nama,h.nmdpjp) as nama_dokter "
+                + "ifnull(pg.no_ktp,'') as ktp_dokter, ifnull(pg.nama,'') as nama_dokter "
                 + "from bridging_resep_apotek_bpjs h "
                 + "inner join bridging_sep bs on bs.no_sep=h.no_sep "
                 + "inner join bridging_resep_apotek_bpjs_nonracikan d on d.no_sep_apotek=h.no_sep_apotek "
-                + "inner join satu_sehat_mapping_obat m on m.kode_brng=d.kode_brng and m.obat_code<>'' and m.obat_code not like 'BHP%' "
-                + "left join databarang db on db.kode_brng=d.kode_brng "
-                + "left join pegawai pg on pg.nik=h.kodedpjp "
-                + "left join satu_sehat_obat_kronis ssok on ssok.no_sep_apotek=h.no_sep_apotek and ssok.kode_brng=d.kode_brng "
+                + "inner join maping_obat_apotek_bpjs mb on mb.kode_brng_apotek_bpjs=d.kode_brng_apotek_bpjs "
+                + "inner join satu_sehat_mapping_obat m on m.kode_brng=mb.kode_brng and m.obat_code<>'' and m.obat_code not like 'BHP%' "
+                + "left join databarang db on db.kode_brng=mb.kode_brng "
+                + "inner join reg_periksa rp on rp.no_rawat=bs.no_rawat "
+                + "left join pegawai pg on pg.nik=rp.kd_dokter "
+                + "left join satu_sehat_obat_kronis ssok on ssok.no_sep_apotek=h.no_sep_apotek and ssok.kode_brng=mb.kode_brng "
                 + "where bs.no_rawat=? and (ssok.id_medicationdispense is null or ssok.id_medicationdispense='')";
         try {
             PreparedStatement p = koneksi.prepareStatement(sql);

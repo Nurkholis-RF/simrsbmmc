@@ -25,7 +25,7 @@ import org.springframework.web.client.HttpServerErrorException;
 /**
  * Pengiriman "Laporan Anestesi" (FHIR Composition - LOINC 84062-9, Anesthesiology procedure note) ke SATUSEHAT.
  *
- * Sumber data: laporan_anestesi (pra-anestesi, jenis anestesi, monitoring, pasca-anestesi).
+ * Sumber utama data tindakan: operasi; laporan_anestesi melengkapi narasi dengan kolom pada skema database aktual.
  * Composition naratif (section.text.div). Idempotent: cari Composition existing lewat encounter, cocokkan
  * identifier ANESTESI-{noRawat} / type 84062-9, lalu PUT (kirim ulang tidak menduplikasi).
  */
@@ -546,7 +546,7 @@ public class SatuSehatLaporanAnestesi {
                 + "from operasi o "
                 + "inner join reg_periksa rp on rp.no_rawat=o.no_rawat "
                 + "inner join pasien p on p.no_rkm_medis=rp.no_rkm_medis "
-                + "left join laporan_operasi lo on lo.no_rawat=o.no_rawat "
+                + "left join laporan_operasi lo on lo.no_rawat=o.no_rawat and lo.tanggal=o.tgl_operasi "
                 + "left join paket_operasi po on po.kode_paket=o.kode_paket "
                 + "left join pegawai pga on pga.nik=o.dokter_anestesi "
                 + "left join dokter dra on dra.kd_dokter=o.dokter_anestesi "
@@ -806,87 +806,84 @@ public class SatuSehatLaporanAnestesi {
         }
     }
 
-    /** Pengaya dari laporan_anestesi bila kebetulan terisi (paling lengkap, tapi jarang ada). */
+    /** Pengaya dari laporan_anestesi sesuai skema database yang digunakan. */
     private void lengkapiLaporanAnestesi(String noRawat, AnestesiData d) {
         try (PreparedStatement p = koneksi.prepareStatement(
-                "select la.* from laporan_anestesi la where la.no_rawat=? order by la.tanggal desc limit 1")) {
+                "select la.mulai, la.selesai, la.tempat_pemantauan, la.tindakan_operasi, "
+                + "la.diagnosa_preop, la.diagnosa_postop, la.status_asa, la.karena, la.premedikasi, "
+                + "la.ttv_premedikasi_td, la.ttv_premedikasi_rr, la.ttv_premedikasi_hr, "
+                + "la.ttv_premedikasi_spo2, la.ttv_premedikasi_ekg, la.ttv_premedikasi_suhu, "
+                + "la.ttv_premedikasi_lain, la.keadaan_umum_bb, la.keadaan_umum_tb, "
+                + "la.keadaan_umum_alergi, la.keadaan_umum_malampathy, la.keadaan_umum_e, "
+                + "la.keadaan_umum_v, la.keadaan_umum_m, la.jenis_anestesi_lokasi, "
+                + "la.jenis_anestesi_sedasi, la.jenis_anestesi_regional, la.jenis_anestesi_ga_ett, "
+                + "la.jenis_anestesi_ga_ntt, la.jenis_anestesi_ga_ema, la.jenis_anestesi_ga_bm, "
+                + "la.posisi, la.perdarahan, la.urine, la.komplikasi, la.ekstubasi, la.jumlah_pack, "
+                + "la.dipindahkan_ke, la.serah_terima_pasien, la.catatan, "
+                + "ifnull(dr.nm_dokter,'') as nm_dokter, ifnull(pg.no_ktp,'') as ktp_dokter "
+                + "from laporan_anestesi la "
+                + "left join dokter dr on dr.kd_dokter=la.dokter_anestesi "
+                + "left join pegawai pg on pg.nik=la.dokter_anestesi "
+                + "where la.no_rawat=? order by la.mulai desc limit 1")) {
             p.setString(1, noRawat);
             try (ResultSet r = p.executeQuery()) {
                 if (!r.next()) return;
-                if (d.asa.equals("")) d.asa = nz(r.getString("asa"));
-                if (d.tindakan.equals("")) d.tindakan = bersihkan(r.getString("rencana_tindakan"));
+                if (d.waktuMulai.equals("")) d.waktuMulai = formatWaktu(nz(r.getString("mulai")));
+                if (d.waktuSelesai.equals("")) d.waktuSelesai = formatWaktu(nz(r.getString("selesai")));
+                if (d.tindakan.equals("")) d.tindakan = bersihkan(r.getString("tindakan_operasi"));
+                if (d.tempatPantau.equals("")) d.tempatPantau = nz(r.getString("tempat_pemantauan"));
+                if (d.asa.equals("")) d.asa = nz(r.getString("status_asa"));
 
-                // Kesadaran (GCS E/M/V + total)
-                String e = nz(r.getString("e")), m = nz(r.getString("m")), v = nz(r.getString("v"));
-                String gcs = "";
-                if (!e.equals("") || !m.equals("") || !v.equals("")) gcs = "E" + e + "M" + m + "V" + v;
-                String gcsTotal = nz(r.getString("gcs"));
-                if (!gcsTotal.equals("")) gcs = (gcs.equals("") ? "" : gcs + " ") + "(GCS " + gcsTotal + ")";
-
-                // Section 1: Evaluasi Pra-Anestesi
+                String e = nz(r.getString("keadaan_umum_e"));
+                String m = nz(r.getString("keadaan_umum_m"));
+                String v = nz(r.getString("keadaan_umum_v"));
+                String gcs = (!e.equals("") || !m.equals("") || !v.equals(""))
+                        ? "E" + e + "M" + m + "V" + v : "";
                 d.preEval = gabung(d.preEval, gabungLabel(
-                        "Diagnosa", bersihkan(r.getString("diagnosa")),
-                        "Rencana Tindakan", bersihkan(r.getString("rencana_tindakan")),
-                        "Status ASA", asaText(nz(r.getString("asa"))),
-                        "Alergi", nz(r.getString("alergi")),
-                        "Asma", nz(r.getString("asma")),
-                        "Hipertensi", nz(r.getString("hipertensi")),
-                        "Diabetes", nz(r.getString("diabetes")),
-                        "Penyakit Penyerta", bersihkan(r.getString("penyakit_penyerta")),
-                        "Terapi", bersihkan(r.getString("terapi")),
-                        "Berat Badan", lampiranSatuan(r.getString("bb"), "kg"),
-                        "Tinggi Badan", lampiranSatuan(r.getString("tb"), "cm"),
-                        "Kesadaran", gcs,
-                        "Tekanan Darah", lampiranSatuan(r.getString("td"), "mmHg"),
-                        "Nadi", lampiranSatuan(r.getString("nadi"), "x/menit"),
-                        "Pernapasan", lampiranSatuan(r.getString("pernapasan"), "x/menit"),
-                        "SpO2/IO2", lampiranSatuan(r.getString("io2"), "%"),
-                        "Jantung/Paru", bersihkan(r.getString("jantung_paru")),
-                        "Puasa", lampiranSatuan(r.getString("puasa"), "jam"),
-                        "Lab", gabungLabel(
-                                "Hb", nz(r.getString("hb")), "Ht", nz(r.getString("ht")),
-                                "Leko", nz(r.getString("leko")), "Tr", nz(r.getString("tr")),
-                                "BT", nz(r.getString("bt")), "CT", nz(r.getString("ct")),
-                                "GDS", nz(r.getString("lab_gds"))),
-                        "EKG", nz(r.getString("ekg")),
-                        "Thorak Foto", nz(r.getString("thorak_foto")),
-                        "Pemeriksaan Lain", bersihkan(r.getString("periksa_lain"))));
+                        "Diagnosa Pra-Operasi", bersihkan(r.getString("diagnosa_preop")),
+                        "Diagnosa Pasca-Operasi", bersihkan(r.getString("diagnosa_postop")),
+                        "Status ASA", asaText(nz(r.getString("status_asa"))),
+                        "Alasan", bersihkan(r.getString("karena")),
+                        "Alergi", bersihkan(r.getString("keadaan_umum_alergi")),
+                        "Mallampati", bersihkan(r.getString("keadaan_umum_malampathy")),
+                        "Berat Badan", lampiranSatuan(r.getString("keadaan_umum_bb"), "kg"),
+                        "Tinggi Badan", lampiranSatuan(r.getString("keadaan_umum_tb"), "cm"),
+                        "Kesadaran", gcs));
 
-                // Section 2: Cek List Persiapan Anestesi (Ya/Tidak)
                 d.monitoring = gabung(d.monitoring, gabungLabel(
-                        "Informed Consent", nz(r.getString("informed_consent")),
-                        "Mesin Anestesia", nz(r.getString("mesin_anestesia")),
-                        "Obat Anestesia", nz(r.getString("obat_anestesia")),
-                        "Monitoring", nz(r.getString("monitoring")),
-                        "TL Jalan Nafas", nz(r.getString("tl_jalan_nafas")),
-                        "Obat Emergensi", nz(r.getString("obat_emergensi")),
-                        "Suction Aparatus", nz(r.getString("suctiaparatus"))));
+                        "Tempat Pemantauan", nz(r.getString("tempat_pemantauan")),
+                        "Tekanan Darah", lampiranSatuan(r.getString("ttv_premedikasi_td"), "mmHg"),
+                        "Nadi", lampiranSatuan(r.getString("ttv_premedikasi_hr"), "x/menit"),
+                        "Pernapasan", lampiranSatuan(r.getString("ttv_premedikasi_rr"), "x/menit"),
+                        "SpO2", lampiranSatuan(r.getString("ttv_premedikasi_spo2"), "%"),
+                        "EKG", nz(r.getString("ttv_premedikasi_ekg")),
+                        "Suhu", lampiranSatuan(r.getString("ttv_premedikasi_suhu"), "C"),
+                        "Pemantauan Lain", bersihkan(r.getString("ttv_premedikasi_lain"))));
+                d.medikasi = gabung(d.medikasi,
+                        gabungLabel("Premedikasi", bersihkan(r.getString("premedikasi"))));
 
-                // Section 3: Premedikasi
-                d.medikasi = gabung(d.medikasi, gabungLabel("Premedikasi", bersihkan(r.getString("premedikasi"))));
-
-                // Section 4: Jenis & Teknik Anestesi
-                // Jenis anestesi sudah diambil dari tabel operasi; jangan ulangi labelnya di sini.
-                boolean jenisSudahAda = d.anestesiProsedur.contains("Jenis Anestesi");
                 d.anestesiProsedur = gabung(d.anestesiProsedur, gabungLabel(
-                        "Jenis Anestesi", jenisSudahAda ? "" : nz(r.getString("jenis_anastesi")),
-                        "Regional", nz(r.getString("regional_anestesi")),
-                        "Lokasi", nz(r.getString("lokasi")),
-                        "Jarum", nz(r.getString("jarum")),
-                        "Kateter", nz(r.getString("kateter")),
-                        "Obat", bersihkan(r.getString("obat")),
-                        "Induksi", bersihkan(r.getString("induksi")),
-                        "Jalan Nafas", nz(r.getString("jalan_nafas")),
-                        "Inhalasi", nz(r.getString("inhalasi")),
-                        "Intravena", bersihkan(r.getString("intravena")),
-                        "Pernafasan", nz(r.getString("pernafasan"))));
+                        "Lokasi Anestesi", nz(r.getString("jenis_anestesi_lokasi")),
+                        "Sedasi", nz(r.getString("jenis_anestesi_sedasi")),
+                        "Anestesi Regional", nz(r.getString("jenis_anestesi_regional")),
+                        "GA ETT", nz(r.getString("jenis_anestesi_ga_ett")),
+                        "GA NTT", nz(r.getString("jenis_anestesi_ga_ntt")),
+                        "GA EMA", nz(r.getString("jenis_anestesi_ga_ema")),
+                        "GA BM", nz(r.getString("jenis_anestesi_ga_bm"))));
+                d.pascaAnestesi = gabung(d.pascaAnestesi, gabungLabel(
+                        "Posisi", nz(r.getString("posisi")),
+                        "Perdarahan", nz(r.getString("perdarahan")),
+                        "Urine", nz(r.getString("urine")),
+                        "Komplikasi", nz(r.getString("komplikasi")),
+                        "Ekstubasi", nz(r.getString("ekstubasi")),
+                        "Jumlah Pack", nz(r.getString("jumlah_pack")),
+                        "Dipindahkan Ke", nz(r.getString("dipindahkan_ke")),
+                        "Serah Terima", nz(r.getString("serah_terima_pasien")),
+                        "Catatan", bersihkan(r.getString("catatan"))));
 
-                // Dokter anestesi versi tabel ini hanya dipakai bila tabel operasi tidak memberinya.
-                if (d.namaDokter.equals("")) d.namaDokter = nz(r.getString("nm_dokter_anastesi"));
+                if (d.namaDokter.equals("")) d.namaDokter = nz(r.getString("nm_dokter"));
                 if (d.idDokter.equals("")) {
-                    String ktp = cariSatu("select no_ktp from pegawai where nik=? limit 1",
-                            nz(r.getString("kd_dokter_anastesi")));
-                    d.idDokter = nz(cek.tampilIDParktisi(ktp));
+                    d.idDokter = nz(cek.tampilIDParktisi(nz(r.getString("ktp_dokter"))));
                 }
             }
         } catch (Exception e) {

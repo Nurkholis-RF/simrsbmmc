@@ -1151,6 +1151,9 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         // Dijalankan di thread latar: satu pasien saja bisa memakan puluhan panggilan HTTP, kalau
         // dikerjakan di EDT panel log & bar progres tidak akan pernah sempat melukis.
         if (sedangSibuk("KIRIM")) return;
+        if (tbObat.isEditing()) {
+            tbObat.getCellEditor().stopCellEditing();
+        }
         runBackground(() -> prosesBatch(false));
     }//GEN-LAST:event_BtnKirimActionPerformed
 
@@ -1163,19 +1166,29 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private void prosesBatch(boolean update) {
         String mode = update ? "UPDATE" : "KIRIM";
         java.util.List<Integer> antrian = new ArrayList<>();
+        int tercentang = 0;
+        int tanpaNikPasien = 0;
+        int tanpaNikDokter = 0;
+        int statusEncounterSalah = 0;
         for(int b=0;b<tbObat.getRowCount();b++){
-            boolean sudahPunyaId = !tbObat.getValueAt(b,15).toString().equals("");
-            if(tbObat.getValueAt(b,0).toString().equals("true")
-                    && !tbObat.getValueAt(b,5).toString().equals("")
-                    && !tbObat.getValueAt(b,8).toString().equals("")
-                    && sudahPunyaId==update){
-                antrian.add(b);
-            }
+            if (!Boolean.TRUE.equals(tbObat.getValueAt(b,0))) continue;
+            tercentang++;
+            boolean nikPasien = !tbObat.getValueAt(b,5).toString().trim().equals("");
+            boolean nikDokter = !tbObat.getValueAt(b,8).toString().trim().equals("");
+            boolean sudahPunyaId = !tbObat.getValueAt(b,15).toString().trim().equals("");
+            if (!nikPasien) tanpaNikPasien++;
+            if (!nikDokter) tanpaNikDokter++;
+            if (sudahPunyaId != update) statusEncounterSalah++;
+            if (nikPasien && nikDokter && sudahPunyaId == update) antrian.add(b);
         }
         if(antrian.isEmpty()){
             logWarn("=== " + mode + " dibatalkan : tidak ada baris tercentang yang memenuhi syarat "
                     + (update ? "(NIK pasien & dokter terisi, dan sudah punya id Encounter)"
-                              : "(NIK pasien & dokter terisi, dan belum punya id Encounter)") + " ===");
+                              : "(NIK pasien & dokter terisi, dan belum punya id Encounter)")
+                    + " | dicentang=" + tercentang
+                    + ", NIK pasien kosong=" + tanpaNikPasien
+                    + ", NIK dokter kosong=" + tanpaNikDokter
+                    + ", status Encounter tidak sesuai=" + statusEncounterSalah + " ===");
             selesaiProgres("Tidak ada baris yang diproses.");
             return;
         }
@@ -1475,7 +1488,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         if (j.equals(RME_LAPORAN_USG))        return "hasil_pemeriksaan_usg";
         if (j.equals(RME_LAPORAN_ESWL))       return "hasil_tindakan_eswl";
         if (j.equals(RME_LAPORAN_ECHO))       return "hasil_pemeriksaan_echo";
-        if (j.equals(RME_LAPORAN_ANESTESI))   return "laporan_anestesi";
+        if (j.equals(RME_LAPORAN_ANESTESI))   return "operasi";
         if (j.equals(RME_LAPORAN_PERSALINAN)) return "catatan_persalinan";
         return "";
     }
@@ -1679,7 +1692,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         }
 
         // === Entry ServiceRequest SPRI (khusus IGD: Surat Perintah Rawat Inap) ===
-        // Dibuat hanya bila pasien lewat IGD dan ada record di surat_perintah_rawat_inap.
+        // Dibuat hanya bila pasien lewat IGD dan ada record SPRI BPJS untuk kunjungan.
         if(igd){
             SpriData spri = ambilSpri(noRawat);
             if(spri!=null && spri.noSurat!=null && !spri.noSurat.equals("")){
@@ -2585,7 +2598,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return condition;
     }
 
-    /** Penampung data SPRI dari tabel surat_perintah_rawat_inap. */
+    /** Penampung data SPRI dari tabel bridging_surat_pri_bpjs. */
     private static class SpriData {
         String noSurat="", tanggal="", kdDokter="", diagnosa="", catatan="", nmDokter="";
     }
@@ -2595,11 +2608,13 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         SpriData d = null;
         try {
             PreparedStatement p = koneksi.prepareStatement(
-                    "select spri.no_surat, spri.tanggal, spri.kd_dokter, spri.diagnosa, spri.catatan, "
-                    + "ifnull(dokter.nm_dokter,'') as nm_dokter "
-                    + "from surat_perintah_rawat_inap spri "
-                    + "left join dokter on dokter.kd_dokter=spri.kd_dokter "
-                    + "where spri.no_rawat=? order by spri.tanggal desc, spri.no_surat desc limit 1");
+                    "select spri.no_surat, spri.tgl_surat as tanggal, reg.kd_dokter, "
+                    + "spri.diagnosa, '' as catatan, ifnull(dokter.nm_dokter,'') as nm_dokter "
+                    + "from bridging_surat_pri_bpjs spri "
+                    + "left join reg_periksa reg on reg.no_rawat=spri.no_rawat "
+                    + "left join dokter on dokter.kd_dokter=reg.kd_dokter "
+                    + "where spri.no_rawat=? "
+                    + "order by spri.tgl_surat desc, spri.no_surat desc limit 1");
             p.setString(1, noRawat);
             ResultSet r = p.executeQuery();
             if(r.next()){
@@ -2927,6 +2942,9 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         // Update = kirim Bundle (transaction) yang sama seperti tombol Kirim, tetapi Encounter
         // (dan Condition/EpisodeOfCare yang sudah punya id) memakai method PUT, bukan POST.
         if (sedangSibuk("UPDATE")) return;
+        if (tbObat.isEditing()) {
+            tbObat.getCellEditor().stopCellEditing();
+        }
         runBackground(() -> prosesBatch(true));
     }//GEN-LAST:event_BtnUpdateActionPerformed
 

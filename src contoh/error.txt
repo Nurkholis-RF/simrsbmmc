@@ -1,0 +1,664 @@
+
+      },
+      "recordedDate" : "2026-09-22T09:00:00+07:00",
+      "onsetDateTime" : "2026-09-22T09:00:00+07:00",
+      "recorder" : {
+        "reference" : "Practitioner/10012160458",
+        "display" : "dr. Suwarno, Sp.PD.FINASIM"
+      },
+      "asserter" : {
+        "reference" : "Patient/P01714651792",
+        "display" : "INDARTIK"
+      },
+      "id" : "b477fdc3-857a-4d46-8865-6ca46e8eb496"
+    },
+    "request" : {
+      "method" : "PUT",
+      "url" : "Condition/b477fdc3-857a-4d46-8865-6ca46e8eb496"
+    }
+  } ]
+}
+2026-10-23 15:35:56  SATUSEHAT-BUNDLE  STEP   Mengirim Bundle 2 resource, menunggu balasan server ...
+2026-10-23 15:35:57  SATUSEHAT-BUNDLE  OK     [UPDATE] Response diterima dari server (HTTP 200, 581 ms) :
+{
+  "entry" : [ {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDU1NzEzNjMwMDAwMA\"",
+      "lastModified" : "2026-10-23T08:35:57.136300+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45/_history/MTc5Mjc0NDU1NzEzNjMwMDAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Encounter",
+      "resourceID" : "dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"
+    }
+  }, {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDU1NzEzNjMwMDAwMA\"",
+      "lastModified" : "2026-10-23T08:35:57.136300+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/b477fdc3-857a-4d46-8865-6ca46e8eb496/_history/MTc5Mjc0NDU1NzEzNjMwMDAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Condition",
+      "resourceID" : "b477fdc3-857a-4d46-8865-6ca46e8eb496"
+    }
+  } ],
+  "resourceType" : "Bundle",
+  "type" : "transaction-response",
+  "total" : 2
+}
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/22/000002' for key 'PRIMARY'
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/22/000002-E11.9-Ralan' for key 'PRIMARY'
+2026-10-23 15:35:57  SATUSEHAT-BUNDLE  OK     [UPDATE] No.Rawat 2026/09/22/000002 : Encounter & resource utama tersimpan (Encounter id = dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45).
+2026-10-23 15:35:57  SATUSEHAT-BUNDLE  STEP   (1/29) Mengirim Laporan Persalinan ...
+Notifikasi Laporan Persalinan : catatan_persalinan tidak ada untuk no_rawat 2026/09/22/000002. Dilewati.
+2026-10-23 15:35:57  SATUSEHAT-BUNDLE  STEP   (2/29) Mengirim FamilyMemberHistory ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (3/29) Mengirim Laporan Operasi ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (4/29) Mengirim Laporan Echo ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (5/29) Mengirim Laporan ESWL ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (6/29) Mengirim Laporan USG ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (7/29) Mengirim Laporan EKG ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (8/29) Mengirim Skrining TBC ...
+2026-10-23 15:35:58  SATUSEHAT-BUNDLE  STEP   (9/29) Mengirim Obat ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+URL Obat : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Total resource obat : 4 -> dikirim per 25 (chunk).
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '202609220003-B000000072' for key 'PRIMARY'
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '202609220003-B000000072' for key 'PRIMARY'
+Result Obat chunk 1 : 4/4 resource 2xx.
+Notifikasi Obat : selesai. 4/4 resource obat berhasil (2xx).
+2026-10-23 15:35:59  SATUSEHAT-BUNDLE  STEP   (10/29) Mengirim Lab ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+Notifikasi Lab : order=PK202609220007 template=3602 (Glukosa Sewaktu (POCT)) dilewati. satu_sehat_mapping_lab belum dipetakan.
+2026-10-23 15:35:59  SATUSEHAT-BUNDLE  STEP   (11/29) Mengirim Radiologi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+2026-10-23 15:36:00  SATUSEHAT-BUNDLE  STEP   (12/29) Mengirim DICOM Radiologi ...
+Notifikasi citra radiologi : PORTDICOMROUTER tidak valid (). Dilewati.
+2026-10-23 15:36:00  SATUSEHAT-BUNDLE  STEP   (13/29) Mengirim Berkas DICOM ...
+Notifikasi kirim berkas DICOM bundle : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Table 'sik_migas.berkas_digital_perawatan_dicom' doesn't exist
+2026-10-23 15:36:00  SATUSEHAT-BUNDLE  STEP   (14/29) Mengirim Diet ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+2026-10-23 15:36:01  SATUSEHAT-BUNDLE  STEP   (15/29) Mengirim Prognosa ...
+2026-10-23 15:36:01  SATUSEHAT-BUNDLE  STEP   (16/29) Mengirim Telaah Farmasi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+URL Telaah Farmasi : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Total Telaah Farmasi : 1 (1 bundle).
+Result JSON Telaah Farmasi : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU2MTkyNTAwNTAwMA\"","lastModified":"2026-10-23T08:36:01.925005+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/QuestionnaireResponse/aba0f18a-89fe-3aeb-9672-2c1956736369/_history/MTc5Mjc0NDU2MTkyNTAwNTAwMA","status":"201 Created","resourceType":"QuestionnaireResponse","resourceID":"aba0f18a-89fe-3aeb-9672-2c1956736369"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:36:02  SATUSEHAT-BUNDLE  STEP   (17/29) Mengirim Goal ...
+2026-10-23 15:36:02  SATUSEHAT-BUNDLE  STEP   (18/29) Mengirim RiskAssessment ...
+Notifikasi RiskAssessment : skrining jatuh (no_rawat 2026/09/22/000002) belum diisi / pasien tidak ada. Dilewati.
+2026-10-23 15:36:02  SATUSEHAT-BUNDLE  STEP   (19/29) Mengirim Laporan Anestesi ...
+2026-10-23 15:36:02  SATUSEHAT-BUNDLE  STEP   (20/29) Mengirim Alkes ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+2026-10-23 15:36:02  SATUSEHAT-BUNDLE  STEP   (21/29) Mengirim Billing ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+Billing nama pasien (lokal dipakai) : 'INDARTIK'
+Notifikasi Billing : jenis peserta SEP 0156S0030926V000212 belum dipetakan => Coverage.class[group] dilewati. Petakan lewat menu Mapping Segmen Peserta Satu Sehat.
+Billing LEWATI (belum dipetakan KPTL) : rawat_jl_dr / RJBPPD - PEMERIKSAAN DOKTER SPESIALIS POLI PENYAKIT DALAM
+Billing 2026/09/22/000002 : 1 dari 2 tindakan DILEWATI (KPTL belum dipetakan / kode tak sah). Nilainya tidak masuk Invoice ? perbaiki mapping-nya lalu kirim ulang.
+URL Billing : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON Billing : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Account/dccd5675-b444-35de-af09-63b643c47548","resource":{"resourceType":"Account","id":"dccd5675-b444-35de-af09-63b643c47548","identifier":[{"system":"http://sys-ids.kemkes.go.id/account/100065213","use":"official","value":"2026/09/22/000002"}],"status":"active","type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ActCode","code":"PBILLACCT","display":"patient billing account"}],"text":"Tagihan Pasien"},"name":"Tagihan INDARTIK - 2026/09/22/000002","subject":[{"reference":"Patient/P01714651792","display":"INDARTIK"}],"servicePeriod":{"start":"2026-09-22T09:00:00+07:00","end":"2026-09-22T10:06:56+07:00"},"owner":{"reference":"Organization/100065213","display":"Klinik Utama Bhina Migas"},"description":"Akun Billing Pasien untuk Tarif, Pembiayaan, dan Penyesuaian"},"request":{"method":"PUT","url":"Account/dccd5675-b444-35de-af09-63b643c47548"}},{"fullUrl":"ChargeItem/d6275f09-259c-3980-b667-c0ab119a2ad2","resource":{"resourceType":"ChargeItem","id":"d6275f09-259c-3980-b667-c0ab119a2ad2","identifier":[{"system":"http://sys-ids.kemkes.go.id/chargeitem/100065213","use":"official","value":"registrasi-2026/09/22/000002-Lama--2026-09-22-09:00:00"}],"status":"billable","code":{"coding":[{"system":"http://terminology.kemkes.go.id/CodeSystem/kptl","code":"15229.PS002","display":"Pendaftaran Pasien, Lama"}],"text":"Pendaftaran Pasien Lama"},"subject":{"reference":"Patient/P01714651792"},"context":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"occurrencePeriod":{"start":"2026-09-22T09:00:00+07:00","end":"2026-09-22T09:00:00+07:00"},"quantity":{"value":1},"account":[{"reference":"Account/dccd5675-b444-35de-af09-63b643c47548"}],"extension":[{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/unitPrice","valueMoney":{"value":15000.0,"currency":"IDR"}},{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/totalPrice","valueMoney":{"value":15000.0,"currency":"IDR"}}]},"request":{"method":"PUT","url":"ChargeItem/d6275f09-259c-3980-b667-c0ab119a2ad2"}}]}
+Result JSON Billing : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU2NTg4OTIwMzAwMA\"","lastModified":"2026-10-23T08:36:05.889203+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Account/dccd5675-b444-35de-af09-63b643c47548/_history/MTc5Mjc0NDU2NTg4OTIwMzAwMA","status":"200 OK","resourceType":"Account","resourceID":"dccd5675-b444-35de-af09-63b643c47548"}},{"response":{"etag":"W/\"MTc5Mjc0NDU2NTg4OTIwMzAwMA\"","lastModified":"2026-10-23T08:36:05.889203+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ChargeItem/d6275f09-259c-3980-b667-c0ab119a2ad2/_history/MTc5Mjc0NDU2NTg4OTIwMzAwMA","status":"201 Created","resourceType":"ChargeItem","resourceID":"d6275f09-259c-3980-b667-c0ab119a2ad2"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+URL Billing : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON Billing : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"ChargeItem/db8cef92-7ff7-3a09-b84b-0736915db98d","resource":{"resourceType":"ChargeItem","id":"db8cef92-7ff7-3a09-b84b-0736915db98d","identifier":[{"system":"http://sys-ids.kemkes.go.id/chargeitem/100065213","use":"official","value":"obat-2026/09/22/000002-B000000072-2026-09-22-10:06:56"}],"status":"billable","code":{"coding":[{"system":"http://sys-ids.kemkes.go.id/kfa","code":"93001199","display":"Metformin Hydrochloride 500 mg Tablet (HEXPHARM JAYA LABORATORIES)"}],"text":"METFORMIN TAB"},"subject":{"reference":"Patient/P01714651792"},"context":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"occurrencePeriod":{"start":"2026-09-22T10:06:56+07:00","end":"2026-09-22T10:06:56+07:00"},"quantity":{"value":30},"account":[{"reference":"Account/dccd5675-b444-35de-af09-63b643c47548"}],"extension":[{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/unitPrice","valueMoney":{"value":266.0,"currency":"IDR"}},{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/totalPrice","valueMoney":{"value":7980.0,"currency":"IDR"}}]},"request":{"method":"PUT","url":"ChargeItem/db8cef92-7ff7-3a09-b84b-0736915db98d"}}]}
+Result JSON Billing : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU2Njc3MzM3NjAwMA\"","lastModified":"2026-10-23T08:36:06.773376+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ChargeItem/db8cef92-7ff7-3a09-b84b-0736915db98d/_history/MTc5Mjc0NDU2Njc3MzM3NjAwMA","status":"201 Created","resourceType":"ChargeItem","resourceID":"db8cef92-7ff7-3a09-b84b-0736915db98d"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+Billing obat: 1 terkirim (1 transaksi).
+URL PATCH Encounter : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45
+Billing PATCH Encounter.account OK (200) : dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45
+Cek ChargeItem terindeks (encounter=dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45) total=12
+Rekonsiliasi billing 2026/09/22/000002 : nota=100860 terkirim=22980 selisih=77880 (22.8% tercakup)
+2026-10-23 15:36:11  SATUSEHAT-BUNDLE  STEP   (22/29) Mengirim ObatKronis ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+Notifikasi ObatKronis ambil : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Unknown column 'd.kode_brng' in 'SELECT'
+2026-10-23 15:36:12  SATUSEHAT-BUNDLE  STEP   (23/29) Mengirim PreAnestesi ...
+Notifikasi PreAnestesi : penilaian_pre_anestesi (no_rawat 2026/09/22/000002) belum diisi. Dilewati.
+2026-10-23 15:36:12  SATUSEHAT-BUNDLE  STEP   (24/29) Mengirim EpisodeOfCare ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+URL EpisodeOfCare : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON EpisodeOfCare : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Condition/203ff5a6-28c4-33cd-9b55-5e2145aa6e81","resource":{"resourceType":"Condition","id":"203ff5a6-28c4-33cd-9b55-5e2145aa6e81","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active","display":"Active"}]},"category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"encounter-diagnosis","display":"Encounter Diagnosis"}]}],"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}],"text":"Non-insulin-dependent diabetes mellitus without complications"},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"recordedDate":"2026-09-22T09:00:00+07:00"},"request":{"method":"PUT","url":"Condition/203ff5a6-28c4-33cd-9b55-5e2145aa6e81"}},{"fullUrl":"EpisodeOfCare/f045553d-52d5-3694-acd5-833532e81a4f","resource":{"resourceType":"EpisodeOfCare","id":"f045553d-52d5-3694-acd5-833532e81a4f","status":"active","statusHistory":[{"status":"active","period":{"start":"2026-09-22T09:00:00+07:00"}}],"diagnosis":[{"condition":{"reference":"Condition/203ff5a6-28c4-33cd-9b55-5e2145aa6e81"},"role":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/diagnosis-role","code":"AD","display":"Admission diagnosis"}]},"rank":1}],"patient":{"reference":"Patient/P01714651792","display":"INDARTIK"},"managingOrganization":{"reference":"Organization/100065213"},"period":{"start":"2026-09-22T09:00:00+07:00"},"careManager":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}},"request":{"method":"PUT","url":"EpisodeOfCare/f045553d-52d5-3694-acd5-833532e81a4f"}}]}
+Result JSON EpisodeOfCare : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU3NDE0MDIyNzAwMA\"","lastModified":"2026-10-23T08:36:14.140227+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/203ff5a6-28c4-33cd-9b55-5e2145aa6e81/_history/MTc5Mjc0NDU3NDE0MDIyNzAwMA","status":"200 OK","resourceType":"Condition","resourceID":"203ff5a6-28c4-33cd-9b55-5e2145aa6e81"}},{"response":{"etag":"W/\"MTc5Mjc0NDU3NDE0MDIyNzAwMA\"","lastModified":"2026-10-23T08:36:14.140227+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/EpisodeOfCare/f045553d-52d5-3694-acd5-833532e81a4f/_history/MTc5Mjc0NDU3NDE0MDIyNzAwMA","status":"200 OK","resourceType":"EpisodeOfCare","resourceID":"f045553d-52d5-3694-acd5-833532e81a4f"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+2026-10-23 15:36:14  SATUSEHAT-BUNDLE  STEP   (25/29) Mengirim ResumeRajal ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+URL ResumeRajal : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON ResumeRajal : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Observation/4b10b16d-dba0-3f93-9d8d-7dfa3e842c31","resource":{"resourceType":"Observation","id":"4b10b16d-dba0-3f93-9d8d-7dfa3e842c31","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"survey","display":"Survey"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL RUTIN"},"request":{"method":"PUT","url":"Observation/4b10b16d-dba0-3f93-9d8d-7dfa3e842c31"}},{"fullUrl":"Observation/8b785274-4d52-3ac9-8702-b422320d93c6","resource":{"resourceType":"Observation","id":"8b785274-4d52-3ac9-8702-b422320d93c6","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL RUTIN"},"request":{"method":"PUT","url":"Observation/8b785274-4d52-3ac9-8702-b422320d93c6"}},{"fullUrl":"Observation/2cbb5677-e116-3de3-bb5c-e41f34e6884b","resource":{"resourceType":"Observation","id":"2cbb5677-e116-3de3-bb5c-e41f34e6884b","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs","display":"Vital Signs"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Tekanan Darah: 135/85 mmHg. Nadi: 106 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis"},"request":{"method":"PUT","url":"Observation/2cbb5677-e116-3de3-bb5c-e41f34e6884b"}},{"fullUrl":"Observation/b88fdde4-bfba-3b33-8fc1-3440e80286d1","resource":{"resourceType":"Observation","id":"b88fdde4-bfba-3b33-8fc1-3440e80286d1","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"K/U BAIK GDA 164"},"request":{"method":"PUT","url":"Observation/b88fdde4-bfba-3b33-8fc1-3440e80286d1"}},{"fullUrl":"Observation/2b6d5eb7-72c1-31e5-a149-466af115004d","resource":{"resourceType":"Observation","id":"2b6d5eb7-72c1-31e5-a149-466af115004d","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB METFORMIN TAB Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/2b6d5eb7-72c1-31e5-a149-466af115004d"}},{"fullUrl":"Observation/0cf4817f-4805-31ba-9959-53c9f86b0ff3","resource":{"resourceType":"Observation","id":"0cf4817f-4805-31ba-9959-53c9f86b0ff3","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"DM"},"request":{"method":"PUT","url":"Observation/0cf4817f-4805-31ba-9959-53c9f86b0ff3"}},{"fullUrl":"Observation/72bd0753-8660-3231-9b6e-bc8e24c40d2b","resource":{"resourceType":"Observation","id":"72bd0753-8660-3231-9b6e-bc8e24c40d2b","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"KONTROL TGL 23/10/2026"},"request":{"method":"PUT","url":"Observation/72bd0753-8660-3231-9b6e-bc8e24c40d2b"}},{"fullUrl":"Observation/a336672a-1ee9-39d6-bbcf-371e4ef9691d","resource":{"resourceType":"Observation","id":"a336672a-1ee9-39d6-bbcf-371e4ef9691d","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB METFORMIN TAB Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/a336672a-1ee9-39d6-bbcf-371e4ef9691d"}},{"fullUrl":"Observation/891b96ce-39bc-3100-83b1-63a4b02f9cc0","resource":{"resourceType":"Observation","id":"891b96ce-39bc-3100-83b1-63a4b02f9cc0","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"effectiveDateTime":"2026-09-22T09:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi."},"request":{"method":"PUT","url":"Observation/891b96ce-39bc-3100-83b1-63a4b02f9cc0"}},{"fullUrl":"Composition/9b7caca8-4bfc-3606-a52f-a9a1253a486c","resource":{"resourceType":"Composition","id":"9b7caca8-4bfc-3606-a52f-a9a1253a486c","identifier":{"system":"http://sys-ids.kemkes.go.id/composition/100065213","value":"RESRJL-2026/09/22/000002"},"status":"final","type":{"coding":[{"system":"http://loinc.org","code":"88645-7","display":"Outpatient hospital Discharge summary"}]},"category":[{"coding":[{"system":"http://loinc.org","code":"LP173421-1","display":"Report"}]}],"title":"Resume Medis Rawat Jalan","date":"2026-09-22T09:00:00+07:00","subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"author":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"custodian":{"reference":"Organization/100065213"},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resume Medis Rawat Jalan - INDARTIK</div>"},"section":[{"title":"Anamnesis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Anamnesis</div>"},"section":[{"title":"Keluhan Utama","code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL RUTIN</div>"},"entry":[{"reference":"Observation/4b10b16d-dba0-3f93-9d8d-7dfa3e842c31"}]},{"title":"Riwayat Penyakit Pribadi Sekarang","code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL RUTIN</div>"},"entry":[{"reference":"Observation/8b785274-4d52-3ac9-8702-b422320d93c6"}]},{"title":"Riwayat Penyakit Keluarga","code":{"coding":[{"system":"http://loinc.org","code":"10157-6","display":"History of family member diseases Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Alergi","code":{"coding":[{"system":"http://loinc.org","code":"48765-2","display":"Allergies and adverse reactions Document"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Pengobatan","code":{"coding":[{"system":"http://loinc.org","code":"10160-0","display":"History of Medication use Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Pemeriksaan Fisik","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Fisik</div>"},"section":[{"title":"Tanda Vital","code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Tekanan Darah: 135/85 mmHg. Nadi: 106 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis</div>"},"entry":[{"reference":"Observation/2cbb5677-e116-3de3-bb5c-e41f34e6884b"}]},{"title":"Pemeriksaan Fisik Head to Toe","code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">K/U BAIK GDA 164</div>"},"entry":[{"reference":"Observation/b88fdde4-bfba-3b33-8fc1-3440e80286d1"}]}]},{"title":"Pemeriksaan Fungsional","code":{"coding":[{"system":"http://loinc.org","code":"47420-5","display":"Functional status assessment note"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Tindakan / Prosedur (ICD-9)","code":{"coding":[{"system":"http://loinc.org","code":"47519-4","display":"Procedures and interventions"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Perencanaan Perawatan","code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB METFORMIN TAB Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/2b6d5eb7-72c1-31e5-a149-466af115004d"}]},{"title":"Pemeriksaan Penunjang","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Penunjang</div>"},"section":[{"title":"Hasil Pemeriksaan Laboratorium","code":{"coding":[{"system":"http://loinc.org","code":"11502-2","display":"Laboratory report"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Hasil Pemeriksaan Radiologi","code":{"coding":[{"system":"http://loinc.org","code":"18782-3","display":"Radiology Study observation (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diagnosis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diagnosis</div>"},"section":[{"title":"Diagnosis Akhir","code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">DM</div>"},"entry":[{"reference":"Observation/0cf4817f-4805-31ba-9959-53c9f86b0ff3"}]}]},{"title":"Imunisasi","code":{"coding":[{"system":"http://loinc.org","code":"11369-6","display":"History of Immunization Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Farmasi","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Farmasi</div>"},"section":[{"title":"Obat Saat Kunjungan","code":{"coding":[{"system":"http://loinc.org","code":"42346-7","display":"Medications on admission (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Obat Pulang","code":{"coding":[{"system":"http://loinc.org","code":"75311-1","display":"Discharge medications Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diet","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diet</div>"},"section":[{"title":"Rekomendasi Diet","code":{"coding":[{"system":"http://loinc.org","code":"42344-2","display":"Discharge diet (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Edukasi","code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">KONTROL TGL 23/10/2026</div>"},"entry":[{"reference":"Observation/72bd0753-8660-3231-9b6e-bc8e24c40d2b"}]},{"title":"Kondisi Saat Meninggalkan Rumah Sakit","code":{"coding":[{"system":"http://loinc.org","code":"10184-0","display":"Hospital discharge physical findings Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Rencana Tindak Lanjut","code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB METFORMIN TAB Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/a336672a-1ee9-39d6-bbcf-371e4ef9691d"}]},{"title":"Perjalanan Kunjungan Pasien","code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi.</div>"},"entry":[{"reference":"Observation/891b96ce-39bc-3100-83b1-63a4b02f9cc0"}]}]},"request":{"method":"PUT","url":"Composition/9b7caca8-4bfc-3606-a52f-a9a1253a486c"}}]}
+Error ResumeRajal Status Code: 400
+Error ResumeRajal Body: {"resourceType":"OperationOutcome","text":{"status":"generated"},"issue":[{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[0].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[1].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[2].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[3].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[4].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[5].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[6].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[7].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[8].resource.resourceType = Observation"]}]}
+2026-10-23 15:36:15  SATUSEHAT-BUNDLE  ERROR  [UPDATE] No.Rawat 2026/09/22/000002 : gagal kirim ResumeRajal : org.springframework.web.client.HttpClientErrorException: 400 Bad Request
+2026-10-23 15:36:15  SATUSEHAT-BUNDLE  STEP   (26/29) Mengirim Rencana Kontrol ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316066206790001
+URL RencanaKontrol : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON RencanaKontrol : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"ServiceRequest/7cb4bfb6-fd74-3a67-81ff-d6b4960931c3","resource":{"resourceType":"ServiceRequest","id":"7cb4bfb6-fd74-3a67-81ff-d6b4960931c3","identifier":[{"system":"http://sys-ids.kemkes.go.id/servicerequest/100065213","use":"official","value":"20260922000002"}],"status":"active","intent":"original-order","priority":"routine","category":[{"coding":[{"system":"http://snomed.info/sct","code":"3457005","display":"Patient referral"}]}],"code":{"coding":[{"system":"http://snomed.info/sct","code":"185389009","display":"Follow-up visit"}],"text":"Diperbolehkan Pulang"},"subject":{"reference":"Patient/P01714651792","display":"INDARTIK"},"encounter":{"reference":"Encounter/dbc7bb13-a8d3-4af7-aec9-f25f2d93fa45"},"occurrenceDateTime":"2026-09-22T09:00:00+07:00","authoredOn":"2026-09-22T09:00:00+07:00","requester":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"},"performer":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"reasonCode":[{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}]}],"locationReference":[{"reference":"Location/b3919df3-29cb-458d-9aca-ae0b809d72b3","display":"Location"}],"patientInstruction":"Diperbolehkan Pulang"},"request":{"method":"PUT","url":"ServiceRequest/7cb4bfb6-fd74-3a67-81ff-d6b4960931c3"}}]}
+Result JSON RencanaKontrol : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU3NzIwNTM4NTAwMA\"","lastModified":"2026-10-23T08:36:17.205385+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ServiceRequest/7cb4bfb6-fd74-3a67-81ff-d6b4960931c3/_history/MTc5Mjc0NDU3NzIwNTM4NTAwMA","status":"200 OK","resourceType":"ServiceRequest","resourceID":"7cb4bfb6-fd74-3a67-81ff-d6b4960931c3"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  STEP   (27/29) Mengirim Set Encounter E-Klaim ...
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  ERROR  [E-Klaim] No.Rawat 2026/09/22/000002 : gagal kirim satusehat_encounter_set : java.lang.StringIndexOutOfBoundsException: String index out of range: 67
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  INFO   [UPDATE] No.Rawat 2026/09/24/000006 | Pasien : MURDIONO | Dokter : dr. Suwarno, Sp.PD.FINASIM
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  INFO   [UPDATE] Mengirim 2 resource (Encounter, Condition:E11.9) ke https://api-satusehat.kemkes.go.id/fhir-r4/v1
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  INFO   [UPDATE] Request body :
+{
+  "resourceType" : "Bundle",
+  "type" : "transaction",
+  "entry" : [ {
+    "fullUrl" : "Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f",
+    "resource" : {
+      "resourceType" : "Encounter",
+      "status" : "finished",
+      "class" : {
+        "system" : "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code" : "AMB",
+        "display" : "ambulatory"
+      },
+      "subject" : {
+        "reference" : "Patient/P00310850170",
+        "display" : "MURDIONO"
+      },
+      "participant" : [ {
+        "type" : [ {
+          "coding" : [ {
+            "system" : "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+            "code" : "ATND",
+            "display" : "attender"
+          } ]
+        } ],
+        "individual" : {
+          "reference" : "Practitioner/10012160458",
+          "display" : "dr. Suwarno, Sp.PD.FINASIM"
+        }
+      } ],
+      "period" : {
+        "start" : "2026-09-24T07:09:52+07:00",
+        "end" : "2026-10-01T18:54:02+07:00"
+      },
+      "location" : [ {
+        "location" : {
+          "reference" : "Location/b3919df3-29cb-458d-9aca-ae0b809d72b3",
+          "display" : "Poliklinik Penyakit Dalam"
+        }
+      } ],
+      "statusHistory" : [ {
+        "status" : "arrived",
+        "period" : {
+          "start" : "2026-09-24T07:09:52+07:00",
+          "end" : "2026-09-24T07:09:52+07:00"
+        }
+      }, {
+        "status" : "in-progress",
+        "period" : {
+          "start" : "2026-09-24T07:09:52+07:00",
+          "end" : "2026-10-01T18:54:02+07:00"
+        }
+      }, {
+        "status" : "finished",
+        "period" : {
+          "start" : "2026-10-01T18:54:02+07:00",
+          "end" : "2026-10-01T18:54:02+07:00"
+        }
+      } ],
+      "classHistory" : [ {
+        "class" : {
+          "system" : "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code" : "AMB",
+          "display" : "ambulatory"
+        },
+        "period" : {
+          "start" : "2026-09-24T07:09:52+07:00",
+          "end" : "2026-10-01T18:54:02+07:00"
+        }
+      } ],
+      "serviceProvider" : {
+        "reference" : "Organization/100065213"
+      },
+      "identifier" : [ {
+        "system" : "http://sys-ids.kemkes.go.id/encounter/100065213",
+        "value" : "2026/09/24/000006"
+      } ],
+      "diagnosis" : [ {
+        "condition" : {
+          "reference" : "Condition/dc9eb1e0-750c-4b5f-830b-e0139a6f68bf",
+          "display" : "Non-insulin-dependent diabetes mellitus without complications"
+        },
+        "use" : {
+          "coding" : [ {
+            "system" : "http://terminology.hl7.org/CodeSystem/diagnosis-role",
+            "code" : "AD",
+            "display" : "Admission diagnosis"
+          } ]
+        },
+        "rank" : 1
+      } ],
+      "id" : "0fc89023-72bd-4a3d-b64a-0cb9c60e760f"
+    },
+    "request" : {
+      "method" : "PUT",
+      "url" : "Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"
+    }
+  }, {
+    "fullUrl" : "Condition/dc9eb1e0-750c-4b5f-830b-e0139a6f68bf",
+    "resource" : {
+      "resourceType" : "Condition",
+      "clinicalStatus" : {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code" : "active",
+          "display" : "Active"
+        } ]
+      },
+      "verificationStatus" : {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code" : "confirmed",
+          "display" : "Confirmed"
+        } ]
+      },
+      "category" : [ {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-category",
+          "code" : "encounter-diagnosis",
+          "display" : "Encounter Diagnosis"
+        } ]
+      } ],
+      "code" : {
+        "coding" : [ {
+          "system" : "http://hl7.org/fhir/sid/icd-10",
+          "code" : "E11.9",
+          "display" : "Non-insulin-dependent diabetes mellitus without complications"
+        } ]
+      },
+      "subject" : {
+        "reference" : "Patient/P00310850170",
+        "display" : "MURDIONO"
+      },
+      "encounter" : {
+        "reference" : "Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f",
+        "display" : "Diagnosa MURDIONO"
+      },
+      "recordedDate" : "2026-09-24T07:09:52+07:00",
+      "onsetDateTime" : "2026-09-24T07:09:52+07:00",
+      "recorder" : {
+        "reference" : "Practitioner/10012160458",
+        "display" : "dr. Suwarno, Sp.PD.FINASIM"
+      },
+      "asserter" : {
+        "reference" : "Patient/P00310850170",
+        "display" : "MURDIONO"
+      },
+      "id" : "dc9eb1e0-750c-4b5f-830b-e0139a6f68bf"
+    },
+    "request" : {
+      "method" : "PUT",
+      "url" : "Condition/dc9eb1e0-750c-4b5f-830b-e0139a6f68bf"
+    }
+  } ]
+}
+2026-10-23 15:36:17  SATUSEHAT-BUNDLE  STEP   Mengirim Bundle 2 resource, menunggu balasan server ...
+2026-10-23 15:36:18  SATUSEHAT-BUNDLE  OK     [UPDATE] Response diterima dari server (HTTP 200, 1004 ms) :
+{
+  "entry" : [ {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDU3ODcwMDgyODAwMA\"",
+      "lastModified" : "2026-10-23T08:36:18.700828+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f/_history/MTc5Mjc0NDU3ODcwMDgyODAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Encounter",
+      "resourceID" : "0fc89023-72bd-4a3d-b64a-0cb9c60e760f"
+    }
+  }, {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDU3ODcwMDgyODAwMA\"",
+      "lastModified" : "2026-10-23T08:36:18.700828+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/dc9eb1e0-750c-4b5f-830b-e0139a6f68bf/_history/MTc5Mjc0NDU3ODcwMDgyODAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Condition",
+      "resourceID" : "dc9eb1e0-750c-4b5f-830b-e0139a6f68bf"
+    }
+  } ],
+  "resourceType" : "Bundle",
+  "type" : "transaction-response",
+  "total" : 2
+}
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/24/000006' for key 'PRIMARY'
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/24/000006-E11.9-Ralan' for key 'PRIMARY'
+2026-10-23 15:36:18  SATUSEHAT-BUNDLE  OK     [UPDATE] No.Rawat 2026/09/24/000006 : Encounter & resource utama tersimpan (Encounter id = 0fc89023-72bd-4a3d-b64a-0cb9c60e760f).
+2026-10-23 15:36:18  SATUSEHAT-BUNDLE  STEP   (1/29) Mengirim Laporan Persalinan ...
+Notifikasi Laporan Persalinan : catatan_persalinan tidak ada untuk no_rawat 2026/09/24/000006. Dilewati.
+2026-10-23 15:36:18  SATUSEHAT-BUNDLE  STEP   (2/29) Mengirim FamilyMemberHistory ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (3/29) Mengirim Laporan Operasi ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (4/29) Mengirim Laporan Echo ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (5/29) Mengirim Laporan ESWL ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (6/29) Mengirim Laporan USG ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (7/29) Mengirim Laporan EKG ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (8/29) Mengirim Skrining TBC ...
+2026-10-23 15:36:19  SATUSEHAT-BUNDLE  STEP   (9/29) Mengirim Obat ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+Notifikasi Obat : tidak ada resource obat yang bisa dikirim untuk no_rawat 2026/09/24/000006.
+2026-10-23 15:36:20  SATUSEHAT-BUNDLE  STEP   (10/29) Mengirim Lab ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+Notifikasi Lab : order=PK202609240005 template=3602 (Glukosa Sewaktu (POCT)) dilewati. satu_sehat_mapping_lab belum dipetakan.
+2026-10-23 15:36:21  SATUSEHAT-BUNDLE  STEP   (11/29) Mengirim Radiologi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+2026-10-23 15:36:21  SATUSEHAT-BUNDLE  STEP   (12/29) Mengirim DICOM Radiologi ...
+Notifikasi citra radiologi : PORTDICOMROUTER tidak valid (). Dilewati.
+2026-10-23 15:36:21  SATUSEHAT-BUNDLE  STEP   (13/29) Mengirim Berkas DICOM ...
+Notifikasi kirim berkas DICOM bundle : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Table 'sik_migas.berkas_digital_perawatan_dicom' doesn't exist
+2026-10-23 15:36:21  SATUSEHAT-BUNDLE  STEP   (14/29) Mengirim Diet ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+2026-10-23 15:36:22  SATUSEHAT-BUNDLE  STEP   (15/29) Mengirim Prognosa ...
+2026-10-23 15:36:22  SATUSEHAT-BUNDLE  STEP   (16/29) Mengirim Telaah Farmasi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+URL Telaah Farmasi : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Total Telaah Farmasi : 1 (1 bundle).
+Result JSON Telaah Farmasi : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU4Mzk3NjE1MzAwMA\"","lastModified":"2026-10-23T08:36:23.976153+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/QuestionnaireResponse/9fab753c-b925-355c-8065-b7ab496149dd/_history/MTc5Mjc0NDU4Mzk3NjE1MzAwMA","status":"200 OK","resourceType":"QuestionnaireResponse","resourceID":"9fab753c-b925-355c-8065-b7ab496149dd"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:36:24  SATUSEHAT-BUNDLE  STEP   (17/29) Mengirim Goal ...
+2026-10-23 15:36:24  SATUSEHAT-BUNDLE  STEP   (18/29) Mengirim RiskAssessment ...
+Notifikasi RiskAssessment : skrining jatuh (no_rawat 2026/09/24/000006) belum diisi / pasien tidak ada. Dilewati.
+2026-10-23 15:36:24  SATUSEHAT-BUNDLE  STEP   (19/29) Mengirim Laporan Anestesi ...
+2026-10-23 15:36:24  SATUSEHAT-BUNDLE  STEP   (20/29) Mengirim Alkes ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+2026-10-23 15:36:24  SATUSEHAT-BUNDLE  STEP   (21/29) Mengirim Billing ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+Billing nama pasien (lokal dipakai) : 'MURDIONO'
+Notifikasi Billing : jenis peserta SEP 0156S0030926V000235 belum dipetakan => Coverage.class[group] dilewati. Petakan lewat menu Mapping Segmen Peserta Satu Sehat.
+Billing LEWATI (belum dipetakan KPTL) : rawat_jl_dr / RJBPPD - PEMERIKSAAN DOKTER SPESIALIS POLI PENYAKIT DALAM
+Billing 2026/09/24/000006 : 1 dari 2 tindakan DILEWATI (KPTL belum dipetakan / kode tak sah). Nilainya tidak masuk Invoice ? perbaiki mapping-nya lalu kirim ulang.
+URL Billing : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON Billing : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Account/12327944-a877-39bd-8de4-988a8bba1867","resource":{"resourceType":"Account","id":"12327944-a877-39bd-8de4-988a8bba1867","identifier":[{"system":"http://sys-ids.kemkes.go.id/account/100065213","use":"official","value":"2026/09/24/000006"}],"status":"active","type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ActCode","code":"PBILLACCT","display":"patient billing account"}],"text":"Tagihan Pasien"},"name":"Tagihan MURDIONO - 2026/09/24/000006","subject":[{"reference":"Patient/P00310850170","display":"MURDIONO"}],"servicePeriod":{"start":"2026-09-24T07:09:52+07:00","end":"2026-09-24T08:51:41+07:00"},"owner":{"reference":"Organization/100065213","display":"Klinik Utama Bhina Migas"},"description":"Akun Billing Pasien untuk Tarif, Pembiayaan, dan Penyesuaian"},"request":{"method":"PUT","url":"Account/12327944-a877-39bd-8de4-988a8bba1867"}},{"fullUrl":"ChargeItem/488a3dbc-32cd-3f22-b17a-ec44cfabffdc","resource":{"resourceType":"ChargeItem","id":"488a3dbc-32cd-3f22-b17a-ec44cfabffdc","identifier":[{"system":"http://sys-ids.kemkes.go.id/chargeitem/100065213","use":"official","value":"registrasi-2026/09/24/000006-Lama--2026-09-24-07:09:52"}],"status":"billable","code":{"coding":[{"system":"http://terminology.kemkes.go.id/CodeSystem/kptl","code":"15229.PS002","display":"Pendaftaran Pasien, Lama"}],"text":"Pendaftaran Pasien Lama"},"subject":{"reference":"Patient/P00310850170"},"context":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"occurrencePeriod":{"start":"2026-09-24T07:09:52+07:00","end":"2026-09-24T07:09:52+07:00"},"quantity":{"value":1},"account":[{"reference":"Account/12327944-a877-39bd-8de4-988a8bba1867"}],"extension":[{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/unitPrice","valueMoney":{"value":15000.0,"currency":"IDR"}},{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/totalPrice","valueMoney":{"value":15000.0,"currency":"IDR"}}]},"request":{"method":"PUT","url":"ChargeItem/488a3dbc-32cd-3f22-b17a-ec44cfabffdc"}}]}
+Result JSON Billing : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU4ODMxMjk4OTAwMA\"","lastModified":"2026-10-23T08:36:28.312989+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Account/12327944-a877-39bd-8de4-988a8bba1867/_history/MTc5Mjc0NDU4ODMxMjk4OTAwMA","status":"200 OK","resourceType":"Account","resourceID":"12327944-a877-39bd-8de4-988a8bba1867"}},{"response":{"etag":"W/\"MTc5Mjc0NDU4ODMxMjk4OTAwMA\"","lastModified":"2026-10-23T08:36:28.312989+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ChargeItem/488a3dbc-32cd-3f22-b17a-ec44cfabffdc/_history/MTc5Mjc0NDU4ODMxMjk4OTAwMA","status":"200 OK","resourceType":"ChargeItem","resourceID":"488a3dbc-32cd-3f22-b17a-ec44cfabffdc"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+URL PATCH Encounter : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f
+Billing PATCH Encounter.account OK (200) : 0fc89023-72bd-4a3d-b64a-0cb9c60e760f
+Cek ChargeItem terindeks (encounter=0fc89023-72bd-4a3d-b64a-0cb9c60e760f) total=13
+Rekonsiliasi billing 2026/09/24/000006 : nota=349680 terkirim=15000 selisih=334680 (4.3% tercakup)
+2026-10-23 15:36:33  SATUSEHAT-BUNDLE  STEP   (22/29) Mengirim ObatKronis ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+Notifikasi ObatKronis ambil : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Unknown column 'd.kode_brng' in 'SELECT'
+2026-10-23 15:36:35  SATUSEHAT-BUNDLE  STEP   (23/29) Mengirim PreAnestesi ...
+Notifikasi PreAnestesi : penilaian_pre_anestesi (no_rawat 2026/09/24/000006) belum diisi. Dilewati.
+2026-10-23 15:36:35  SATUSEHAT-BUNDLE  STEP   (24/29) Mengirim EpisodeOfCare ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+URL EpisodeOfCare : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON EpisodeOfCare : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Condition/28066416-63ce-3318-b4ff-a83bc9e22152","resource":{"resourceType":"Condition","id":"28066416-63ce-3318-b4ff-a83bc9e22152","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active","display":"Active"}]},"category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"encounter-diagnosis","display":"Encounter Diagnosis"}]}],"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}],"text":"Non-insulin-dependent diabetes mellitus without complications"},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"recordedDate":"2026-09-24T07:09:52+07:00"},"request":{"method":"PUT","url":"Condition/28066416-63ce-3318-b4ff-a83bc9e22152"}},{"fullUrl":"EpisodeOfCare/59aa0910-7f00-3238-953d-32d5bdbdc5a1","resource":{"resourceType":"EpisodeOfCare","id":"59aa0910-7f00-3238-953d-32d5bdbdc5a1","status":"active","statusHistory":[{"status":"active","period":{"start":"2026-09-24T07:09:52+07:00"}}],"diagnosis":[{"condition":{"reference":"Condition/28066416-63ce-3318-b4ff-a83bc9e22152"},"role":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/diagnosis-role","code":"AD","display":"Admission diagnosis"}]},"rank":1}],"patient":{"reference":"Patient/P00310850170","display":"MURDIONO"},"managingOrganization":{"reference":"Organization/100065213"},"period":{"start":"2026-09-24T07:09:52+07:00"},"careManager":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}},"request":{"method":"PUT","url":"EpisodeOfCare/59aa0910-7f00-3238-953d-32d5bdbdc5a1"}}]}
+Result JSON EpisodeOfCare : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDU5NzM4NTU1MjAwMA\"","lastModified":"2026-10-23T08:36:37.385552+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/28066416-63ce-3318-b4ff-a83bc9e22152/_history/MTc5Mjc0NDU5NzM4NTU1MjAwMA","status":"200 OK","resourceType":"Condition","resourceID":"28066416-63ce-3318-b4ff-a83bc9e22152"}},{"response":{"etag":"W/\"MTc5Mjc0NDU5NzM4NTU1MjAwMA\"","lastModified":"2026-10-23T08:36:37.385552+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/EpisodeOfCare/59aa0910-7f00-3238-953d-32d5bdbdc5a1/_history/MTc5Mjc0NDU5NzM4NTU1MjAwMA","status":"200 OK","resourceType":"EpisodeOfCare","resourceID":"59aa0910-7f00-3238-953d-32d5bdbdc5a1"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+2026-10-23 15:36:37  SATUSEHAT-BUNDLE  STEP   (25/29) Mengirim ResumeRajal ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+URL ResumeRajal : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON ResumeRajal : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Observation/c1a1307d-bbe7-32c5-8582-0619d55a554a","resource":{"resourceType":"Observation","id":"c1a1307d-bbe7-32c5-8582-0619d55a554a","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"survey","display":"Survey"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL"},"request":{"method":"PUT","url":"Observation/c1a1307d-bbe7-32c5-8582-0619d55a554a"}},{"fullUrl":"Observation/cf27140d-0fd7-3296-b19b-f8d8689bfb2c","resource":{"resourceType":"Observation","id":"cf27140d-0fd7-3296-b19b-f8d8689bfb2c","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL"},"request":{"method":"PUT","url":"Observation/cf27140d-0fd7-3296-b19b-f8d8689bfb2c"}},{"fullUrl":"Observation/4481de08-3f3e-372d-b1c4-0fdc98135a81","resource":{"resourceType":"Observation","id":"4481de08-3f3e-372d-b1c4-0fdc98135a81","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs","display":"Vital Signs"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Tekanan Darah: 126/74 mmHg. Nadi: 55 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis"},"request":{"method":"PUT","url":"Observation/4481de08-3f3e-372d-b1c4-0fdc98135a81"}},{"fullUrl":"Observation/1f8d48fa-d4be-382c-b712-1f0e4b8efb82","resource":{"resourceType":"Observation","id":"1f8d48fa-d4be-382c-b712-1f0e4b8efb82","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"K/U BAIK GDA 86"},"request":{"method":"PUT","url":"Observation/1f8d48fa-d4be-382c-b712-1f0e4b8efb82"}},{"fullUrl":"Observation/42a05883-54cd-3b3a-b9fe-5bb28ca89caa","resource":{"resourceType":"Observation","id":"42a05883-54cd-3b3a-b9fe-5bb28ca89caa","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/42a05883-54cd-3b3a-b9fe-5bb28ca89caa"}},{"fullUrl":"Observation/ec176d64-8efb-3fea-b849-a29f39a8a282","resource":{"resourceType":"Observation","id":"ec176d64-8efb-3fea-b849-a29f39a8a282","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"DM"},"request":{"method":"PUT","url":"Observation/ec176d64-8efb-3fea-b849-a29f39a8a282"}},{"fullUrl":"Observation/110821f5-1d69-30ed-86c9-53c3d992c05c","resource":{"resourceType":"Observation","id":"110821f5-1d69-30ed-86c9-53c3d992c05c","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"KONTROL TGL 28/10/2026"},"request":{"method":"PUT","url":"Observation/110821f5-1d69-30ed-86c9-53c3d992c05c"}},{"fullUrl":"Observation/0cf60d43-933e-318f-af3c-7c9635e72ea9","resource":{"resourceType":"Observation","id":"0cf60d43-933e-318f-af3c-7c9635e72ea9","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/0cf60d43-933e-318f-af3c-7c9635e72ea9"}},{"fullUrl":"Observation/0af4a25b-c2e0-374b-8c2f-34066620465a","resource":{"resourceType":"Observation","id":"0af4a25b-c2e0-374b-8c2f-34066620465a","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"effectiveDateTime":"2026-09-24T07:09:52+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi."},"request":{"method":"PUT","url":"Observation/0af4a25b-c2e0-374b-8c2f-34066620465a"}},{"fullUrl":"Composition/8bbf3907-c2e2-3a2e-8f8b-1525a391e3a3","resource":{"resourceType":"Composition","id":"8bbf3907-c2e2-3a2e-8f8b-1525a391e3a3","identifier":{"system":"http://sys-ids.kemkes.go.id/composition/100065213","value":"RESRJL-2026/09/24/000006"},"status":"final","type":{"coding":[{"system":"http://loinc.org","code":"88645-7","display":"Outpatient hospital Discharge summary"}]},"category":[{"coding":[{"system":"http://loinc.org","code":"LP173421-1","display":"Report"}]}],"title":"Resume Medis Rawat Jalan","date":"2026-09-24T07:09:52+07:00","subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"author":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"custodian":{"reference":"Organization/100065213"},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resume Medis Rawat Jalan - MURDIONO</div>"},"section":[{"title":"Anamnesis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Anamnesis</div>"},"section":[{"title":"Keluhan Utama","code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL</div>"},"entry":[{"reference":"Observation/c1a1307d-bbe7-32c5-8582-0619d55a554a"}]},{"title":"Riwayat Penyakit Pribadi Sekarang","code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL</div>"},"entry":[{"reference":"Observation/cf27140d-0fd7-3296-b19b-f8d8689bfb2c"}]},{"title":"Riwayat Penyakit Keluarga","code":{"coding":[{"system":"http://loinc.org","code":"10157-6","display":"History of family member diseases Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Alergi","code":{"coding":[{"system":"http://loinc.org","code":"48765-2","display":"Allergies and adverse reactions Document"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Pengobatan","code":{"coding":[{"system":"http://loinc.org","code":"10160-0","display":"History of Medication use Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Pemeriksaan Fisik","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Fisik</div>"},"section":[{"title":"Tanda Vital","code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Tekanan Darah: 126/74 mmHg. Nadi: 55 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis</div>"},"entry":[{"reference":"Observation/4481de08-3f3e-372d-b1c4-0fdc98135a81"}]},{"title":"Pemeriksaan Fisik Head to Toe","code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">K/U BAIK GDA 86</div>"},"entry":[{"reference":"Observation/1f8d48fa-d4be-382c-b712-1f0e4b8efb82"}]}]},{"title":"Pemeriksaan Fungsional","code":{"coding":[{"system":"http://loinc.org","code":"47420-5","display":"Functional status assessment note"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Tindakan / Prosedur (ICD-9)","code":{"coding":[{"system":"http://loinc.org","code":"47519-4","display":"Procedures and interventions"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Perencanaan Perawatan","code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/42a05883-54cd-3b3a-b9fe-5bb28ca89caa"}]},{"title":"Pemeriksaan Penunjang","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Penunjang</div>"},"section":[{"title":"Hasil Pemeriksaan Laboratorium","code":{"coding":[{"system":"http://loinc.org","code":"11502-2","display":"Laboratory report"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Hasil Pemeriksaan Radiologi","code":{"coding":[{"system":"http://loinc.org","code":"18782-3","display":"Radiology Study observation (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diagnosis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diagnosis</div>"},"section":[{"title":"Diagnosis Akhir","code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">DM</div>"},"entry":[{"reference":"Observation/ec176d64-8efb-3fea-b849-a29f39a8a282"}]}]},{"title":"Imunisasi","code":{"coding":[{"system":"http://loinc.org","code":"11369-6","display":"History of Immunization Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Farmasi","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Farmasi</div>"},"section":[{"title":"Obat Saat Kunjungan","code":{"coding":[{"system":"http://loinc.org","code":"42346-7","display":"Medications on admission (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Obat Pulang","code":{"coding":[{"system":"http://loinc.org","code":"75311-1","display":"Discharge medications Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diet","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diet</div>"},"section":[{"title":"Rekomendasi Diet","code":{"coding":[{"system":"http://loinc.org","code":"42344-2","display":"Discharge diet (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Edukasi","code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">KONTROL TGL 28/10/2026</div>"},"entry":[{"reference":"Observation/110821f5-1d69-30ed-86c9-53c3d992c05c"}]},{"title":"Kondisi Saat Meninggalkan Rumah Sakit","code":{"coding":[{"system":"http://loinc.org","code":"10184-0","display":"Hospital discharge physical findings Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Rencana Tindak Lanjut","code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/0cf60d43-933e-318f-af3c-7c9635e72ea9"}]},{"title":"Perjalanan Kunjungan Pasien","code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi.</div>"},"entry":[{"reference":"Observation/0af4a25b-c2e0-374b-8c2f-34066620465a"}]}]},"request":{"method":"PUT","url":"Composition/8bbf3907-c2e2-3a2e-8f8b-1525a391e3a3"}}]}
+Error ResumeRajal Status Code: 400
+Error ResumeRajal Body: {"resourceType":"OperationOutcome","text":{"status":"generated"},"issue":[{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[0].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[1].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[2].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[3].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[4].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[5].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[6].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[7].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[8].resource.resourceType = Observation"]}]}
+2026-10-23 15:36:39  SATUSEHAT-BUNDLE  ERROR  [UPDATE] No.Rawat 2026/09/24/000006 : gagal kirim ResumeRajal : org.springframework.web.client.HttpClientErrorException: 400 Bad Request
+2026-10-23 15:36:39  SATUSEHAT-BUNDLE  STEP   (26/29) Mengirim Rencana Kontrol ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316052104610003
+URL RencanaKontrol : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON RencanaKontrol : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"ServiceRequest/2951498d-9843-3742-8025-141b2fe5e362","resource":{"resourceType":"ServiceRequest","id":"2951498d-9843-3742-8025-141b2fe5e362","identifier":[{"system":"http://sys-ids.kemkes.go.id/servicerequest/100065213","use":"official","value":"20260924000006"}],"status":"active","intent":"original-order","priority":"routine","category":[{"coding":[{"system":"http://snomed.info/sct","code":"3457005","display":"Patient referral"}]}],"code":{"coding":[{"system":"http://snomed.info/sct","code":"185389009","display":"Follow-up visit"}],"text":"Diperbolehkan Pulang"},"subject":{"reference":"Patient/P00310850170","display":"MURDIONO"},"encounter":{"reference":"Encounter/0fc89023-72bd-4a3d-b64a-0cb9c60e760f"},"occurrenceDateTime":"2026-09-24T07:09:52+07:00","authoredOn":"2026-09-24T07:09:52+07:00","requester":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"},"performer":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"reasonCode":[{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}]}],"locationReference":[{"reference":"Location/b3919df3-29cb-458d-9aca-ae0b809d72b3","display":"Location"}],"patientInstruction":"Diperbolehkan Pulang"},"request":{"method":"PUT","url":"ServiceRequest/2951498d-9843-3742-8025-141b2fe5e362"}}]}
+Result JSON RencanaKontrol : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYwMDI3OTk3MTAwMA\"","lastModified":"2026-10-23T08:36:40.279971+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ServiceRequest/2951498d-9843-3742-8025-141b2fe5e362/_history/MTc5Mjc0NDYwMDI3OTk3MTAwMA","status":"200 OK","resourceType":"ServiceRequest","resourceID":"2951498d-9843-3742-8025-141b2fe5e362"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:36:40  SATUSEHAT-BUNDLE  STEP   (27/29) Mengirim Set Encounter E-Klaim ...
+2026-10-23 15:36:40  SATUSEHAT-BUNDLE  ERROR  [E-Klaim] No.Rawat 2026/09/24/000006 : gagal kirim satusehat_encounter_set : java.lang.StringIndexOutOfBoundsException: String index out of range: 67
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+2026-10-23 15:36:41  SATUSEHAT-BUNDLE  INFO   [UPDATE] No.Rawat 2026/09/24/000007 | Pasien : MURDIMAN | Dokter : dr. Suwarno, Sp.PD.FINASIM
+2026-10-23 15:36:41  SATUSEHAT-BUNDLE  INFO   [UPDATE] Mengirim 2 resource (Encounter, Condition:E11.9) ke https://api-satusehat.kemkes.go.id/fhir-r4/v1
+2026-10-23 15:36:41  SATUSEHAT-BUNDLE  INFO   [UPDATE] Request body :
+{
+  "resourceType" : "Bundle",
+  "type" : "transaction",
+  "entry" : [ {
+    "fullUrl" : "Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4",
+    "resource" : {
+      "resourceType" : "Encounter",
+      "status" : "finished",
+      "class" : {
+        "system" : "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+        "code" : "AMB",
+        "display" : "ambulatory"
+      },
+      "subject" : {
+        "reference" : "Patient/P00453036130",
+        "display" : "MURDIMAN"
+      },
+      "participant" : [ {
+        "type" : [ {
+          "coding" : [ {
+            "system" : "http://terminology.hl7.org/CodeSystem/v3-ParticipationType",
+            "code" : "ATND",
+            "display" : "attender"
+          } ]
+        } ],
+        "individual" : {
+          "reference" : "Practitioner/10012160458",
+          "display" : "dr. Suwarno, Sp.PD.FINASIM"
+        }
+      } ],
+      "period" : {
+        "start" : "2026-09-24T08:00:00+07:00",
+        "end" : "2026-10-01T18:50:50+07:00"
+      },
+      "location" : [ {
+        "location" : {
+          "reference" : "Location/b3919df3-29cb-458d-9aca-ae0b809d72b3",
+          "display" : "Poliklinik Penyakit Dalam"
+        }
+      } ],
+      "statusHistory" : [ {
+        "status" : "arrived",
+        "period" : {
+          "start" : "2026-09-24T08:00:00+07:00",
+          "end" : "2026-09-24T08:00:00+07:00"
+        }
+      }, {
+        "status" : "in-progress",
+        "period" : {
+          "start" : "2026-09-24T08:00:00+07:00",
+          "end" : "2026-10-01T18:50:50+07:00"
+        }
+      }, {
+        "status" : "finished",
+        "period" : {
+          "start" : "2026-10-01T18:50:50+07:00",
+          "end" : "2026-10-01T18:50:50+07:00"
+        }
+      } ],
+      "classHistory" : [ {
+        "class" : {
+          "system" : "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code" : "AMB",
+          "display" : "ambulatory"
+        },
+        "period" : {
+          "start" : "2026-09-24T08:00:00+07:00",
+          "end" : "2026-10-01T18:50:50+07:00"
+        }
+      } ],
+      "serviceProvider" : {
+        "reference" : "Organization/100065213"
+      },
+      "identifier" : [ {
+        "system" : "http://sys-ids.kemkes.go.id/encounter/100065213",
+        "value" : "2026/09/24/000007"
+      } ],
+      "diagnosis" : [ {
+        "condition" : {
+          "reference" : "Condition/4dc383c3-d004-40cd-a584-efd92467cab9",
+          "display" : "Non-insulin-dependent diabetes mellitus without complications"
+        },
+        "use" : {
+          "coding" : [ {
+            "system" : "http://terminology.hl7.org/CodeSystem/diagnosis-role",
+            "code" : "AD",
+            "display" : "Admission diagnosis"
+          } ]
+        },
+        "rank" : 1
+      } ],
+      "id" : "4308d8a2-7f6c-4f55-921e-6289dab4c4c4"
+    },
+    "request" : {
+      "method" : "PUT",
+      "url" : "Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"
+    }
+  }, {
+    "fullUrl" : "Condition/4dc383c3-d004-40cd-a584-efd92467cab9",
+    "resource" : {
+      "resourceType" : "Condition",
+      "clinicalStatus" : {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-clinical",
+          "code" : "active",
+          "display" : "Active"
+        } ]
+      },
+      "verificationStatus" : {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+          "code" : "confirmed",
+          "display" : "Confirmed"
+        } ]
+      },
+      "category" : [ {
+        "coding" : [ {
+          "system" : "http://terminology.hl7.org/CodeSystem/condition-category",
+          "code" : "encounter-diagnosis",
+          "display" : "Encounter Diagnosis"
+        } ]
+      } ],
+      "code" : {
+        "coding" : [ {
+          "system" : "http://hl7.org/fhir/sid/icd-10",
+          "code" : "E11.9",
+          "display" : "Non-insulin-dependent diabetes mellitus without complications"
+        } ]
+      },
+      "subject" : {
+        "reference" : "Patient/P00453036130",
+        "display" : "MURDIMAN"
+      },
+      "encounter" : {
+        "reference" : "Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4",
+        "display" : "Diagnosa MURDIMAN"
+      },
+      "recordedDate" : "2026-09-24T08:00:00+07:00",
+      "onsetDateTime" : "2026-09-24T08:00:00+07:00",
+      "recorder" : {
+        "reference" : "Practitioner/10012160458",
+        "display" : "dr. Suwarno, Sp.PD.FINASIM"
+      },
+      "asserter" : {
+        "reference" : "Patient/P00453036130",
+        "display" : "MURDIMAN"
+      },
+      "id" : "4dc383c3-d004-40cd-a584-efd92467cab9"
+    },
+    "request" : {
+      "method" : "PUT",
+      "url" : "Condition/4dc383c3-d004-40cd-a584-efd92467cab9"
+    }
+  } ]
+}
+2026-10-23 15:36:41  SATUSEHAT-BUNDLE  STEP   Mengirim Bundle 2 resource, menunggu balasan server ...
+2026-10-23 15:36:42  SATUSEHAT-BUNDLE  OK     [UPDATE] Response diterima dari server (HTTP 200, 1049 ms) :
+{
+  "entry" : [ {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDYwMjE1NTU4NjAwMA\"",
+      "lastModified" : "2026-10-23T08:36:42.155586+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4/_history/MTc5Mjc0NDYwMjE1NTU4NjAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Encounter",
+      "resourceID" : "4308d8a2-7f6c-4f55-921e-6289dab4c4c4"
+    }
+  }, {
+    "response" : {
+      "etag" : "W/\"MTc5Mjc0NDYwMjE1NTU4NjAwMA\"",
+      "lastModified" : "2026-10-23T08:36:42.155586+00:00",
+      "location" : "https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/4dc383c3-d004-40cd-a584-efd92467cab9/_history/MTc5Mjc0NDYwMjE1NTU4NjAwMA",
+      "status" : "200 OK",
+      "resourceType" : "Condition",
+      "resourceID" : "4dc383c3-d004-40cd-a584-efd92467cab9"
+    }
+  } ],
+  "resourceType" : "Bundle",
+  "type" : "transaction-response",
+  "total" : 2
+}
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/24/000007' for key 'PRIMARY'
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '2026/09/24/000007-E11.9-Ralan' for key 'PRIMARY'
+2026-10-23 15:36:42  SATUSEHAT-BUNDLE  OK     [UPDATE] No.Rawat 2026/09/24/000007 : Encounter & resource utama tersimpan (Encounter id = 4308d8a2-7f6c-4f55-921e-6289dab4c4c4).
+2026-10-23 15:36:42  SATUSEHAT-BUNDLE  STEP   (1/29) Mengirim Laporan Persalinan ...
+Notifikasi Laporan Persalinan : catatan_persalinan tidak ada untuk no_rawat 2026/09/24/000007. Dilewati.
+2026-10-23 15:36:42  SATUSEHAT-BUNDLE  STEP   (2/29) Mengirim FamilyMemberHistory ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+2026-10-23 15:36:42  SATUSEHAT-BUNDLE  STEP   (3/29) Mengirim Laporan Operasi ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (4/29) Mengirim Laporan Echo ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (5/29) Mengirim Laporan ESWL ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (6/29) Mengirim Laporan USG ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (7/29) Mengirim Laporan EKG ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (8/29) Mengirim Skrining TBC ...
+2026-10-23 15:36:43  SATUSEHAT-BUNDLE  STEP   (9/29) Mengirim Obat ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+URL Obat : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Total resource obat : 4 -> dikirim per 25 (chunk).
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '202609240009-B000000231' for key 'PRIMARY'
+Notifikasi : com.mysql.jdbc.exceptions.jdbc4.MySQLIntegrityConstraintViolationException: Duplicate entry '202609240009-B000000231' for key 'PRIMARY'
+Result Obat chunk 1 : 4/4 resource 2xx.
+Notifikasi Obat : selesai. 4/4 resource obat berhasil (2xx).
+2026-10-23 15:36:44  SATUSEHAT-BUNDLE  STEP   (10/29) Mengirim Lab ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+Notifikasi Lab : order=PK202609240010 template=3535 (Glukosa Darah Puasa ) dilewati. satu_sehat_mapping_lab belum dipetakan.
+Notifikasi Lab : order=PK202609240010 template=3537 (HbA1`c) dilewati. satu_sehat_mapping_lab belum dipetakan.
+2026-10-23 15:36:45  SATUSEHAT-BUNDLE  STEP   (11/29) Mengirim Radiologi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+2026-10-23 15:36:46  SATUSEHAT-BUNDLE  STEP   (12/29) Mengirim DICOM Radiologi ...
+Notifikasi citra radiologi : PORTDICOMROUTER tidak valid (). Dilewati.
+2026-10-23 15:36:46  SATUSEHAT-BUNDLE  STEP   (13/29) Mengirim Berkas DICOM ...
+Notifikasi kirim berkas DICOM bundle : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Table 'sik_migas.berkas_digital_perawatan_dicom' doesn't exist
+2026-10-23 15:36:46  SATUSEHAT-BUNDLE  STEP   (14/29) Mengirim Diet ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+2026-10-23 15:36:47  SATUSEHAT-BUNDLE  STEP   (15/29) Mengirim Prognosa ...
+2026-10-23 15:36:47  SATUSEHAT-BUNDLE  STEP   (16/29) Mengirim Telaah Farmasi ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+URL Telaah Farmasi : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Total Telaah Farmasi : 1 (1 bundle).
+Result JSON Telaah Farmasi : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYwOTg4Mjg4NDAwMA\"","lastModified":"2026-10-23T08:36:49.882884+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/QuestionnaireResponse/406768a5-a996-3b19-98b7-401558328897/_history/MTc5Mjc0NDYwOTg4Mjg4NDAwMA","status":"200 OK","resourceType":"QuestionnaireResponse","resourceID":"406768a5-a996-3b19-98b7-401558328897"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:36:50  SATUSEHAT-BUNDLE  STEP   (17/29) Mengirim Goal ...
+2026-10-23 15:36:50  SATUSEHAT-BUNDLE  STEP   (18/29) Mengirim RiskAssessment ...
+Notifikasi RiskAssessment : skrining jatuh (no_rawat 2026/09/24/000007) belum diisi / pasien tidak ada. Dilewati.
+2026-10-23 15:36:50  SATUSEHAT-BUNDLE  STEP   (19/29) Mengirim Laporan Anestesi ...
+2026-10-23 15:36:50  SATUSEHAT-BUNDLE  STEP   (20/29) Mengirim Alkes ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+2026-10-23 15:36:50  SATUSEHAT-BUNDLE  STEP   (21/29) Mengirim Billing ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+Billing nama pasien (lokal dipakai) : 'MURDIMAN'
+Notifikasi Billing : jenis peserta SEP 0156S0030926V000242 belum dipetakan => Coverage.class[group] dilewati. Petakan lewat menu Mapping Segmen Peserta Satu Sehat.
+Billing LEWATI (belum dipetakan KPTL) : rawat_jl_dr / RJBPPD - PEMERIKSAAN DOKTER SPESIALIS POLI PENYAKIT DALAM
+Billing 2026/09/24/000007 : 1 dari 2 tindakan DILEWATI (KPTL belum dipetakan / kode tak sah). Nilainya tidak masuk Invoice ? perbaiki mapping-nya lalu kirim ulang.
+URL Billing : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON Billing : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Account/25266c58-1980-3afd-bc1b-e7df28cb9fc5","resource":{"resourceType":"Account","id":"25266c58-1980-3afd-bc1b-e7df28cb9fc5","identifier":[{"system":"http://sys-ids.kemkes.go.id/account/100065213","use":"official","value":"2026/09/24/000007"}],"status":"active","type":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ActCode","code":"PBILLACCT","display":"patient billing account"}],"text":"Tagihan Pasien"},"name":"Tagihan MURDIMAN - 2026/09/24/000007","subject":[{"reference":"Patient/P00453036130","display":"MURDIMAN"}],"servicePeriod":{"start":"2026-09-24T08:00:00+07:00","end":"2026-09-24T10:11:48+07:00"},"owner":{"reference":"Organization/100065213","display":"Klinik Utama Bhina Migas"},"description":"Akun Billing Pasien untuk Tarif, Pembiayaan, dan Penyesuaian"},"request":{"method":"PUT","url":"Account/25266c58-1980-3afd-bc1b-e7df28cb9fc5"}},{"fullUrl":"ChargeItem/358e8f60-0185-3659-93c6-47f6d262ab6e","resource":{"resourceType":"ChargeItem","id":"358e8f60-0185-3659-93c6-47f6d262ab6e","identifier":[{"system":"http://sys-ids.kemkes.go.id/chargeitem/100065213","use":"official","value":"registrasi-2026/09/24/000007-Lama--2026-09-24-08:00:00"}],"status":"billable","code":{"coding":[{"system":"http://terminology.kemkes.go.id/CodeSystem/kptl","code":"15229.PS002","display":"Pendaftaran Pasien, Lama"}],"text":"Pendaftaran Pasien Lama"},"subject":{"reference":"Patient/P00453036130"},"context":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"occurrencePeriod":{"start":"2026-09-24T08:00:00+07:00","end":"2026-09-24T08:00:00+07:00"},"quantity":{"value":1},"account":[{"reference":"Account/25266c58-1980-3afd-bc1b-e7df28cb9fc5"}],"extension":[{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/unitPrice","valueMoney":{"value":15000.0,"currency":"IDR"}},{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/totalPrice","valueMoney":{"value":15000.0,"currency":"IDR"}}]},"request":{"method":"PUT","url":"ChargeItem/358e8f60-0185-3659-93c6-47f6d262ab6e"}}]}
+Result JSON Billing : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYxNjMwMjUyMzAwMA\"","lastModified":"2026-10-23T08:36:56.302523+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Account/25266c58-1980-3afd-bc1b-e7df28cb9fc5/_history/MTc5Mjc0NDYxNjMwMjUyMzAwMA","status":"200 OK","resourceType":"Account","resourceID":"25266c58-1980-3afd-bc1b-e7df28cb9fc5"}},{"response":{"etag":"W/\"MTc5Mjc0NDYxNjMwMjUyMzAwMA\"","lastModified":"2026-10-23T08:36:56.302523+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ChargeItem/358e8f60-0185-3659-93c6-47f6d262ab6e/_history/MTc5Mjc0NDYxNjMwMjUyMzAwMA","status":"200 OK","resourceType":"ChargeItem","resourceID":"358e8f60-0185-3659-93c6-47f6d262ab6e"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+URL Billing : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON Billing : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"ChargeItem/916a824c-97a4-38c2-907f-cf8d33935b6d","resource":{"resourceType":"ChargeItem","id":"916a824c-97a4-38c2-907f-cf8d33935b6d","identifier":[{"system":"http://sys-ids.kemkes.go.id/chargeitem/100065213","use":"official","value":"obat-2026/09/24/000007-B000000231-2026-09-24-10:11:48"}],"status":"billable","code":{"coding":[{"system":"http://sys-ids.kemkes.go.id/kfa","code":"93009676","display":"Mecobalamin 500 mcg Kapsul (MULIA FARMA SUCI)"}],"text":"MECOBALAMIN CAPS"},"subject":{"reference":"Patient/P00453036130"},"context":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"occurrencePeriod":{"start":"2026-09-24T10:11:48+07:00","end":"2026-09-24T10:11:48+07:00"},"quantity":{"value":30},"account":[{"reference":"Account/25266c58-1980-3afd-bc1b-e7df28cb9fc5"}],"extension":[{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/unitPrice","valueMoney":{"value":1074.0,"currency":"IDR"}},{"url":"https://fhir.kemkes.go.id/r4/StructureDefinition/totalPrice","valueMoney":{"value":32220.0,"currency":"IDR"}}]},"request":{"method":"PUT","url":"ChargeItem/916a824c-97a4-38c2-907f-cf8d33935b6d"}}]}
+Result JSON Billing : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYxNzQyMTEwNTAwMA\"","lastModified":"2026-10-23T08:36:57.421105+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ChargeItem/916a824c-97a4-38c2-907f-cf8d33935b6d/_history/MTc5Mjc0NDYxNzQyMTEwNTAwMA","status":"200 OK","resourceType":"ChargeItem","resourceID":"916a824c-97a4-38c2-907f-cf8d33935b6d"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+Billing obat: 1 terkirim (1 transaksi).
+URL PATCH Encounter : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4
+Billing PATCH Encounter.account OK (200) : 4308d8a2-7f6c-4f55-921e-6289dab4c4c4
+Cek ChargeItem terindeks (encounter=4308d8a2-7f6c-4f55-921e-6289dab4c4c4) total=13
+Rekonsiliasi billing 2026/09/24/000007 : nota=416335 terkirim=47220 selisih=369115 (11.3% tercakup)
+2026-10-23 15:37:03  SATUSEHAT-BUNDLE  STEP   (22/29) Mengirim ObatKronis ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+Notifikasi ObatKronis ambil : com.mysql.jdbc.exceptions.jdbc4.MySQLSyntaxErrorException: Unknown column 'd.kode_brng' in 'SELECT'
+2026-10-23 15:37:03  SATUSEHAT-BUNDLE  STEP   (23/29) Mengirim PreAnestesi ...
+Notifikasi PreAnestesi : penilaian_pre_anestesi (no_rawat 2026/09/24/000007) belum diisi. Dilewati.
+2026-10-23 15:37:03  SATUSEHAT-BUNDLE  STEP   (24/29) Mengirim EpisodeOfCare ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+URL EpisodeOfCare : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON EpisodeOfCare : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Condition/e7056501-afe9-333a-8097-58a42920f5c8","resource":{"resourceType":"Condition","id":"e7056501-afe9-333a-8097-58a42920f5c8","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active","display":"Active"}]},"category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"encounter-diagnosis","display":"Encounter Diagnosis"}]}],"code":{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}],"text":"Non-insulin-dependent diabetes mellitus without complications"},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"recordedDate":"2026-09-24T08:00:00+07:00"},"request":{"method":"PUT","url":"Condition/e7056501-afe9-333a-8097-58a42920f5c8"}},{"fullUrl":"EpisodeOfCare/4dcfaafe-43f3-316c-98ab-c1b2d34b910b","resource":{"resourceType":"EpisodeOfCare","id":"4dcfaafe-43f3-316c-98ab-c1b2d34b910b","status":"active","statusHistory":[{"status":"active","period":{"start":"2026-09-24T08:00:00+07:00"}}],"diagnosis":[{"condition":{"reference":"Condition/e7056501-afe9-333a-8097-58a42920f5c8"},"role":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/diagnosis-role","code":"AD","display":"Admission diagnosis"}]},"rank":1}],"patient":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"managingOrganization":{"reference":"Organization/100065213"},"period":{"start":"2026-09-24T08:00:00+07:00"},"careManager":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}},"request":{"method":"PUT","url":"EpisodeOfCare/4dcfaafe-43f3-316c-98ab-c1b2d34b910b"}}]}
+Result JSON EpisodeOfCare : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYyNDg1OTUxNTAwMA\"","lastModified":"2026-10-23T08:37:04.859515+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/Condition/e7056501-afe9-333a-8097-58a42920f5c8/_history/MTc5Mjc0NDYyNDg1OTUxNTAwMA","status":"200 OK","resourceType":"Condition","resourceID":"e7056501-afe9-333a-8097-58a42920f5c8"}},{"response":{"etag":"W/\"MTc5Mjc0NDYyNDg1OTUxNTAwMA\"","lastModified":"2026-10-23T08:37:04.859515+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/EpisodeOfCare/4dcfaafe-43f3-316c-98ab-c1b2d34b910b/_history/MTc5Mjc0NDYyNDg1OTUxNTAwMA","status":"200 OK","resourceType":"EpisodeOfCare","resourceID":"4dcfaafe-43f3-316c-98ab-c1b2d34b910b"}}],"resourceType":"Bundle","type":"transaction-response","total":2}
+2026-10-23 15:37:05  SATUSEHAT-BUNDLE  STEP   (25/29) Mengirim ResumeRajal ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+URL ResumeRajal : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON ResumeRajal : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"Observation/40e0e7b2-cfe7-34af-8c7e-dcbf40e3e126","resource":{"resourceType":"Observation","id":"40e0e7b2-cfe7-34af-8c7e-dcbf40e3e126","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"survey","display":"Survey"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL PUNGGUNG TERASA PEGAL PEGAL"},"request":{"method":"PUT","url":"Observation/40e0e7b2-cfe7-34af-8c7e-dcbf40e3e126"}},{"fullUrl":"Observation/765164eb-29c0-3750-898f-a20878af02da","resource":{"resourceType":"Observation","id":"765164eb-29c0-3750-898f-a20878af02da","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"PX KONTROL PUNGGUNG TERASA PEGAL PEGAL"},"request":{"method":"PUT","url":"Observation/765164eb-29c0-3750-898f-a20878af02da"}},{"fullUrl":"Observation/86494eba-6f96-3e92-9764-5d69211c23f7","resource":{"resourceType":"Observation","id":"86494eba-6f96-3e92-9764-5d69211c23f7","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"vital-signs","display":"Vital Signs"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Tekanan Darah: 121/76 mmHg. Nadi: 65 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis"},"request":{"method":"PUT","url":"Observation/86494eba-6f96-3e92-9764-5d69211c23f7"}},{"fullUrl":"Observation/4c661ed1-3443-37b3-bb05-53eb82b33626","resource":{"resourceType":"Observation","id":"4c661ed1-3443-37b3-bb05-53eb82b33626","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"K/U BAIK GDP : 106 HBA1C = 7.3"},"request":{"method":"PUT","url":"Observation/4c661ed1-3443-37b3-bb05-53eb82b33626"}},{"fullUrl":"Observation/04344722-97d4-3aff-9a58-e3c8474335e6","resource":{"resourceType":"Observation","id":"04344722-97d4-3aff-9a58-e3c8474335e6","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : SANSULIN LOG-G Jumlah 1 Aturan Pakai 10UNIT GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB PIOGLITAZONE 30 MG TAB Jumlah 30 Aturan Pakai 1X1TAB MECOBALAMIN CAPS Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/04344722-97d4-3aff-9a58-e3c8474335e6"}},{"fullUrl":"Observation/c5b7bee3-916e-3d0f-ac4a-6d341bad6d51","resource":{"resourceType":"Observation","id":"c5b7bee3-916e-3d0f-ac4a-6d341bad6d51","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"DM"},"request":{"method":"PUT","url":"Observation/c5b7bee3-916e-3d0f-ac4a-6d341bad6d51"}},{"fullUrl":"Observation/a7957004-4d0d-310a-8d7d-cf0791fc4f0d","resource":{"resourceType":"Observation","id":"a7957004-4d0d-310a-8d7d-cf0791fc4f0d","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"KONTROL TGL 28/10/2026"},"request":{"method":"PUT","url":"Observation/a7957004-4d0d-310a-8d7d-cf0791fc4f0d"}},{"fullUrl":"Observation/faa24b72-4f58-394d-8562-5e94e835f3f1","resource":{"resourceType":"Observation","id":"faa24b72-4f58-394d-8562-5e94e835f3f1","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Resep : SANSULIN LOG-G Jumlah 1 Aturan Pakai 10UNIT GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB PIOGLITAZONE 30 MG TAB Jumlah 30 Aturan Pakai 1X1TAB MECOBALAMIN CAPS Jumlah 30 Aturan Pakai 1X1TAB"},"request":{"method":"PUT","url":"Observation/faa24b72-4f58-394d-8562-5e94e835f3f1"}},{"fullUrl":"Observation/89f2e29e-9aed-3563-9bef-c71301c48303","resource":{"resourceType":"Observation","id":"89f2e29e-9aed-3563-9bef-c71301c48303","status":"final","category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/observation-category","code":"exam","display":"Exam"}]}],"code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"effectiveDateTime":"2026-09-24T08:00:00+07:00","performer":[{"reference":"Practitioner/10012160458"}],"valueString":"Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi."},"request":{"method":"PUT","url":"Observation/89f2e29e-9aed-3563-9bef-c71301c48303"}},{"fullUrl":"Composition/06ff12f0-b5f5-36fb-a6d8-38af255e2c71","resource":{"resourceType":"Composition","id":"06ff12f0-b5f5-36fb-a6d8-38af255e2c71","identifier":{"system":"http://sys-ids.kemkes.go.id/composition/100065213","value":"RESRJL-2026/09/24/000007"},"status":"final","type":{"coding":[{"system":"http://loinc.org","code":"88645-7","display":"Outpatient hospital Discharge summary"}]},"category":[{"coding":[{"system":"http://loinc.org","code":"LP173421-1","display":"Report"}]}],"title":"Resume Medis Rawat Jalan","date":"2026-09-24T08:00:00+07:00","subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"author":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"custodian":{"reference":"Organization/100065213"},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resume Medis Rawat Jalan - MURDIMAN</div>"},"section":[{"title":"Anamnesis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Anamnesis</div>"},"section":[{"title":"Keluhan Utama","code":{"coding":[{"system":"http://loinc.org","code":"10154-3","display":"Chief complaint Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL PUNGGUNG TERASA PEGAL PEGAL</div>"},"entry":[{"reference":"Observation/40e0e7b2-cfe7-34af-8c7e-dcbf40e3e126"}]},{"title":"Riwayat Penyakit Pribadi Sekarang","code":{"coding":[{"system":"http://loinc.org","code":"10164-2","display":"History of Present illness Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">PX KONTROL PUNGGUNG TERASA PEGAL PEGAL</div>"},"entry":[{"reference":"Observation/765164eb-29c0-3750-898f-a20878af02da"}]},{"title":"Riwayat Penyakit Keluarga","code":{"coding":[{"system":"http://loinc.org","code":"10157-6","display":"History of family member diseases Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Alergi","code":{"coding":[{"system":"http://loinc.org","code":"48765-2","display":"Allergies and adverse reactions Document"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Riwayat Pengobatan","code":{"coding":[{"system":"http://loinc.org","code":"10160-0","display":"History of Medication use Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Pemeriksaan Fisik","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Fisik</div>"},"section":[{"title":"Tanda Vital","code":{"coding":[{"system":"http://loinc.org","code":"8716-3","display":"Vital signs"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Tekanan Darah: 121/76 mmHg. Nadi: 65 x/menit. Pernapasan: 22 x/menit. GCS: 4,5,6. Kesadaran: Compos Mentis</div>"},"entry":[{"reference":"Observation/86494eba-6f96-3e92-9764-5d69211c23f7"}]},{"title":"Pemeriksaan Fisik Head to Toe","code":{"coding":[{"system":"http://loinc.org","code":"10187-3","display":"Review of systems Narrative - Reported"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">K/U BAIK GDP : 106 HBA1C = 7.3</div>"},"entry":[{"reference":"Observation/4c661ed1-3443-37b3-bb05-53eb82b33626"}]}]},{"title":"Pemeriksaan Fungsional","code":{"coding":[{"system":"http://loinc.org","code":"47420-5","display":"Functional status assessment note"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Tindakan / Prosedur (ICD-9)","code":{"coding":[{"system":"http://loinc.org","code":"47519-4","display":"Procedures and interventions"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Perencanaan Perawatan","code":{"coding":[{"system":"http://loinc.org","code":"18776-5","display":"Plan of treatment (narrative)"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : SANSULIN LOG-G Jumlah 1 Aturan Pakai 10UNIT GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB PIOGLITAZONE 30 MG TAB Jumlah 30 Aturan Pakai 1X1TAB MECOBALAMIN CAPS Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/04344722-97d4-3aff-9a58-e3c8474335e6"}]},{"title":"Pemeriksaan Penunjang","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pemeriksaan Penunjang</div>"},"section":[{"title":"Hasil Pemeriksaan Laboratorium","code":{"coding":[{"system":"http://loinc.org","code":"11502-2","display":"Laboratory report"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Hasil Pemeriksaan Radiologi","code":{"coding":[{"system":"http://loinc.org","code":"18782-3","display":"Radiology Study observation (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diagnosis","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diagnosis</div>"},"section":[{"title":"Diagnosis Akhir","code":{"coding":[{"system":"http://loinc.org","code":"78375-3","display":"Discharge diagnosis Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">DM</div>"},"entry":[{"reference":"Observation/c5b7bee3-916e-3d0f-ac4a-6d341bad6d51"}]}]},{"title":"Imunisasi","code":{"coding":[{"system":"http://loinc.org","code":"11369-6","display":"History of Immunization Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Farmasi","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Farmasi</div>"},"section":[{"title":"Obat Saat Kunjungan","code":{"coding":[{"system":"http://loinc.org","code":"42346-7","display":"Medications on admission (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Obat Pulang","code":{"coding":[{"system":"http://loinc.org","code":"75311-1","display":"Discharge medications Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Diet","text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Diet</div>"},"section":[{"title":"Rekomendasi Diet","code":{"coding":[{"system":"http://loinc.org","code":"42344-2","display":"Discharge diet (narrative)"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}}]},{"title":"Edukasi","code":{"coding":[{"system":"http://loinc.org","code":"34895-3","display":"Education note"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">KONTROL TGL 28/10/2026</div>"},"entry":[{"reference":"Observation/a7957004-4d0d-310a-8d7d-cf0791fc4f0d"}]},{"title":"Kondisi Saat Meninggalkan Rumah Sakit","code":{"coding":[{"system":"http://loinc.org","code":"10184-0","display":"Hospital discharge physical findings Narrative"}]},"text":{"status":"additional","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Section not available</div>"}},{"title":"Rencana Tindak Lanjut","code":{"coding":[{"system":"http://loinc.org","code":"8653-8","display":"Hospital Discharge instructions"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Resep : SANSULIN LOG-G Jumlah 1 Aturan Pakai 10UNIT GLIMEPIRIDE 1 MG TAB Jumlah 30 Aturan Pakai 1X1TAB PIOGLITAZONE 30 MG TAB Jumlah 30 Aturan Pakai 1X1TAB MECOBALAMIN CAPS Jumlah 30 Aturan Pakai 1X1TAB</div>"},"entry":[{"reference":"Observation/faa24b72-4f58-394d-8562-5e94e835f3f1"}]},{"title":"Perjalanan Kunjungan Pasien","code":{"coding":[{"system":"http://loinc.org","code":"8648-8","display":"Hospital course Narrative"}]},"text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">Pasien datang, dilakukan pemeriksaan dan penanganan sesuai indikasi.</div>"},"entry":[{"reference":"Observation/89f2e29e-9aed-3563-9bef-c71301c48303"}]}]},"request":{"method":"PUT","url":"Composition/06ff12f0-b5f5-36fb-a6d8-38af255e2c71"}}]}
+Error ResumeRajal Status Code: 400
+Error ResumeRajal Body: {"resourceType":"OperationOutcome","text":{"status":"generated"},"issue":[{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[0].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[1].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[2].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[3].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[4].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[5].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[6].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[7].resource.resourceType = Observation"]},{"severity":"error","code":"value","details":{"text":"Element not found: Observation.issued (RuleNumber: 10296)"},"expression":["Observation.issued"]},{"severity":"error","code":"value","details":{"text":"Invalid resource Observation due to previous error (RuleNumber: 20013)"},"expression":["Bundle.entry[8].resource.resourceType = Observation"]}]}
+2026-10-23 15:37:06  SATUSEHAT-BUNDLE  ERROR  [UPDATE] No.Rawat 2026/09/24/000007 : gagal kirim ResumeRajal : org.springframework.web.client.HttpClientErrorException: 400 Bad Request
+2026-10-23 15:37:06  SATUSEHAT-BUNDLE  STEP   (26/29) Mengirim Rencana Kontrol ...
+URL : https://api-satusehat.kemkes.go.id/fhir-r4/v1/Patient?identifier=https://fhir.kemkes.go.id/id/nik|3316091409720002
+URL RencanaKontrol : https://api-satusehat.kemkes.go.id/fhir-r4/v1
+Request JSON RencanaKontrol : {"resourceType":"Bundle","type":"transaction","entry":[{"fullUrl":"ServiceRequest/f39de533-adca-31a2-93ef-66089a96a384","resource":{"resourceType":"ServiceRequest","id":"f39de533-adca-31a2-93ef-66089a96a384","identifier":[{"system":"http://sys-ids.kemkes.go.id/servicerequest/100065213","use":"official","value":"20260924000007"}],"status":"active","intent":"original-order","priority":"routine","category":[{"coding":[{"system":"http://snomed.info/sct","code":"3457005","display":"Patient referral"}]}],"code":{"coding":[{"system":"http://snomed.info/sct","code":"185389009","display":"Follow-up visit"}],"text":"Diperbolehkan Pulang"},"subject":{"reference":"Patient/P00453036130","display":"MURDIMAN"},"encounter":{"reference":"Encounter/4308d8a2-7f6c-4f55-921e-6289dab4c4c4"},"occurrenceDateTime":"2026-09-24T08:00:00+07:00","authoredOn":"2026-09-24T08:00:00+07:00","requester":{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"},"performer":[{"reference":"Practitioner/10012160458","display":"dr. Suwarno, Sp.PD.FINASIM"}],"reasonCode":[{"coding":[{"system":"http://hl7.org/fhir/sid/icd-10","code":"E11.9","display":"Non-insulin-dependent diabetes mellitus without complications"}]}],"locationReference":[{"reference":"Location/b3919df3-29cb-458d-9aca-ae0b809d72b3","display":"Location"}],"patientInstruction":"Diperbolehkan Pulang"},"request":{"method":"PUT","url":"ServiceRequest/f39de533-adca-31a2-93ef-66089a96a384"}}]}
+Result JSON RencanaKontrol : {"entry":[{"response":{"etag":"W/\"MTc5Mjc0NDYyNzQzODQ1NzAwMA\"","lastModified":"2026-10-23T08:37:07.438457+00:00","location":"https://api-satusehat.kemkes.go.id/fhir-r4/v1/ServiceRequest/f39de533-adca-31a2-93ef-66089a96a384/_history/MTc5Mjc0NDYyNzQzODQ1NzAwMA","status":"200 OK","resourceType":"ServiceRequest","resourceID":"f39de533-adca-31a2-93ef-66089a96a384"}}],"resourceType":"Bundle","type":"transaction-response","total":1}
+2026-10-23 15:37:07  SATUSEHAT-BUNDLE  STEP   (27/29) Mengirim Set Encounter E-Klaim ...
+2026-10-23 15:37:07  SATUSEHAT-BUNDLE  ERROR  [E-Klaim] No.Rawat 2026/09/24/000007 : gagal kirim satusehat_encounter_set : java.lang.StringIndexOutOfBoundsException: String index out of range: 67
+2026-10-23 15:37:07  SATUSEHAT-BUNDLE  INFO   === Selesai UPDATE : 8 diproses, 7 berhasil, 1 gagal/dilewati 

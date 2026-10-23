@@ -647,6 +647,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
     private void ppSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppSemuaActionPerformed
         for(i=0;i<tbUser.getRowCount();i++){
             tbUser.setValueAt(true,i,0);
+            tbUser.setValueAt(true,i,2);
         }
     }//GEN-LAST:event_ppSemuaActionPerformed
 

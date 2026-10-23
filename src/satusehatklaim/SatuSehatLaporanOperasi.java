@@ -306,6 +306,7 @@ public class SatuSehatLaporanOperasi {
             // tidak ada diisi '' / null) agar tidak error "Unknown column".
             java.util.Set<String> c = kolomTabel("laporan_operasi");
             String fTanggal = c.contains("tanggal") ? "lo.tanggal" : "null";
+            String joinTanggalOperasi = c.contains("tanggal") ? " and o.tgl_operasi=lo.tanggal " : "";
             PreparedStatement p = koneksi.prepareStatement(
                     "select ifnull(po.nm_perawatan, "
                     + "  ifnull((select group_concat(ifnull(i.deskripsi_panjang, pp.kode) separator ', ') "
@@ -324,7 +325,7 @@ public class SatuSehatLaporanOperasi {
                     + "from laporan_operasi lo "
                     + "inner join reg_periksa rp on rp.no_rawat=lo.no_rawat "
                     + "inner join pasien p on p.no_rkm_medis=rp.no_rkm_medis "
-                    + "left join operasi o on o.no_rawat=lo.no_rawat "
+                    + "left join operasi o on o.no_rawat=lo.no_rawat " + joinTanggalOperasi
                     + "left join paket_operasi po on po.kode_paket=o.kode_paket "
                     + "left join dokter dr on dr.kd_dokter=o.operator1 "
                     + "left join pegawai pgop on pgop.nik=o.operator1 "

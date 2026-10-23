@@ -27,9 +27,9 @@ import org.springframework.http.HttpMethod;
  *   - Resume Medis Rawat Jalan : satu_sehat_resume_ralan.id_composition  -> Composition (id lokal)
  *   - Resume Triase IGD        : satu_sehat_triase_igd.id_composition    -> Composition LOINC 75500-9 (id lokal; signer = dokter IGD/reg)
  *   - Surat Kontrol / Rencana Kontrol : satu_sehat_servicerequest_kontrol.id_servicerequest -> ServiceRequest (id lokal; sumber bridging_surat_kontrol_bpjs)
- *   - Surat Perintah Rawat Inap : satu_sehat_servicerequest_spri.id_servicerequest -> ServiceRequest (id lokal; signer = surat_perintah_rawat_inap.kd_dokter)
+ *   - Surat Perintah Rawat Inap : satu_sehat_servicerequest_spri.id_servicerequest -> ServiceRequest (id lokal; signer = dokter registrasi pada reg_periksa)
  *   - Laporan Operasi          : Composition LOINC 11504-8 (id DICARI ke server per encounter; signer = operasi.operator1)
- *   - Laporan Anestesi         : Composition LOINC 84062-9 (id DICARI ke server per encounter; signer = laporan_anestesi.kd_dokter_anastesi)
+ *   - Laporan Anestesi         : Composition LOINC 84062-9 (id DICARI ke server per encounter; signer = laporan_anestesi.dokter_anestesi)
  *   - Laporan Persalinan       : Composition LOINC 57057-2 (id server per encounter; signer = catatan_persalinan.kd_dokter / .nip bidan)
  *   - Laporan USG/EKG/ESWL     : Composition LOINC 28570-0 (id lokal satu_sehat_laporan_usg/ekg/eswl; signer = hasil_*.kd_dokter)
  *   - Laporan Tindakan Echo    : Composition LOINC 28570-0 (id server per encounter, cocok by TITLE; signer = hasil_pemeriksaan_echo.kd_dokter)
@@ -65,7 +65,7 @@ public class SatuSehatSignatureAssembler {
         public String namaRanap = "";
         public String idOperator = "";     // IHS operator bedah (operasi.operator1) -> Laporan Operasi.
         public String namaOperator = "";
-        public String idAnestesi = "";     // IHS dokter anestesi (laporan_anestesi.kd_dokter_anastesi) -> Laporan Anestesi.
+        public String idAnestesi = "";     // IHS dokter anestesi (laporan_anestesi.dokter_anestesi) -> Laporan Anestesi.
         public String namaAnestesi = "";
         public String idPersalinan = "";   // penolong (catatan_persalinan.kd_dokter/.nip) -> Laporan Persalinan.
         public String namaPersalinan = "";
@@ -77,7 +77,7 @@ public class SatuSehatSignatureAssembler {
         public String namaEswl = "";
         public String idEcho = "";         // hasil_pemeriksaan_echo.kd_dokter -> Laporan Tindakan Echo.
         public String namaEcho = "";
-        public String idSpri = "";         // surat_perintah_rawat_inap.kd_dokter -> Surat Perintah Rawat Inap.
+        public String idSpri = "";         // reg_periksa.kd_dokter pada kunjungan SPRI.
         public String namaSpri = "";
         public String idEncounter = "";
         public List<DlgTTESatuSehat.DokumenTte> dokumen = new ArrayList<>();
@@ -97,10 +97,10 @@ public class SatuSehatSignatureAssembler {
         resolveRanapAuthor(h.noRawat, h); // author resume ranap (resume_pasien_ranap.kd_dokter)
         resolveDpjp(h.noRawat, h);        // DPJP ranap (dpjp_ranap) -> cadangan bila author ranap kosong
         resolveOperator(h.noRawat, h);    // operator bedah (operasi.operator1) -> Laporan Operasi
-        resolveAnestesi(h.noRawat, h);    // dokter anestesi (laporan_anestesi) -> Laporan Anestesi
+        resolveAnestesi(h.noRawat, h);    // dokter anestesi (operasi.dokter_anestesi) -> Laporan Anestesi
         resolvePersalinan(h.noRawat, h);  // penolong (catatan_persalinan) -> Laporan Persalinan
         resolveLaporanTindakan(h.noRawat, h); // dokter USG/EKG/ESWL/Echo (hasil_*)
-        resolveSpriRanap(h.noRawat, h);   // dokter pemberi perintah (surat_perintah_rawat_inap) -> SPRI
+        resolveSpriRanap(h.noRawat, h);   // dokter lokal kunjungan untuk SPRI BPJS
         resolveEncounter(h.noRawat, h);
         tambahResume(h.noRawat, "satu_sehat_resume_ranap", "Resume Medis Rawat Inap", h);
         tambahResume(h.noRawat, "satu_sehat_resume_ralan", "Resume Medis Rawat Jalan", h);
@@ -236,11 +236,13 @@ public class SatuSehatSignatureAssembler {
             case "kd_penata":
                 return pegawaiDariKolomJamak(h.noRawat,
                         "select ifnull(pg.nama,'') nama, ifnull(pg.no_ktp,'') ktp from laporan_anestesi la "
-                        + "join pegawai pg on pg.nik=la.kd_penata where la.no_rawat=? limit 1");
+                        + "join pegawai pg on pg.nik=la.penata_anestesi "
+                        + "where la.no_rawat=? order by la.mulai desc limit 1");
             case "kd_dokter_bedah":
                 return pegawaiDariKolomJamak(h.noRawat,
                         "select ifnull(pg.nama,'') nama, ifnull(pg.no_ktp,'') ktp from laporan_anestesi la "
-                        + "join pegawai pg on pg.nik=la.kd_dokter_bedah where la.no_rawat=? limit 1");
+                        + "join pegawai pg on pg.nik=la.operator1 "
+                        + "where la.no_rawat=? order by la.mulai desc limit 1");
             case "nip_bidan":
                 return pegawaiDariKolomJamak(h.noRawat,
                         "select ifnull(pg.nama,'') nama, ifnull(pg.no_ktp,'') ktp from catatan_persalinan cp "
@@ -248,8 +250,10 @@ public class SatuSehatSignatureAssembler {
             case "kd_dpjp_spri":
                 return pegawaiDariKolomJamak(h.noRawat,
                         "select ifnull(pg.nama,'') nama, ifnull(pg.no_ktp,'') ktp "
-                        + "from surat_perintah_rawat_inap spri "
-                        + "join pegawai pg on pg.nik=spri.kd_dpjp where spri.no_rawat=? limit 1");
+                        + "from bridging_surat_pri_bpjs spri "
+                        + "join reg_periksa rp on rp.no_rawat=spri.no_rawat "
+                        + "join pegawai pg on pg.nik=rp.kd_dokter "
+                        + "where spri.no_rawat=? order by spri.tgl_surat desc, spri.no_surat desc limit 1");
             case "nip_eswl":
                 return pegawaiDariKolomJamak(h.noRawat,
                         "select ifnull(pg.nama,'') nama, ifnull(pg.no_ktp,'') ktp from hasil_tindakan_eswl te "
@@ -317,7 +321,7 @@ public class SatuSehatSignatureAssembler {
                 d.signer = h.namaOperator;
                 d.signerIhs = h.idOperator;
             } else if (j.contains("anestesi")) {
-                // Laporan Anestesi -> dokter anestesi (laporan_anestesi.kd_dokter_anastesi).
+                // Laporan Anestesi -> dokter anestesi dari laporan anestesi.
                 d.signer = h.namaAnestesi;
                 d.signerIhs = h.idAnestesi;
             } else if (j.contains("persalinan")) {
@@ -333,7 +337,7 @@ public class SatuSehatSignatureAssembler {
                 d.signer = h.namaEcho;
                 d.signerIhs = h.idEcho;
             } else if (j.contains("perintah rawat inap")) {
-                // SPRI -> dokter pemberi perintah (surat_perintah_rawat_inap.kd_dokter).
+                // SPRI BPJS tidak menyimpan kode dokter lokal; gunakan dokter kunjungan.
                 // WAJIB dicek sebelum isRawatInap: label memuat "rawat inap".
                 d.signer = h.namaSpri;
                 d.signerIhs = h.idSpri;
@@ -471,10 +475,10 @@ public class SatuSehatSignatureAssembler {
             PreparedStatement p = koneksi.prepareStatement(
                     "select ifnull(dr.nm_dokter,'') as nm_dokter, ifnull(pg.no_ktp,'') as ktp_dokter "
                     + "from laporan_operasi lo "
-                    + "left join operasi o on o.no_rawat=lo.no_rawat "
+                    + "left join operasi o on o.no_rawat=lo.no_rawat and o.tgl_operasi=lo.tanggal "
                     + "left join dokter dr on dr.kd_dokter=o.operator1 "
                     + "left join pegawai pg on pg.nik=o.operator1 "
-                    + "where lo.no_rawat=? limit 1");
+                    + "where lo.no_rawat=? order by lo.tanggal desc limit 1");
             p.setString(1, noRawat);
             ResultSet r = p.executeQuery();
             if (r.next()) {
@@ -489,15 +493,15 @@ public class SatuSehatSignatureAssembler {
         }
     }
 
-    /** Dokter anestesi (laporan_anestesi.kd_dokter_anastesi) -> penanda-tangan Laporan Anestesi. */
+    /** Dokter anestesi (operasi.dokter_anestesi) -> penanda-tangan Laporan Anestesi. */
     private void resolveAnestesi(String noRawat, Hasil h) {
         try {
             PreparedStatement p = koneksi.prepareStatement(
                     "select ifnull(dr.nm_dokter,'') as nm_dokter, ifnull(pg.no_ktp,'') as ktp_dokter "
-                    + "from laporan_anestesi la "
-                    + "left join dokter dr on dr.kd_dokter=la.kd_dokter_anastesi "
-                    + "left join pegawai pg on pg.nik=la.kd_dokter_anastesi "
-                    + "where la.no_rawat=? order by la.tanggal desc limit 1");
+                    + "from operasi o "
+                    + "left join dokter dr on dr.kd_dokter=o.dokter_anestesi "
+                    + "left join pegawai pg on pg.nik=o.dokter_anestesi "
+                    + "where o.no_rawat=? order by o.tgl_operasi desc limit 1");
             p.setString(1, noRawat);
             ResultSet r = p.executeQuery();
             if (r.next()) {
@@ -625,11 +629,26 @@ public class SatuSehatSignatureAssembler {
         }
     }
 
-    /** Dokter pemberi perintah (surat_perintah_rawat_inap.kd_dokter) -> signer SPRI. */
+    /** Dokter kunjungan pada record SPRI BPJS -> penanda-tangan SPRI. */
     private void resolveSpriRanap(String noRawat, Hasil h) {
-        String[] sp = resolveDokterTabel(noRawat, "surat_perintah_rawat_inap");
-        h.namaSpri = sp[0];
-        h.idSpri = sp[1];
+        try (PreparedStatement p = koneksi.prepareStatement(
+                "select ifnull(dr.nm_dokter,'') as nm_dokter, ifnull(pg.no_ktp,'') as ktp_dokter "
+                + "from bridging_surat_pri_bpjs spri "
+                + "join reg_periksa rp on rp.no_rawat=spri.no_rawat "
+                + "left join dokter dr on dr.kd_dokter=rp.kd_dokter "
+                + "left join pegawai pg on pg.nik=rp.kd_dokter "
+                + "where spri.no_rawat=? "
+                + "order by spri.tgl_surat desc, spri.no_surat desc limit 1")) {
+            p.setString(1, noRawat);
+            try (ResultSet r = p.executeQuery()) {
+                if (r.next()) {
+                    h.namaSpri = nz(r.getString("nm_dokter"));
+                    h.idSpri = nz(cek.tampilIDParktisi(nz(r.getString("ktp_dokter"))));
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi TTEPerakit resolveSpriRanap : " + e);
+        }
     }
 
     /** Tambah dokumen Surat Perintah Rawat Inap (ServiceRequest, satu_sehat_servicerequest_spri) bila id sudah ada. */
