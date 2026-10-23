@@ -79,6 +79,7 @@ public final class DlgCariObat extends javax.swing.JDialog {
     private Jurnal jur=new Jurnal();
     private String signa1="1",signa2="1",nokunjungan="",kdObatSK="",requestJson="",URL="",otorisasi,sql="",aktifpcare="no",no_batchcari="", tgl_kadaluarsacari="", no_fakturcari="", aktifkanbatch="no",kodedokter="",
             namadokter="",noresep="",bangsal="",hppfarmasi="",VALIDASIULANGBERIOBAT="",DEPOAKTIFOBAT="",utc="";
+    private boolean hanyaVaksin=false;
     private WarnaTable2 warna=new WarnaTable2();
     private WarnaTable2 warna2=new WarnaTable2();
     private WarnaTable2 warna3=new WarnaTable2();
@@ -980,7 +981,7 @@ public final class DlgCariObat extends javax.swing.JDialog {
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         if(TabRawat.getSelectedIndex()==0){
-            runBackground(() -> tampilcacheberiobat());
+            tampilcacheberiobat();
         }else if(TabRawat.getSelectedIndex()==1){
             if(tbObatRacikan.getRowCount()!=0){
                 if(tbObatRacikan.getSelectedRow()!= -1){
@@ -1014,8 +1015,11 @@ public final class DlgCariObat extends javax.swing.JDialog {
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        buatcacheberiobat();
-        BtnCariActionPerformed(evt);
+        if(TabRawat.getSelectedIndex()==0){
+            runBackground(() -> loadData());
+        }else{
+            BtnCariActionPerformed(evt);
+        }
 }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
@@ -1169,6 +1173,10 @@ public final class DlgCariObat extends javax.swing.JDialog {
     }//GEN-LAST:event_BtnTambahActionPerformed
 
 private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSimpanActionPerformed
+        if(hanyaVaksin && !seluruhItemVaksin()){
+            JOptionPane.showMessageDialog(rootPane,"Pemberian vaksin hanya dapat menyimpan produk yang sudah dipetakan di SATUSEHAT.");
+            return;
+        }
         if(VALIDASIULANGBERIOBAT.equals("yes")){
             for(i=0;i<tbObat.getRowCount();i++){ 
                 if(Valid.SetAngka(tbObat.getValueAt(i,1).toString())>0){
@@ -1573,6 +1581,22 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         }
 }//GEN-LAST:event_BtnSimpanActionPerformed
 
+private boolean seluruhItemVaksin() {
+    for(int baris=0;baris<tbObat.getRowCount();baris++){
+        if(Valid.SetAngka(String.valueOf(tbObat.getValueAt(baris,1)))>0
+                && Sequel.cariInteger("select count(*) from satu_sehat_mapping_vaksin where kode_brng=?",String.valueOf(tbObat.getValueAt(baris,2)))==0){
+            return false;
+        }
+    }
+    for(int baris=0;baris<tbDetailObatRacikan.getRowCount();baris++){
+        if(Valid.SetAngka(String.valueOf(tbDetailObatRacikan.getValueAt(baris,10)))>0
+                && Sequel.cariInteger("select count(*) from satu_sehat_mapping_vaksin where kode_brng=?",String.valueOf(tbDetailObatRacikan.getValueAt(baris,1)))==0){
+            return false;
+        }
+    }
+    return true;
+}
+
 private void BtnSeek5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnSeek5ActionPerformed
     DlgCariKonversi carikonversi=new DlgCariKonversi(null,false);
     carikonversi.setLocationRelativeTo(internalFrame1);
@@ -1605,7 +1629,7 @@ private void ppBersihkanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-F
 
 private void JeniskelasItemStateChanged(java.awt.event.ItemEvent evt) {//GEN-FIRST:event_JeniskelasItemStateChanged
     if(this.isActive()==true){
-        runBackground(() -> tampilcacheberiobat());
+        tampilcacheberiobat();
     }
 }//GEN-LAST:event_JeniskelasItemStateChanged
 
@@ -2122,15 +2146,30 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
     public void tampilobat() {     
         runBackground(() -> loadData());            
     }
+
+    public void setHanyaVaksin(boolean hanyaVaksin) {
+        this.hanyaVaksin=hanyaVaksin;
+        if(hanyaVaksin){
+            setTitle("Input Pemberian Vaksin");
+        }
+    }
+
+    private String fileCacheBeriObat() {
+        return hanyaVaksin ? "./cache/beriobatralan_vaksin.iyem" : "./cache/beriobatralan.iyem";
+    }
     
     private void loadData() {        
         buatcacheberiobat();
-        tampilcacheberiobat();            
+        SwingUtilities.invokeLater(() -> {
+            if(isDisplayable()){
+                tampilcacheberiobat();
+            }
+        });
     }
     
     private void buatcacheberiobat(){
         try{
-            file=new File("./cache/beriobatralan.iyem");
+            file=new File(fileCacheBeriObat());
             file.createNewFile();
             fileWriter = new FileWriter(file);
             StringBuilder iyembuilder = new StringBuilder();
@@ -2158,7 +2197,9 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
                             " inner join kategori_barang on databarang.kode_kategori=kategori_barang.kode "+
                             " inner join gudangbarang on gudangbarang.kode_brng=data_batch.kode_brng and gudangbarang.no_batch=data_batch.no_batch and gudangbarang.no_faktur=data_batch.no_faktur ";
                     }
-                    psobat=koneksi.prepareStatement(sql+" where gudangbarang.stok>0 and gudangbarang.kd_bangsal=? order by data_batch.tgl_kadaluarsa asc");
+                    psobat=koneksi.prepareStatement(sql+" where gudangbarang.stok>0 and gudangbarang.kd_bangsal=?"+
+                        (hanyaVaksin?" and exists (select 1 from satu_sehat_mapping_vaksin where satu_sehat_mapping_vaksin.kode_brng=databarang.kode_brng)":"")+
+                        " order by data_batch.tgl_kadaluarsa asc");
                     try{
                         psobat.setDouble(1,kenaikan);
                         psobat.setString(2,kdgudang.getText());
@@ -2195,7 +2236,9 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
                             " inner join kategori_barang on databarang.kode_kategori=kategori_barang.kode "+
                             " inner join gudangbarang on databarang.kode_brng=gudangbarang.kode_brng ";
                     }
-                    psobat=koneksi.prepareStatement(sql+" where gudangbarang.no_batch='' and gudangbarang.no_faktur='' and gudangbarang.stok>0 and gudangbarang.kd_bangsal=? and databarang.status='1' order by databarang.nama_brng");
+                    psobat=koneksi.prepareStatement(sql+" where gudangbarang.no_batch='' and gudangbarang.no_faktur='' and gudangbarang.stok>0 and gudangbarang.kd_bangsal=? and databarang.status='1'"+
+                        (hanyaVaksin?" and exists (select 1 from satu_sehat_mapping_vaksin where satu_sehat_mapping_vaksin.kode_brng=databarang.kode_brng)":"")+
+                        " order by databarang.nama_brng");
                     try{
                         psobat.setDouble(1,kenaikan);
                         psobat.setString(2,kdgudang.getText());
@@ -2297,13 +2340,23 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
             if (iyembuilder.length() > 0) {
                 iyembuilder.setLength(iyembuilder.length() - 1);
                 fileWriter.write("{\"beriobatralan\":["+iyembuilder+"]}");
-                fileWriter.flush();
+            }else{
+                fileWriter.write("{\"beriobatralan\":[]}");
             }
+            fileWriter.flush();
             
             fileWriter.close();
             iyembuilder=null;
         }catch(Exception e){
             System.out.println("Notifikasi : "+e);
+            if(fileWriter!=null){
+                try{
+                    fileWriter.write("{\"beriobatralan\":[]}");
+                    fileWriter.flush();
+                }catch(Exception cacheError){
+                    System.out.println("Notifikasi cache vaksin/obat : "+cacheError);
+                }
+            }
         }finally {
             if (fileWriter != null) try { fileWriter.close(); } catch (Exception e) {}
         }
@@ -2424,7 +2477,7 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
             nofaktur=null;
             kadaluarsa=null;
 
-            myObj = new FileReader("./cache/beriobatralan.iyem");
+            myObj = new FileReader(fileCacheBeriObat());
             root = mapper.readTree(myObj);
             response = root.path("beriobatralan");
             if(response.isArray()){
@@ -3707,7 +3760,7 @@ private void JeniskelasKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:even
             nofaktur=null;
             kadaluarsa=null;
             
-            myObj = new FileReader("./cache/beriobatralan.iyem");
+            myObj = new FileReader(fileCacheBeriObat());
             root = mapper.readTree(myObj);
             response = root.path("beriobatralan");
             if(response.isArray()){

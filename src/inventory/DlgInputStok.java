@@ -987,7 +987,10 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         tbDokter.setValueAt(0,index,10);    
                     }
                     ttl=0;
+                    ttl2=0;
                     LTotal.setText("0");
+                    LTotal1.setText("0");
+                    ppStokActionPerformed(null);
                 }
             }
             
@@ -1077,10 +1080,38 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         public void windowClosing(WindowEvent e) {}
         @Override
         public void windowClosed(WindowEvent e) {
-            if(bangsal.getTable().getSelectedRow()!= -1){                   
-                kdgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),0).toString());
-                nmgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),1).toString());
-                runBackground(() ->tampil2());
+            if(bangsal.getTable().getSelectedRow()!= -1){
+                String depoBaru=bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),0).toString();
+                String namaDepoBaru=bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),1).toString();
+                if(depoBaru.equals(kdgudang.getText())){
+                    kdgudang.requestFocus();
+                    return;
+                }
+                if(adaRealTerisi()){
+                    int pilihan=JOptionPane.showConfirmDialog(DlgInputStok.this,
+                            "Anda sudah mengisi jumlah hasil hitung fisik.\n"+
+                            "Mengganti depo akan menghapus input tersebut. Lanjutkan?",
+                            "Konfirmasi Ganti Depo",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
+                    if(pilihan!=JOptionPane.YES_OPTION){
+                        kdgudang.requestFocus();
+                        return;
+                    }
+                }
+                kdgudang.setText(depoBaru);
+                nmgudang.setText(namaDepoBaru);
+                Valid.tabelKosong(tabMode);
+                ttl=0;
+                ttl2=0;
+                LTotal.setText("0");
+                LTotal1.setText("0");
+                runBackground(() -> {
+                    LoadData();
+                    SwingUtilities.invokeLater(() -> {
+                        if(isDisplayable()){
+                            ppStokActionPerformed(null);
+                        }
+                    });
+                });
             }  
             kdgudang.requestFocus();
         }
@@ -1100,7 +1131,17 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     bangsal.setVisible(true);
 }//GEN-LAST:event_BtnGudangActionPerformed
 
-    private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppStokActionPerformed
+private boolean adaRealTerisi() {
+    for(int baris=0;baris<tbDokter.getRowCount();baris++){
+        Object jumlah=tbDokter.getValueAt(baris,0);
+        if(jumlah!=null && !jumlah.toString().trim().isEmpty()){
+            return true;
+        }
+    }
+    return false;
+}
+
+private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppStokActionPerformed
         if(nmgudang.getText().trim().equals("")||kdgudang.getText().trim().equals("")){
             Valid.textKosong(kdgudang,"Lokasi");
         }else{
