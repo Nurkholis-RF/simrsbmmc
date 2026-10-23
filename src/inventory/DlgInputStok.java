@@ -2115,16 +2115,19 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
             StringBuilder iyembuilder = new StringBuilder();
             pstampil=koneksi.prepareStatement(
                 "select databarang.kode_brng,databarang.nama_brng,jenis.nama,databarang.kode_sat,databarang."+hppfarmasi+" as dasar,"+
+                "ifnull((select sum(gudangbarang.stok) from gudangbarang where gudangbarang.kode_brng=databarang.kode_brng "+
+                "and gudangbarang.kd_bangsal=?),0) as sisa,"+
                 "if(databarang.expire='0000-00-00','',databarang.expire) as expire from databarang inner join jenis "+
                 "on databarang.kdjns=jenis.kdjns where databarang.status='1' "+order
             );
             try {
+                pstampil.setString(1,kdgudang.getText());
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{
-                        "",rstampil.getString("kode_brng"),rstampil.getString("nama_brng"),rstampil.getString("nama"),rstampil.getString("kode_sat"),rstampil.getDouble("dasar"),0,0,0,0,0,"","",rstampil.getString("expire")
+                        "",rstampil.getString("kode_brng"),rstampil.getString("nama_brng"),rstampil.getString("nama"),rstampil.getString("kode_sat"),rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"","",rstampil.getString("expire")
                     });
-                    iyembuilder.append("{\"KodeBarang\":\"").append(rstampil.getString("kode_brng")).append("\",\"NamaBarang\":\"").append(rstampil.getString("nama_brng").replaceAll("\"","")).append("\",\"Kategori\":\"").append(rstampil.getString("nama")).append("\",\"Satuan\":\"").append(rstampil.getString("kode_sat")).append("\",\"Harga\":\"").append(rstampil.getString("dasar")).append("\",\"NoBatch\":\"\",\"NoFaktur\":\"\",\"Stok\":\"0\",\"Kadaluarsa\":\"").append(rstampil.getString("expire")).append("\"},");
+                    iyembuilder.append("{\"KodeBarang\":\"").append(rstampil.getString("kode_brng")).append("\",\"NamaBarang\":\"").append(rstampil.getString("nama_brng").replaceAll("\"","")).append("\",\"Kategori\":\"").append(rstampil.getString("nama")).append("\",\"Satuan\":\"").append(rstampil.getString("kode_sat")).append("\",\"Harga\":\"").append(rstampil.getString("dasar")).append("\",\"NoBatch\":\"\",\"NoFaktur\":\"\",\"Stok\":\"").append(rstampil.getDouble("sisa")).append("\",\"Kadaluarsa\":\"").append(rstampil.getString("expire")).append("\"},");
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
@@ -2426,23 +2429,26 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
         try{  
             Valid.tabelKosong(tabMode);
             pstampil=koneksi.prepareStatement("select databarang.kode_brng, databarang.nama_brng,jenis.nama, databarang.kode_sat, "+
-                    "databarang."+hppfarmasi+" as dasar from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
+                    "databarang."+hppfarmasi+" as dasar, ifnull((select sum(gudangbarang.stok) from gudangbarang "+
+                    "where gudangbarang.kode_brng=databarang.kode_brng and gudangbarang.kd_bangsal=?),0) as sisa "+
+                    "from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
                     "where databarang.kode_brng not in (select opname.kode_brng from opname where opname.tanggal=? and opname.kd_bangsal=?) and databarang.status='1' and "+
                     "(databarang.kode_brng like ? or databarang.nama_brng like ? or databarang.kode_sat like ? or jenis.nama like ?) "+order);
             try {
-                pstampil.setString(1,Valid.SetTgl(Tgl.getSelectedItem()+""));
-                pstampil.setString(2,kdgudang.getText());
-                pstampil.setString(3,"%"+TCari.getText().trim()+"%");
+                pstampil.setString(1,kdgudang.getText());
+                pstampil.setString(2,Valid.SetTgl(Tgl.getSelectedItem()+""));
+                pstampil.setString(3,kdgudang.getText());
                 pstampil.setString(4,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(5,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(6,"%"+TCari.getText().trim()+"%");
+                pstampil.setString(7,"%"+TCari.getText().trim()+"%");
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{"",rstampil.getString("kode_brng"),
                                    rstampil.getString("nama_brng"),
                                    rstampil.getString("nama"),
                                    rstampil.getString("kode_sat"),
-                                   rstampil.getDouble("dasar"),0,0,0,0,0,"",""});
+                                   rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"",""});
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
@@ -2463,23 +2469,26 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
         try{  
             Valid.tabelKosong(tabMode);
             pstampil=koneksi.prepareStatement("select databarang.kode_brng, databarang.nama_brng,jenis.nama, databarang.kode_sat, "+
-                    "databarang."+hppfarmasi+" as dasar from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
+                    "databarang."+hppfarmasi+" as dasar, ifnull((select sum(gudangbarang.stok) from gudangbarang "+
+                    "where gudangbarang.kode_brng=databarang.kode_brng and gudangbarang.kd_bangsal=?),0) as sisa "+
+                    "from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
                     "where databarang.kode_brng in (select opname.kode_brng from opname where opname.tanggal=? and opname.kd_bangsal=?) and databarang.status='1' and "+
                     "(databarang.kode_brng like ? or databarang.nama_brng like ? or databarang.kode_sat like ? or jenis.nama like ?) "+order);
             try {
-                pstampil.setString(1,Valid.SetTgl(Tgl.getSelectedItem()+""));
-                pstampil.setString(2,kdgudang.getText());
-                pstampil.setString(3,"%"+TCari.getText().trim()+"%");
+                pstampil.setString(1,kdgudang.getText());
+                pstampil.setString(2,Valid.SetTgl(Tgl.getSelectedItem()+""));
+                pstampil.setString(3,kdgudang.getText());
                 pstampil.setString(4,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(5,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(6,"%"+TCari.getText().trim()+"%");
+                pstampil.setString(7,"%"+TCari.getText().trim()+"%");
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{"",rstampil.getString("kode_brng"),
                                    rstampil.getString("nama_brng"),
                                    rstampil.getString("nama"),
                                    rstampil.getString("kode_sat"),
-                                   rstampil.getDouble("dasar"),0,0,0,0,0,"",""});
+                                   rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"",""});
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
