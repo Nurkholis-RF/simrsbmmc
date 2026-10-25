@@ -9,6 +9,7 @@
 # Abaikan semua file SQL
 *.sql
 !setting/add_mapping_practitioner_satusehat.sql
+!setting/pemberian_vaksin_satusehat.sql
 
 # ==========================================
 # Folder & File Settings IDE

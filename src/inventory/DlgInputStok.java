@@ -172,7 +172,7 @@ public class DlgInputStok extends javax.swing.JDialog {
     private void initComponents() {
 
         Kd2 = new widget.TextBox();
-        Popup = new javax.swing.JPopupMenu();
+        Popup = new widget.PopupMenu();
         MnUrut = new widget.Menu();
         MnKodeBarangDesc = new widget.MenuItem();
         MnKodeBarangAsc = new widget.MenuItem();
@@ -987,10 +987,7 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
                         tbDokter.setValueAt(0,index,10);    
                     }
                     ttl=0;
-                    ttl2=0;
                     LTotal.setText("0");
-                    LTotal1.setText("0");
-                    ppStokActionPerformed(null);
                 }
             }
             
@@ -1080,38 +1077,10 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         public void windowClosing(WindowEvent e) {}
         @Override
         public void windowClosed(WindowEvent e) {
-            if(bangsal.getTable().getSelectedRow()!= -1){
-                String depoBaru=bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),0).toString();
-                String namaDepoBaru=bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),1).toString();
-                if(depoBaru.equals(kdgudang.getText())){
-                    kdgudang.requestFocus();
-                    return;
-                }
-                if(adaRealTerisi()){
-                    int pilihan=JOptionPane.showConfirmDialog(DlgInputStok.this,
-                            "Anda sudah mengisi jumlah hasil hitung fisik.\n"+
-                            "Mengganti depo akan menghapus input tersebut. Lanjutkan?",
-                            "Konfirmasi Ganti Depo",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
-                    if(pilihan!=JOptionPane.YES_OPTION){
-                        kdgudang.requestFocus();
-                        return;
-                    }
-                }
-                kdgudang.setText(depoBaru);
-                nmgudang.setText(namaDepoBaru);
-                Valid.tabelKosong(tabMode);
-                ttl=0;
-                ttl2=0;
-                LTotal.setText("0");
-                LTotal1.setText("0");
-                runBackground(() -> {
-                    LoadData();
-                    SwingUtilities.invokeLater(() -> {
-                        if(isDisplayable()){
-                            ppStokActionPerformed(null);
-                        }
-                    });
-                });
+            if(bangsal.getTable().getSelectedRow()!= -1){                   
+                kdgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),0).toString());
+                nmgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),1).toString());
+                runBackground(() ->tampil2());
             }  
             kdgudang.requestFocus();
         }
@@ -1131,17 +1100,7 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     bangsal.setVisible(true);
 }//GEN-LAST:event_BtnGudangActionPerformed
 
-private boolean adaRealTerisi() {
-    for(int baris=0;baris<tbDokter.getRowCount();baris++){
-        Object jumlah=tbDokter.getValueAt(baris,0);
-        if(jumlah!=null && !jumlah.toString().trim().isEmpty()){
-            return true;
-        }
-    }
-    return false;
-}
-
-private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppStokActionPerformed
+    private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppStokActionPerformed
         if(nmgudang.getText().trim().equals("")||kdgudang.getText().trim().equals("")){
             Valid.textKosong(kdgudang,"Lokasi");
         }else{
@@ -2075,7 +2034,7 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
     private widget.MenuItem MnSatuanAsc;
     private widget.MenuItem MnSatuanDesc;
     private widget.Menu MnUrut;
-    private javax.swing.JPopupMenu Popup;
+    private widget.PopupMenu Popup;
     private widget.TextBox TCari;
     private widget.Tanggal Tgl;
     private widget.TextBox catatan;
@@ -2115,19 +2074,16 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
             StringBuilder iyembuilder = new StringBuilder();
             pstampil=koneksi.prepareStatement(
                 "select databarang.kode_brng,databarang.nama_brng,jenis.nama,databarang.kode_sat,databarang."+hppfarmasi+" as dasar,"+
-                "ifnull((select sum(gudangbarang.stok) from gudangbarang where gudangbarang.kode_brng=databarang.kode_brng "+
-                "and gudangbarang.kd_bangsal=?),0) as sisa,"+
                 "if(databarang.expire='0000-00-00','',databarang.expire) as expire from databarang inner join jenis "+
                 "on databarang.kdjns=jenis.kdjns where databarang.status='1' "+order
             );
             try {
-                pstampil.setString(1,kdgudang.getText());
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{
-                        "",rstampil.getString("kode_brng"),rstampil.getString("nama_brng"),rstampil.getString("nama"),rstampil.getString("kode_sat"),rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"","",rstampil.getString("expire")
+                        "",rstampil.getString("kode_brng"),rstampil.getString("nama_brng"),rstampil.getString("nama"),rstampil.getString("kode_sat"),rstampil.getDouble("dasar"),0,0,0,0,0,"","",rstampil.getString("expire")
                     });
-                    iyembuilder.append("{\"KodeBarang\":\"").append(rstampil.getString("kode_brng")).append("\",\"NamaBarang\":\"").append(rstampil.getString("nama_brng").replaceAll("\"","")).append("\",\"Kategori\":\"").append(rstampil.getString("nama")).append("\",\"Satuan\":\"").append(rstampil.getString("kode_sat")).append("\",\"Harga\":\"").append(rstampil.getString("dasar")).append("\",\"NoBatch\":\"\",\"NoFaktur\":\"\",\"Stok\":\"").append(rstampil.getDouble("sisa")).append("\",\"Kadaluarsa\":\"").append(rstampil.getString("expire")).append("\"},");
+                    iyembuilder.append("{\"KodeBarang\":\"").append(rstampil.getString("kode_brng")).append("\",\"NamaBarang\":\"").append(rstampil.getString("nama_brng").replaceAll("\"","")).append("\",\"Kategori\":\"").append(rstampil.getString("nama")).append("\",\"Satuan\":\"").append(rstampil.getString("kode_sat")).append("\",\"Harga\":\"").append(rstampil.getString("dasar")).append("\",\"NoBatch\":\"\",\"NoFaktur\":\"\",\"Stok\":\"0\",\"Kadaluarsa\":\"").append(rstampil.getString("expire")).append("\"},");
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
@@ -2429,26 +2385,23 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
         try{  
             Valid.tabelKosong(tabMode);
             pstampil=koneksi.prepareStatement("select databarang.kode_brng, databarang.nama_brng,jenis.nama, databarang.kode_sat, "+
-                    "databarang."+hppfarmasi+" as dasar, ifnull((select sum(gudangbarang.stok) from gudangbarang "+
-                    "where gudangbarang.kode_brng=databarang.kode_brng and gudangbarang.kd_bangsal=?),0) as sisa "+
-                    "from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
+                    "databarang."+hppfarmasi+" as dasar from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
                     "where databarang.kode_brng not in (select opname.kode_brng from opname where opname.tanggal=? and opname.kd_bangsal=?) and databarang.status='1' and "+
                     "(databarang.kode_brng like ? or databarang.nama_brng like ? or databarang.kode_sat like ? or jenis.nama like ?) "+order);
             try {
-                pstampil.setString(1,kdgudang.getText());
-                pstampil.setString(2,Valid.SetTgl(Tgl.getSelectedItem()+""));
-                pstampil.setString(3,kdgudang.getText());
+                pstampil.setString(1,Valid.SetTgl(Tgl.getSelectedItem()+""));
+                pstampil.setString(2,kdgudang.getText());
+                pstampil.setString(3,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(4,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(5,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(6,"%"+TCari.getText().trim()+"%");
-                pstampil.setString(7,"%"+TCari.getText().trim()+"%");
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{"",rstampil.getString("kode_brng"),
                                    rstampil.getString("nama_brng"),
                                    rstampil.getString("nama"),
                                    rstampil.getString("kode_sat"),
-                                   rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"",""});
+                                   rstampil.getDouble("dasar"),0,0,0,0,0,"",""});
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);
@@ -2469,26 +2422,23 @@ private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:
         try{  
             Valid.tabelKosong(tabMode);
             pstampil=koneksi.prepareStatement("select databarang.kode_brng, databarang.nama_brng,jenis.nama, databarang.kode_sat, "+
-                    "databarang."+hppfarmasi+" as dasar, ifnull((select sum(gudangbarang.stok) from gudangbarang "+
-                    "where gudangbarang.kode_brng=databarang.kode_brng and gudangbarang.kd_bangsal=?),0) as sisa "+
-                    "from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
+                    "databarang."+hppfarmasi+" as dasar from databarang inner join jenis on databarang.kdjns=jenis.kdjns "+
                     "where databarang.kode_brng in (select opname.kode_brng from opname where opname.tanggal=? and opname.kd_bangsal=?) and databarang.status='1' and "+
                     "(databarang.kode_brng like ? or databarang.nama_brng like ? or databarang.kode_sat like ? or jenis.nama like ?) "+order);
             try {
-                pstampil.setString(1,kdgudang.getText());
-                pstampil.setString(2,Valid.SetTgl(Tgl.getSelectedItem()+""));
-                pstampil.setString(3,kdgudang.getText());
+                pstampil.setString(1,Valid.SetTgl(Tgl.getSelectedItem()+""));
+                pstampil.setString(2,kdgudang.getText());
+                pstampil.setString(3,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(4,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(5,"%"+TCari.getText().trim()+"%");
                 pstampil.setString(6,"%"+TCari.getText().trim()+"%");
-                pstampil.setString(7,"%"+TCari.getText().trim()+"%");
                 rstampil=pstampil.executeQuery();
                 while(rstampil.next()){                            
                     tabMode.addRow(new Object[]{"",rstampil.getString("kode_brng"),
                                    rstampil.getString("nama_brng"),
                                    rstampil.getString("nama"),
                                    rstampil.getString("kode_sat"),
-                                   rstampil.getDouble("dasar"),rstampil.getDouble("sisa"),0,0,0,0,"",""});
+                                   rstampil.getDouble("dasar"),0,0,0,0,0,"",""});
                 }  
             } catch (Exception e) {
                 System.out.println("Notif : "+e);

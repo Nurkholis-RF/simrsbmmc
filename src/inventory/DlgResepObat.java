@@ -237,7 +237,7 @@ public final class DlgResepObat extends javax.swing.JDialog {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        Popup2 = new javax.swing.JPopupMenu();
+        Popup2 = new widget.PopupMenu();
         ppResepObat = new widget.MenuItem();
         ppResepObat1 = new widget.MenuItem();
         ppResepObat2 = new widget.MenuItem();
@@ -2333,7 +2333,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
     private widget.TextBox NoResepUbah1;
     private widget.PanelBiasa PanelAccor;
     private javax.swing.JPanel PanelInput;
-    private javax.swing.JPopupMenu Popup2;
+    private widget.PopupMenu Popup2;
     private widget.ScrollPane Scroll;
     private widget.ScrollPane Scroll4;
     private widget.ScrollPane Scroll5;
@@ -2963,8 +2963,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
         super.dispose();
     }
 
-
-    private void simpanuntukcetak(String p1, String p2, String p3, String p4) {
+private void simpanuntukcetak(String p1, String p2, String p3, String p4) {
 
         Sequel.menyimpan("temporary_resep", "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?", 38, new String[]{
             "0", p1, p2, p3, p4, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""
@@ -2972,7 +2971,7 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
 
     }
 
-    public void tampilBerkasKlaimObat(String norawat, String norm) {
+public void tampilBerkasKlaimObat(String norawat, String norm) {
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         Sequel.queryu("truncate table temporary_resep");
         try {
@@ -3120,5 +3119,4 @@ private void ChkInputActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
             System.out.println("Notifikasi : " + e);
         }
     }
-
 }

@@ -73,7 +73,7 @@ public class SatuSehatCekNIK {
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
             requestEntity = new HttpEntity(headers);
-            System.out.println("URL : "+link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+cari);
+            System.out.println("URL : "+link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+maskNIKForLog(cari));
             json=api.getRest().exchange(link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+cari, HttpMethod.GET, requestEntity, String.class).getBody();
             System.out.println("JSON : "+json);
             root = mapper.readTree(json);
@@ -252,7 +252,7 @@ public class SatuSehatCekNIK {
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
             requestEntity = new HttpEntity(headers);
-            System.out.println("URL : "+link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+cari);
+            System.out.println("URL : "+link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+maskNIKForLog(cari));
             json=api.getRest().exchange(link+"/Patient?identifier=https://fhir.kemkes.go.id/id/nik|"+cari, HttpMethod.GET, requestEntity, String.class).getBody();
             System.out.println("JSON : "+json);
             root = mapper.readTree(json);
@@ -273,7 +273,7 @@ public class SatuSehatCekNIK {
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.add("Authorization", "Bearer "+api.TokenSatuSehat());
             requestEntity = new HttpEntity(headers);
-            System.out.println("URL : "+link+"/Practitioner?identifier=https://fhir.kemkes.go.id/id/nik|"+cari);
+            System.out.println("URL : "+link+"/Practitioner?identifier=https://fhir.kemkes.go.id/id/nik|"+maskNIKForLog(cari));
             json=api.getRest().exchange(link+"/Practitioner?identifier=https://fhir.kemkes.go.id/id/nik|"+cari, HttpMethod.GET, requestEntity, String.class).getBody();
             System.out.println("JSON : "+json);
             root = mapper.readTree(json);
@@ -286,5 +286,12 @@ public class SatuSehatCekNIK {
             System.out.println("Notifikasi : "+e);
         }
         return idpasien;
+    }
+
+    private String maskNIKForLog(String nik) {
+        if(nik==null||nik.length()<=4){
+            return "****";
+        }
+        return "************"+nik.substring(nik.length()-4);
     }
 }
