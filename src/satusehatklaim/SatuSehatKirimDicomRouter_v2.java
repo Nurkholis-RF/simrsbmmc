@@ -10,6 +10,7 @@ import fungsi.WarnaTable;
 import fungsi.akses;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
+import fungsi.SatuSehatRadiologiAccession;
 import fungsi.sekuel;
 import fungsi.validasi;
 import java.awt.Cursor;
@@ -620,6 +621,7 @@ public final class SatuSehatKirimDicomRouter_v2 extends javax.swing.JDialog {
             if (tbObat.getValueAt(i, 0).toString().equals("true") && !tbObat.getValueAt(i, 16).toString().equals("")) {
                 String noOrder = tbObat.getValueAt(i, 9).toString();
                 String kdJenisPrw = tbObat.getValueAt(i, 18).toString();
+                String accession = SatuSehatRadiologiAccession.build(noOrder, kdJenisPrw);
                 String idServiceRequest = tbObat.getValueAt(i, 16).toString();
                 String idImaging = tbObat.getValueAt(i, 17).toString();
                 String idEncounter = tbObat.getValueAt(i, 8).toString();
@@ -628,7 +630,7 @@ public final class SatuSehatKirimDicomRouter_v2 extends javax.swing.JDialog {
                     // Pakai overload ber-Encounter: study disuntik AdmissionID (0038,0010) dulu, karena
                     // DICOM Router menolak kiriman tanpa tag itu ("AdmissionID (Encounter ID) is missing").
                     boolean success = orthanc.sendStudyByAccessionNumber(
-                            noOrder, // accession number
+                            accession, // accession number from the radiology worklist
                             idEncounter, // Encounter ID -> disuntik sbg AdmissionID (0038,0010)
                             koneksiDB.AETITLEDICOMROUTER(), // target AE title (configured in Orthanc)
                             koneksiDB.URLDICOMROUTER(), // target host
@@ -637,7 +639,7 @@ public final class SatuSehatKirimDicomRouter_v2 extends javax.swing.JDialog {
 
                     if (success) {
                         if (idImaging.equals("")) {
-                            idImaging = cekViaSatuSehat.getImagingStudyID(noOrder);
+                            idImaging = cekViaSatuSehat.getImagingStudyID(accession);
                         }
                         simpanLogDicomRouter(noOrder, kdJenisPrw, idServiceRequest, idImaging);
                         System.out.println("Study sent successfully");
@@ -821,16 +823,17 @@ public final class SatuSehatKirimDicomRouter_v2 extends javax.swing.JDialog {
                     + "jns_perawatan_radiologi.nm_perawatan,satu_sehat_mapping_radiologi.code,satu_sehat_mapping_radiologi.system,satu_sehat_mapping_radiologi.display,"
                     + "ifnull(satu_sehat_servicerequest_radiologi.id_servicerequest,'') as id_servicerequest,"
                     + "ifnull(satu_sehat_imagingstudy_radiologi.id_imaging,'') as id_imaging,"
-                    + "permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) as kd_jenis_prw "
                     + "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "
                     + "inner join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat inner join permintaan_radiologi on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "
-                    + "inner join permintaan_pemeriksaan_radiologi on permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder "
-                    + "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "left join periksa_radiologi on periksa_radiologi.no_rawat=permintaan_radiologi.no_rawat "
+                    + "left join permintaan_pemeriksaan_radiologi on permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
                     + "inner join satu_sehat_mapping_radiologi on satu_sehat_mapping_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "
-                    + "inner join satu_sehat_servicerequest_radiologi on satu_sehat_servicerequest_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "
-                    + "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
-                    + "left join satu_sehat_imagingstudy_radiologi on satu_sehat_imagingstudy_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "
-                    + "and satu_sehat_imagingstudy_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "inner join satu_sehat_servicerequest_radiologi on satu_sehat_servicerequest_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
+                    + "left join satu_sehat_imagingstudy_radiologi on satu_sehat_imagingstudy_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "and satu_sehat_imagingstudy_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
                     + "inner join nota_jalan on nota_jalan.no_rawat=reg_periksa.no_rawat "
                     + "where " + belumterkirim + " nota_jalan.tanggal between ? and ? "
                     + (TCari.getText().equals("") ? "" : "and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "
@@ -875,16 +878,17 @@ public final class SatuSehatKirimDicomRouter_v2 extends javax.swing.JDialog {
                     + "jns_perawatan_radiologi.nm_perawatan,satu_sehat_mapping_radiologi.code,satu_sehat_mapping_radiologi.system,satu_sehat_mapping_radiologi.display,"
                     + "ifnull(satu_sehat_servicerequest_radiologi.id_servicerequest,'') as id_servicerequest,"
                     + "ifnull(satu_sehat_imagingstudy_radiologi.id_imaging,'') as id_imaging,"
-                    + "permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) as kd_jenis_prw "
                     + "from reg_periksa inner join pasien on reg_periksa.no_rkm_medis=pasien.no_rkm_medis inner join pegawai on pegawai.nik=reg_periksa.kd_dokter "
                     + "inner join satu_sehat_encounter on satu_sehat_encounter.no_rawat=reg_periksa.no_rawat inner join permintaan_radiologi on permintaan_radiologi.no_rawat=reg_periksa.no_rawat "
-                    + "inner join permintaan_pemeriksaan_radiologi on permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder "
-                    + "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "left join periksa_radiologi on periksa_radiologi.no_rawat=permintaan_radiologi.no_rawat "
+                    + "left join permintaan_pemeriksaan_radiologi on permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
                     + "inner join satu_sehat_mapping_radiologi on satu_sehat_mapping_radiologi.kd_jenis_prw=jns_perawatan_radiologi.kd_jenis_prw "
-                    + "inner join satu_sehat_servicerequest_radiologi on satu_sehat_servicerequest_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "
-                    + "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
-                    + "left join satu_sehat_imagingstudy_radiologi on satu_sehat_imagingstudy_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "
-                    + "and satu_sehat_imagingstudy_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw "
+                    + "inner join satu_sehat_servicerequest_radiologi on satu_sehat_servicerequest_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "and satu_sehat_servicerequest_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
+                    + "left join satu_sehat_imagingstudy_radiologi on satu_sehat_imagingstudy_radiologi.noorder=permintaan_radiologi.noorder "
+                    + "and satu_sehat_imagingstudy_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) "
                     + "inner join nota_inap on nota_inap.no_rawat=reg_periksa.no_rawat "
                     + "where " + belumterkirim + " nota_inap.tanggal between ? and ? "
                     + (TCari.getText().equals("") ? "" : "and (reg_periksa.no_rawat like ? or reg_periksa.no_rkm_medis like ? or "

@@ -73,7 +73,7 @@ public class koneksiDB {
         catch (Exception e) {
             Logger.getLogger(koneksiDB.class.getName()).log(Level.SEVERE, null, e);
         }
-        return connection;
+        return AuditDokumenSql.wrap(connection);
     }
 
     private static void initDataSource() throws Exception {
@@ -103,6 +103,7 @@ public class koneksiDB {
 
     private static void reconnect() throws SQLException {
         closeConnection();
+        AuditDokumenSql.clearMetadataCache();
         int retries = 5;
         while (retries > 0) {
             try {
@@ -1015,13 +1016,7 @@ public class koneksiDB {
     }
     
     public static String AKTIFKANTRACKSQL(){
-        try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
-            prop.loadFromXML(fis);
-            var=EnkripsiAES.decrypt(prop.getProperty("AKTIFKANTRACKSQL"));
-        }catch(Exception e){
-            var=""; 
-        }
-        return var;
+        return "yes";
     }
     
     public static String HOSTWSLICA(){

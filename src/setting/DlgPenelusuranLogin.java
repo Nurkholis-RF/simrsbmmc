@@ -25,6 +25,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.text.SimpleDateFormat;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -64,6 +65,9 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         //tbObat.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbObat.getBackground()));
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        tbObat.setAutoCreateRowSorter(true);
+        tbObat.setRowHeight(26);
+        tbObat.getTableHeader().setReorderingAllowed(false);
 
         for (int i = 0; i < 4; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
@@ -79,7 +83,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         }
         tbObat.setDefaultRenderer(Object.class, new WarnaTable());
         
-        tabMode2=new DefaultTableModel(null,new Object[]{"Tanggal","User","SQL"}){
+        tabMode2=new DefaultTableModel(null,new Object[]{"Waktu","Pengguna","Aksi","Tabel","Identitas Dokumen","Detail Audit"}){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
         tbObat1.setModel(tabMode2);
@@ -87,18 +91,36 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         //tbObat.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbObat.getBackground()));
         tbObat1.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat1.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        tbObat1.setAutoCreateRowSorter(true);
+        tbObat1.setRowHeight(26);
+        tbObat1.getTableHeader().setReorderingAllowed(false);
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 6; i++) {
             TableColumn column = tbObat1.getColumnModel().getColumn(i);
             if(i==0){
-                column.setPreferredWidth(120);
+                column.setPreferredWidth(155);
             }else if(i==1){
-                column.setPreferredWidth(150);
+                column.setPreferredWidth(210);
             }else if(i==2){
-                column.setPreferredWidth(5000);
+                column.setPreferredWidth(100);
+            }else if(i==3){
+                column.setPreferredWidth(180);
+            }else if(i==4){
+                column.setPreferredWidth(260);
+            }else if(i==5){
+                column.setPreferredWidth(650);
             }
         }
         tbObat1.setDefaultRenderer(Object.class, new WarnaTable());
+        String hariIni = new SimpleDateFormat("dd-MM-yyyy").format(new java.util.Date());
+        DTPCari1.setSelectedItem(hariIni);
+        DTPCari2.setSelectedItem(hariIni);
+        TabRawat.addChangeListener(evt -> {
+            BtnHapus.setEnabled(akses.gettracer_login() && TabRawat.getSelectedIndex()==0);
+            perbaruiLabelFilter();
+        });
+        perbaruiLabelFilter();
+        TCari.setToolTipText("Cari NIP atau nama pada riwayat login; cari pengguna, aksi, tabel, atau identitas pada audit dokumen.");
 
         TCari.setDocument(new batasInput((byte)100).getKata(TCari));
    }
@@ -164,7 +186,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
             }
         });
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Penelusuran Login User ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Audit Trail ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
 
@@ -179,7 +201,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
 
         BtnHapus.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/stop_f2.png"))); // NOI18N
         BtnHapus.setMnemonic('H');
-        BtnHapus.setText("Clear");
+        BtnHapus.setText("Bersihkan Login");
         BtnHapus.setToolTipText("Alt+H");
         BtnHapus.setName("BtnHapus"); // NOI18N
         BtnHapus.setPreferredSize(new java.awt.Dimension(100, 30));
@@ -213,7 +235,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         });
         panelGlass8.add(BtnAll);
 
-        jLabel7.setText("Record :");
+        jLabel7.setText("Hasil :");
         jLabel7.setName("jLabel7"); // NOI18N
         jLabel7.setPreferredSize(new java.awt.Dimension(100, 23));
         panelGlass8.add(jLabel7);
@@ -248,9 +270,9 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         panelGlass9.setPreferredSize(new java.awt.Dimension(44, 44));
         panelGlass9.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
 
-        jLabel19.setText("Tgl.Rawat :");
+        jLabel19.setText("Tanggal :");
         jLabel19.setName("jLabel19"); // NOI18N
-        jLabel19.setPreferredSize(new java.awt.Dimension(67, 23));
+        jLabel19.setPreferredSize(new java.awt.Dimension(100, 23));
         panelGlass9.add(jLabel19);
 
         DTPCari1.setForeground(new java.awt.Color(50, 70, 50));
@@ -275,9 +297,9 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         DTPCari2.setPreferredSize(new java.awt.Dimension(95, 23));
         panelGlass9.add(DTPCari2);
 
-        jLabel6.setText("Key Word :");
+        jLabel6.setText("Kata kunci :");
         jLabel6.setName("jLabel6"); // NOI18N
-        jLabel6.setPreferredSize(new java.awt.Dimension(80, 23));
+        jLabel6.setPreferredSize(new java.awt.Dimension(140, 23));
         panelGlass9.add(jLabel6);
 
         TCari.setName("TCari"); // NOI18N
@@ -322,7 +344,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         tbObat.setName("tbObat"); // NOI18N
         Scroll.setViewportView(tbObat);
 
-        TabRawat.addTab("Penelusuran Login", Scroll);
+        TabRawat.addTab("Riwayat Login", Scroll);
 
         Scroll1.setComponentPopupMenu(jPopupMenu1);
         Scroll1.setName("Scroll1"); // NOI18N
@@ -333,7 +355,7 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         tbObat1.setName("tbObat1"); // NOI18N
         Scroll1.setViewportView(tbObat1);
 
-        TabRawat.addTab("Penulusan SQL Simpan, Ganti, Hapus", Scroll1);
+        TabRawat.addTab("Perubahan Dokumen", Scroll1);
 
         internalFrame1.add(TabRawat, java.awt.BorderLayout.CENTER);
 
@@ -345,30 +367,24 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
     private void BtnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnHapusActionPerformed
         if(TabRawat.getSelectedIndex()==0){
             if(tabMode.getRowCount()==0){
-                JOptionPane.showMessageDialog(null,"Maaf, data sudah habis...!!!!");
+                JOptionPane.showMessageDialog(this,"Tidak ada riwayat login untuk dibersihkan.");
                 tbObat.requestFocus();
-            }else{
+            }else if(JOptionPane.showConfirmDialog(this,
+                    "Bersihkan seluruh riwayat login yang tersimpan?",
+                    "Konfirmasi Pembersihan",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)==JOptionPane.YES_OPTION){
                 try{
                     Sequel.queryu("delete from tracker");
                     runBackground(() ->tampil());
                 }catch(Exception e){
                     System.out.println("Notifikasi : "+e);
-                    JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih terlebih dulu data yang mau anda hapus...\n Klik data pada table untuk memilih data...!!!!");
+                    JOptionPane.showMessageDialog(this,"Riwayat login gagal dibersihkan. Periksa koneksi database atau hak akses Anda.",
+                            "Gagal",JOptionPane.ERROR_MESSAGE);
                 }
             }
         }else if(TabRawat.getSelectedIndex()==1){
-            if(tabMode2.getRowCount()==0){
-                JOptionPane.showMessageDialog(null,"Maaf, data sudah habis...!!!!");
-                tbObat1.requestFocus();
-            }else{
-                try{
-                    Sequel.queryu("delete from trackersql");
-                    runBackground(() ->tampil2());
-                }catch(Exception e){
-                    System.out.println("Notifikasi : "+e);
-                    JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih terlebih dulu data yang mau anda hapus...\n Klik data pada table untuk memilih data...!!!!");
-                }
-            }
+            JOptionPane.showMessageDialog(this,
+                    "Log perubahan dokumen bersifat permanen dari menu ini dan tidak dapat dihapus.",
+                    "Audit Trail",JOptionPane.WARNING_MESSAGE);
         }
             
 }//GEN-LAST:event_BtnHapusActionPerformed
@@ -477,6 +493,16 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         runBackground(() ->tampil2());
     }//GEN-LAST:event_ppFilterPemulanganPasienBtnPrintActionPerformed
 
+    private void perbaruiLabelFilter() {
+        if (TabRawat.getSelectedIndex() == 0) {
+            jLabel19.setText("Tanggal login :");
+            jLabel6.setText("Cari NIP/nama :");
+        } else {
+            jLabel19.setText("Tanggal audit :");
+            jLabel6.setText("Cari user/dokumen :");
+        }
+    }
+
     /**
     * @param args the command line arguments
     */
@@ -524,12 +550,13 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         try{    
             ps=koneksi.prepareStatement(
                     "select tracker.nip,tracker.tgl_login,tracker.jam_login from tracker  "+
-                    "where tracker.tgl_login between ? and ? "+(TCari.getText().trim().equals("")?"":"and tracker.nip like ? ")+" order by tracker.tgl_login");
+                    "where tracker.tgl_login between ? and ? "+(TCari.getText().trim().equals("")?"":"and (tracker.nip like ? or tracker.nip in (select pegawai.nik from pegawai where pegawai.nama like ?)) ")+" order by tracker.tgl_login desc,tracker.jam_login desc");
             try {
                 ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+""));
                 ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+""));
                 if(!TCari.getText().trim().equals("")){
                     ps.setString(3,"%"+TCari.getText().trim()+"%");
+                    ps.setString(4,"%"+TCari.getText().trim()+"%");
                 }
                 rs=ps.executeQuery();
                 while(rs.next()){
@@ -551,34 +578,35 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         }catch(SQLException e){
             System.out.println("Notifikasi : "+e);
         }
-        LCount.setText(""+tabMode.getRowCount());
+        LCount.setText(tabMode.getRowCount()+" data");
     }
     
     private void tampil2() {
         Valid.tabelKosong(tabMode2);
         try{    
             ps=koneksi.prepareStatement(
-                    "select trackersql.tanggal,trackersql.usere, replace(trackersql.sqle,'|','\\',\\'') as sqle from trackersql where trackersql.tanggal between ? and ? "+(TCari.getText().trim().equals("")?"":"and (trackersql.usere like ? or trackersql.sqle like ?) ")+"order by trackersql.tanggal");
+                    "select trackersql.tanggal,trackersql.usere,trackersql.sqle from trackersql where trackersql.tanggal between ? and ? "+(TCari.getText().trim().equals("")?"":"and (trackersql.usere like ? or trackersql.sqle like ? or trackersql.usere in (select pegawai.nik from pegawai where pegawai.nama like ?)) ")+"order by trackersql.tanggal desc");
             try {
                 ps.setString(1,Valid.SetTgl(DTPCari1.getSelectedItem()+"")+" 00:00:00");
                 ps.setString(2,Valid.SetTgl(DTPCari2.getSelectedItem()+"")+" 23:59:59");
                 if(!TCari.getText().trim().equals("")){
                     ps.setString(3,"%"+TCari.getText().trim()+"%");
                     ps.setString(4,"%"+TCari.getText().trim()+"%");
+                    ps.setString(5,"%"+TCari.getText().trim()+"%");
                 }
                 rs=ps.executeQuery();
                 if(keyword.equals("")){
                     while(rs.next()){
-                        tabMode2.addRow(new Object[]{
-                            rs.getString("tanggal"),rs.getString("usere")+" "+Sequel.cariIsi("select pegawai.nama from pegawai where pegawai.nik=?",rs.getString("usere")),rs.getString("sqle").replaceAll("\\(\\',\\'","\\(\\'")
-                        });
+                        tabMode2.addRow(barisAuditSql(rs.getString("tanggal"),
+                                rs.getString("usere")+" "+Sequel.cariIsi("select pegawai.nama from pegawai where pegawai.nik=?",rs.getString("usere")),
+                                rs.getString("sqle")));
                     }
                 }else{
                     while(rs.next()){
                         if(rs.getString("sqle").contains(keyword)){
-                            tabMode2.addRow(new Object[]{
-                                rs.getString("tanggal"),rs.getString("usere")+" "+Sequel.cariIsi("select pegawai.nama from pegawai where pegawai.nik=?",rs.getString("usere")),rs.getString("sqle").replaceAll("\\(\\',\\'","\\(\\'")
-                            });
+                            tabMode2.addRow(barisAuditSql(rs.getString("tanggal"),
+                                    rs.getString("usere")+" "+Sequel.cariIsi("select pegawai.nama from pegawai where pegawai.nik=?",rs.getString("usere")),
+                                    rs.getString("sqle")));
                         }
                     }
                 }   
@@ -596,12 +624,37 @@ public class DlgPenelusuranLogin extends javax.swing.JDialog {
         }catch(SQLException e){
             System.out.println("Notifikasi : "+e);
         }
-        LCount.setText(""+tabMode2.getRowCount());
+        LCount.setText(tabMode2.getRowCount()+" data");
     }
 
     
     public void isCek(){
-        BtnHapus.setEnabled(akses.gettracer_login());
+        BtnHapus.setEnabled(akses.gettracer_login() && TabRawat.getSelectedIndex()==0);
+    }
+
+    private Object[] barisAuditSql(String tanggal,String user,String sql) {
+        if(sql!=null && sql.startsWith("AUDIT|")){
+            String[] bagian=sql.split("\\|",4);
+            if(bagian.length==4){
+                return new Object[]{tanggal,user,bagian[1],bagian[2],bagian[3],
+                        "Aksi berhasil dicatat; nilai SQL/perubahan tidak disimpan"};
+            }
+        }
+        String aksi="SQL";
+        String tabel="";
+        if(sql!=null){
+            java.util.regex.Matcher matcher=java.util.regex.Pattern.compile(
+                    "(?i)^\\s*(insert(?:\\s+ignore)?\\s+into|replace\\s+into|update|delete\\s+from)\\s+(?:[`\"]?[\\w$]+[`\"]?\\s*\\.\\s*)?[`\"]?([\\w$]+)")
+                    .matcher(sql);
+            if(matcher.find()){
+                String kata=matcher.group(1).toLowerCase(java.util.Locale.ROOT);
+                aksi=kata.startsWith("insert")||kata.startsWith("replace")?"INSERT":
+                        kata.startsWith("delete")?"DELETE":"UPDATE";
+                tabel=matcher.group(2);
+            }
+        }
+        return new Object[]{tanggal,user,aksi,tabel,"Identitas tidak tersedia pada log lama",
+                sql==null?"":sql.replaceAll("\\(\\',\\'","\\(\\'")};
     }
 
     private void runBackground(Runnable task) {

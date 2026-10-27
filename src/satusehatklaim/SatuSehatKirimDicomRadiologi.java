@@ -3,6 +3,7 @@ package satusehatklaim;
 import satusehatklaim.ApiOrthanc_v2;
 import satusehatklaim.SatuSehatCekNIK_v2;
 import fungsi.koneksiDB;
+import fungsi.SatuSehatRadiologiAccession;
 import fungsi.sekuel;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -19,7 +20,7 @@ import java.util.Map;
  *
  * Bedanya dengan {@link SatuSehatKirimBerkasDicom}: yang itu meng-upload berkas .dcm hasil convert
  * dokumen (berkas_digital_perawatan_dicom), yang ini TIDAK meng-upload apa pun — study-nya sudah ada di
- * Orthanc hasil kiriman modality, dicari lewat AccessionNumber = permintaan_radiologi.noorder.
+ * Orthanc hasil kiriman modality, dicari lewat accession dari Worklist per noorder/kode tindakan.
  *
  * WAJIB dipanggil SETELAH {@link SatuSehatRadiologi} pada kunjungan yang sama: router mengaitkan
  * ImagingStudy.basedOn ke ServiceRequest lewat identifier ACSN, jadi ServiceRequest-nya harus sudah ada
@@ -44,13 +45,12 @@ public class SatuSehatKirimDicomRadiologi {
     private final ApiOrthanc_v2 orthanc = new ApiOrthanc_v2();
 
     /**
-     * Satu order (noorder) = SATU study DICOM di Orthanc, walau order itu memuat beberapa jenis
-     * pemeriksaan. Karena itu pengiriman dikelompokkan per noorder, sedangkan tracking disimpan
-     * per kd_jenis_prw (mengikuti primary key tabel satu_sehat_imagingstudy_radiologi).
+     * Worklist dan tracking lokal membedakan accession per pasangan noorder/kd_jenis_prw.
      */
     private static class Order {
         String noOrder;
-        final List<String> kdJenisPrw = new ArrayList<String>();
+        String kdJenisPrw;
+        String accession;
         String idServiceRequest = "";
         String idImagingLama = "";   // "" bila ImagingStudy-nya belum pernah terindeks
     }
@@ -109,28 +109,27 @@ public class SatuSehatKirimDicomRadiologi {
                     continue;
                 }
                 boolean ok = orthanc.sendStudyByAccessionNumber(
-                        order.noOrder, idEncounter.trim(),
+                        order.accession, idEncounter.trim(),
                         koneksiDB.AETITLEDICOMROUTER(),
                         koneksiDB.URLDICOMROUTER(),
                         portRouter);
                 if (!ok) {
                     gagal++;
-                    System.out.println("Bundle: citra radiologi order " + order.noOrder
-                            + " GAGAL dikirim ke router.");
+                    System.out.println("Bundle: citra radiologi order " + order.noOrder + " accession "
+                            + order.accession + " GAGAL dikirim ke router.");
                     continue;
                 }
                 dikirim++;
                 // Router membuat ImagingStudy secara async, jadi id belum tentu ada tepat setelah store
                 // -> retry. Bila tetap kosong dlm rentang retry, tidak ada id yang tersimpan sehingga
                 // order ini tetap dianggap belum terkirim dan dicoba lagi pada kiriman klaim berikutnya.
-                String idImaging = ambilIdImaging(order.noOrder);
+                String idImaging = ambilIdImaging(order.accession);
                 if (!idImaging.isEmpty()) {
                     adaImagingBaru = true;
                 }
-                for (String kdJenisPrw : order.kdJenisPrw) {
-                    simpanTracking(order.noOrder, kdJenisPrw, order.idServiceRequest, idImaging);
-                }
-                System.out.println("Bundle: citra radiologi order " + order.noOrder + " terkirim (id_imaging="
+                simpanTracking(order.noOrder, order.kdJenisPrw, order.idServiceRequest, idImaging);
+                System.out.println("Bundle: citra radiologi order " + order.noOrder + " accession "
+                        + order.accession + " terkirim (id_imaging="
                         + (idImaging.isEmpty() ? "(belum terindeks)" : idImaging) + ")");
             }
             System.out.println("Citra radiologi " + noRawat + " : selesai. " + daftar.size()
@@ -142,42 +141,43 @@ public class SatuSehatKirimDicomRadiologi {
     }
 
     /**
-     * Order radiologi milik no_rawat yang ServiceRequest-nya SUDAH terkirim, dikelompokkan per noorder.
-     * jns_perawatan_radiologi ikut di-join karena tabel tracking punya foreign key ke tabel itu —
-     * kd_jenis_prw yang tidak ada di sana akan ditolak saat insert.
+     * Order radiologi milik no_rawat yang ServiceRequest-nya SUDAH terkirim, satu per noorder/kode
+     * tindakan karena setiap pasangan memiliki ACSN tersendiri.
      */
     private List<Order> ambilOrder(String noRawat) {
         Map<String, Order> perOrder = new LinkedHashMap<String, Order>();
-        String sql = "select ppr.noorder, ppr.kd_jenis_prw, "
+        String sql = "select pr.noorder, ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) as kd_jenis_prw, ifnull(pr.informasi_tambahan,'') as informasi_tambahan, "
                 + "ifnull(ssr.id_servicerequest,'') as id_servicerequest, "
                 + "ifnull(ssi.id_imaging,'') as id_imaging "
                 + "from permintaan_radiologi pr "
-                + "inner join permintaan_pemeriksaan_radiologi ppr on ppr.noorder = pr.noorder "
-                + "inner join jns_perawatan_radiologi jpr on jpr.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "inner join satu_sehat_servicerequest_radiologi ssr on ssr.noorder = ppr.noorder "
-                + "  and ssr.kd_jenis_prw = ppr.kd_jenis_prw and ifnull(ssr.id_servicerequest,'') <> '' "
-                + "left join satu_sehat_imagingstudy_radiologi ssi on ssi.noorder = ppr.noorder "
-                + "  and ssi.kd_jenis_prw = ppr.kd_jenis_prw "
+                + "left join periksa_radiologi pr2 on pr2.no_rawat = pr.no_rawat "
+                + "left join permintaan_pemeriksaan_radiologi ppr on ppr.noorder = pr.noorder "
+                + "inner join jns_perawatan_radiologi jpr on jpr.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "inner join satu_sehat_servicerequest_radiologi ssr on ssr.noorder = pr.noorder "
+                + "  and ssr.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) and ifnull(ssr.id_servicerequest,'') <> '' "
+                + "left join satu_sehat_imagingstudy_radiologi ssi on ssi.noorder = pr.noorder "
+                + "  and ssi.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
                 + "where pr.no_rawat = ? "
-                + "order by ppr.noorder, ppr.kd_jenis_prw";
+                + "order by pr.noorder, ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw)";
         try {
             PreparedStatement p = koneksi.prepareStatement(sql);
             p.setString(1, noRawat);
             ResultSet r = p.executeQuery();
             while (r.next()) {
                 String noOrder = r.getString("noorder");
-                Order order = perOrder.get(noOrder);
+                String kdJenisPrw = nz(r.getString("kd_jenis_prw"));
+                String key = noOrder + "|" + kdJenisPrw;
+                Order order = perOrder.get(key);
                 if (order == null) {
                     order = new Order();
                     order.noOrder = noOrder;
-                    perOrder.put(noOrder, order);
+                    order.kdJenisPrw = kdJenisPrw;
+                    order.accession = SatuSehatRadiologiAccession.build(noOrder, kdJenisPrw);
+                    perOrder.put(key, order);
                 }
-                order.kdJenisPrw.add(r.getString("kd_jenis_prw"));
                 if (order.idServiceRequest.isEmpty()) {
                     order.idServiceRequest = nz(r.getString("id_servicerequest"));
                 }
-                // Satu noorder bisa punya beberapa kd_jenis_prw; id_imaging-nya sama untuk semua,
-                // jadi cukup ambil yang pertama tidak kosong.
                 if (order.idImagingLama.isEmpty()) {
                     order.idImagingLama = nz(r.getString("id_imaging")).trim();
                 }
@@ -195,15 +195,15 @@ public class SatuSehatKirimDicomRadiologi {
      * async ("push deferred to scheduler"), jadi id belum tentu ada tepat setelah store -> coba beberapa
      * kali dgn jeda. Mengembalikan "" bila tetap belum terindeks dalam rentang retry.
      */
-    private String ambilIdImaging(String noOrder) {
+    private String ambilIdImaging(String accession) {
         String id = "";
         for (int coba = 1; coba <= MAX_COBA_IMAGING; coba++) {
-            id = cek.getImagingStudyID(noOrder);
+            id = cek.getImagingStudyID(accession);
             if (id != null && !id.trim().isEmpty()) {
                 return id;
             }
             System.out.println("ImagingStudy belum terindeks (coba " + coba + "/" + MAX_COBA_IMAGING
-                    + ") accession=" + noOrder);
+                    + ") accession=" + accession);
             if (coba < MAX_COBA_IMAGING) {
                 try {
                     Thread.sleep(JEDA_IMAGING_MS);

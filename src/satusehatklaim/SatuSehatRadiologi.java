@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fungsi.koneksiDB;
+import fungsi.SatuSehatRadiologiAccession;
 import fungsi.sekuel;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -65,7 +66,7 @@ public class SatuSehatRadiologi {
 
     private static class RadiologiData {
         String noOrder, kdJenisPrw, tglPermintaan, jamPermintaan, tglHasil, jamHasil;
-        String diagnosaKlinis, pemeriksaanNama, code, system, display, hasil;
+        String diagnosaKlinis, informasiTambahan, pemeriksaanNama, code, system, display, hasil;
         String idDokterSatusehat, idServiceRequestLama, idObservationLama, idDiagnosticReportLama;
         String idImagingStudy;   // dari satu_sehat_imagingstudy_radiologi; "" bila citra belum terkirim
         boolean adaHasil;
@@ -290,7 +291,7 @@ public class SatuSehatRadiologi {
         idenAcsn.putObject("type").putArray("coding").addObject()
                 .put("system", "http://terminology.hl7.org/CodeSystem/v2-0203").put("code", "ACSN");
         idenAcsn.put("system", "http://sys-ids.kemkes.go.id/acsn/" + idOrg);
-        idenAcsn.put("value", rad.noOrder);
+        idenAcsn.put("value", SatuSehatRadiologiAccession.build(rad.noOrder, rad.kdJenisPrw));
         sr.put("status", "active");
         sr.put("intent", "original-order");
         sr.put("priority", "routine");
@@ -456,7 +457,8 @@ public class SatuSehatRadiologi {
         List<RadiologiData> result = new ArrayList<>();
         LinkedHashSet<String> unik = new LinkedHashSet<>();
         Map<String, String> cacheDokter = new HashMap<>();
-        String sql = "select pr.noorder, ppr.kd_jenis_prw, pr.tgl_permintaan, pr.jam_permintaan, pr.tgl_hasil, pr.jam_hasil, "
+        String sql = "select pr.noorder, ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) as kd_jenis_prw, pr.tgl_permintaan, pr.jam_permintaan, pr.tgl_hasil, pr.jam_hasil, "
+                + "ifnull(pr.informasi_tambahan,'') as informasi_tambahan, "
                 + "ifnull(pr.diagnosa_klinis,'') as diagnosa_klinis, ifnull(jpr.nm_perawatan,'') as nm_perawatan, "
                 + "ifnull(maprad.code,'') as code, ifnull(maprad.system,'') as `system`, ifnull(maprad.display,'') as display, "
                 + "ifnull(hr.hasil,'') as hasil, ifnull(pg.no_ktp,'') as nik_dokter, "
@@ -465,19 +467,20 @@ public class SatuSehatRadiologi {
                 + "ifnull(sdr.id_diagnosticreport,'') as id_diagnosticreport, "
                 + "ifnull(ssi.id_imaging,'') as id_imaging "
                 + "from permintaan_radiologi pr "
-                + "inner join permintaan_pemeriksaan_radiologi ppr on ppr.noorder = pr.noorder "
-                + "inner join jns_perawatan_radiologi jpr on jpr.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "left join satu_sehat_mapping_radiologi maprad on maprad.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "left join periksa_radiologi prx on prx.no_rawat = pr.no_rawat and prx.kd_jenis_prw = ppr.kd_jenis_prw "
+                + "left join periksa_radiologi pr2 on pr2.no_rawat = pr.no_rawat "
+                + "left join permintaan_pemeriksaan_radiologi ppr on ppr.noorder = pr.noorder "
+                + "inner join jns_perawatan_radiologi jpr on jpr.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "left join satu_sehat_mapping_radiologi maprad on maprad.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "left join periksa_radiologi prx on prx.no_rawat = pr.no_rawat and prx.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
                 + "  and prx.tgl_periksa = pr.tgl_hasil and prx.jam = pr.jam_hasil and prx.dokter_perujuk = pr.dokter_perujuk "
                 + "left join hasil_radiologi hr on hr.no_rawat = prx.no_rawat and hr.tgl_periksa = prx.tgl_periksa and hr.jam = prx.jam "
                 + "left join pegawai pg on pg.nik = prx.kd_dokter "
-                + "left join satu_sehat_servicerequest_radiologi ssr on ssr.noorder = ppr.noorder and ssr.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "left join satu_sehat_observation_radiologi sor on sor.noorder = ppr.noorder and sor.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "left join satu_sehat_diagnosticreport_radiologi sdr on sdr.noorder = ppr.noorder and sdr.kd_jenis_prw = ppr.kd_jenis_prw "
-                + "left join satu_sehat_imagingstudy_radiologi ssi on ssi.noorder = ppr.noorder and ssi.kd_jenis_prw = ppr.kd_jenis_prw "
+                + "left join satu_sehat_servicerequest_radiologi ssr on ssr.noorder = pr.noorder and ssr.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "left join satu_sehat_observation_radiologi sor on sor.noorder = pr.noorder and sor.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "left join satu_sehat_diagnosticreport_radiologi sdr on sdr.noorder = pr.noorder and sdr.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
+                + "left join satu_sehat_imagingstudy_radiologi ssi on ssi.noorder = pr.noorder and ssi.kd_jenis_prw = ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) "
                 + "where pr.no_rawat = ? "
-                + "order by pr.tgl_permintaan asc, pr.jam_permintaan asc, ppr.kd_jenis_prw asc";
+                + "order by pr.tgl_permintaan asc, pr.jam_permintaan asc, ifnull(pr2.kd_jenis_prw,ppr.kd_jenis_prw) asc";
         try (PreparedStatement p = koneksi.prepareStatement(sql)) {
             p.setString(1, noRawat);
             try (ResultSet r = p.executeQuery()) {
@@ -489,6 +492,7 @@ public class SatuSehatRadiologi {
                     d.jamPermintaan = r.getString("jam_permintaan");
                     d.tglHasil = r.getString("tgl_hasil");
                     d.jamHasil = r.getString("jam_hasil");
+                    d.informasiTambahan = r.getString("informasi_tambahan");
                     d.diagnosaKlinis = r.getString("diagnosa_klinis");
                     d.pemeriksaanNama = r.getString("nm_perawatan");
                     d.code = r.getString("code");

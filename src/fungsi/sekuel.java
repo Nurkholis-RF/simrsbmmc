@@ -2065,6 +2065,13 @@ public final class sekuel {
     }
     
     public void SimpanTrack(String sql){
+        try {
+            if(AuditDokumenSql.isClinicalWrite(connect,sql)){
+                return;
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi : Gagal menentukan cakupan audit SQL : "+e);
+        }
         if(AKTIFKANTRACKSQL.equals("yes")){
             try {
                 ps=connect.prepareStatement("insert into trackersql values(now(),?,?)");

@@ -2991,7 +2991,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
 
         btnTracker.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/receptionist.png"))); // NOI18N
-        btnTracker.setText("Tracker Login");
+        btnTracker.setText("Audit Trail");
         btnTracker.setIconTextGap(0);
         btnTracker.setName("btnTracker"); // NOI18N
         btnTracker.setPreferredSize(new java.awt.Dimension(200, 90));
@@ -51618,7 +51618,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
 
         btnSatuSehatKirimDicomBerkasV2 = new widget.ButtonBig();
         btnSatuSehatKirimDicomBerkasV2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
-        btnSatuSehatKirimDicomBerkasV2.setText("Kirim DICOM Berkas Satu Sehat V2");
+        btnSatuSehatKirimDicomBerkasV2.setText("Kirim DICOM Berkas Satu Sehat");
         btnSatuSehatKirimDicomBerkasV2.setIconTextGap(0);
         btnSatuSehatKirimDicomBerkasV2.setName("btnSatuSehatKirimDicomBerkasV2");
         btnSatuSehatKirimDicomBerkasV2.setPreferredSize(new java.awt.Dimension(200, 90));
@@ -51626,7 +51626,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
 
         btnSatuSehatKirimDicomRouterV2 = new widget.ButtonBig();
         btnSatuSehatKirimDicomRouterV2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
-        btnSatuSehatKirimDicomRouterV2.setText("Kirim DICOM Router Satu Sehat V2");
+        btnSatuSehatKirimDicomRouterV2.setText("Kirim DICOM Router Satu Sehat");
         btnSatuSehatKirimDicomRouterV2.setIconTextGap(0);
         btnSatuSehatKirimDicomRouterV2.setName("btnSatuSehatKirimDicomRouterV2");
         btnSatuSehatKirimDicomRouterV2.setPreferredSize(new java.awt.Dimension(200, 90));

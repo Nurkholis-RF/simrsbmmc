@@ -1107,7 +1107,7 @@ public class ApiOrthanc_v2 {
      * Yang dikirim SELALU salinan ber-UID baru hasil Orthanc modify, bukan study asli — lihat alasannya
      * di {@link #salinStudyDenganAdmissionID}. Salinan dihapus lagi setelah terkirim.
      *
-     * @param accessionNumber AccessionNumber study (untuk radiologi = permintaan_radiologi.noorder)
+     * @param accessionNumber AccessionNumber study dari Worklist radiologi
      * @param encounterId     Encounter ID SATUSEHAT; wajib, kiriman dibatalkan bila kosong
      * @param targetAETitle   AE Title DICOM Router (AETITLEDICOMROUTER)
      * @param host            host DICOM Router (URLDICOMROUTER) — dipakai saat mendaftarkan modality

@@ -15,6 +15,7 @@ package bridging;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
+import fungsi.SatuSehatRadiologiAccession;
 import java.sql.ResultSet;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -290,9 +291,11 @@ public final class OrthancDataACSN extends javax.swing.JDialog {
         Valid.tabelKosong(tabMode);
         try{
             ps=koneksi.prepareStatement(
-                    "select permintaan_radiologi.noorder,permintaan_pemeriksaan_radiologi.kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan,permintaan_radiologi.tgl_permintaan,"+
-                    "permintaan_radiologi.jam_permintaan from permintaan_radiologi inner join permintaan_pemeriksaan_radiologi on permintaan_radiologi.noorder=permintaan_pemeriksaan_radiologi.noorder "+
-                    "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=permintaan_pemeriksaan_radiologi.kd_jenis_prw where permintaan_radiologi.no_rawat=? "+
+                    "select permintaan_radiologi.noorder,ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) as kd_jenis_prw,jns_perawatan_radiologi.nm_perawatan,permintaan_radiologi.tgl_permintaan,"+
+                    "permintaan_radiologi.informasi_tambahan,"+
+                    "permintaan_radiologi.jam_permintaan from permintaan_radiologi left join periksa_radiologi on periksa_radiologi.no_rawat=permintaan_radiologi.no_rawat "+
+                    "left join permintaan_pemeriksaan_radiologi on permintaan_pemeriksaan_radiologi.noorder=permintaan_radiologi.noorder "+
+                    "inner join jns_perawatan_radiologi on jns_perawatan_radiologi.kd_jenis_prw=ifnull(periksa_radiologi.kd_jenis_prw,permintaan_pemeriksaan_radiologi.kd_jenis_prw) where permintaan_radiologi.no_rawat=? "+
                     (TCari.getText().trim().equals("")?"":"and (jns_perawatan_radiologi.nm_perawatan like ? or permintaan_radiologi.noorder like ?) ")
             );
             try {
@@ -304,7 +307,7 @@ public final class OrthancDataACSN extends javax.swing.JDialog {
                     
                 rs=ps.executeQuery();
                 while(rs.next()){
-                    tabMode.addRow(new Object[]{rs.getString(1).replaceAll("PR","")+rs.getString(2),rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4)});
+                    tabMode.addRow(new Object[]{SatuSehatRadiologiAccession.build(rs.getString(1),rs.getString(2)),rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4)});
                 }
             } catch (Exception e) {
                 System.out.println("Notif Bangsal : "+e);
