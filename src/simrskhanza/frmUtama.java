@@ -8584,45 +8584,70 @@ public class frmUtama extends javax.swing.JFrame {
         }
         nama = nama.trim();
 
-        JPanel sambutan = new JPanel(new BorderLayout(14, 0));
-        sambutan.setBackground(Color.WHITE);
-        sambutan.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 229, 222)),
-                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
+        Color biruGelap = new Color(18, 108, 156);
+        Color latar = new Color(235, 246, 252);
+        JDialog dialogSambutan = new JDialog(this, "Selamat Datang", true);
+        dialogSambutan.setUndecorated(true);
+        dialogSambutan.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 
-        JPanel aksen = new JPanel();
-        aksen.setBackground(new Color(47, 116, 78));
-        aksen.setPreferredSize(new Dimension(6, 1));
+        JPanel kartu = new JPanel(new BorderLayout());
+        kartu.setBackground(latar);
+        kartu.setBorder(BorderFactory.createLineBorder(biruGelap, 1, true));
 
-        JPanel teks = new JPanel();
-        teks.setOpaque(false);
-        teks.setLayout(new javax.swing.BoxLayout(teks, javax.swing.BoxLayout.Y_AXIS));
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(biruGelap);
+        header.setBorder(BorderFactory.createEmptyBorder(11, 20, 11, 20));
+        JLabel judul = new JLabel("LOGIN BERHASIL");
+        judul.setFont(new Font("Tahoma", Font.BOLD, 12));
+        judul.setForeground(Color.WHITE);
+        header.add(judul, BorderLayout.WEST);
+        kartu.add(header, BorderLayout.NORTH);
 
-        JLabel judul = new JLabel("Selamat datang");
-        judul.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        judul.setForeground(new Color(83, 101, 89));
+        JPanel isi = new JPanel();
+        isi.setOpaque(false);
+        isi.setLayout(new javax.swing.BoxLayout(isi, javax.swing.BoxLayout.Y_AXIS));
+        isi.setBorder(BorderFactory.createEmptyBorder(20, 24, 12, 24));
 
-        JLabel namaUser = new JLabel(nama + "!");
-        namaUser.setFont(new Font("Tahoma", Font.BOLD, 24));
-        namaUser.setForeground(new Color(35, 86, 59));
+        JLabel sapaan = new JLabel("Selamat datang,");
+        sapaan.setFont(new Font("Tahoma", Font.PLAIN, 14));
+        sapaan.setForeground(new Color(70, 92, 105));
 
-        JLabel keterangan = new JLabel("Semoga aktivitas hari ini berjalan lancar.");
+        JLabel namaUser = new JLabel(nama);
+        namaUser.setFont(new Font("Tahoma", Font.BOLD, 25));
+        namaUser.setForeground(biruGelap);
+
+        JLabel keterangan = new JLabel("Semoga aktivitas Anda hari ini berjalan lancar.");
         keterangan.setFont(new Font("Tahoma", Font.PLAIN, 12));
-        keterangan.setForeground(new Color(100, 108, 102));
+        keterangan.setForeground(new Color(83, 101, 112));
 
-        teks.add(judul);
-        teks.add(Box.createVerticalStrut(3));
-        teks.add(namaUser);
-        teks.add(Box.createVerticalStrut(7));
-        teks.add(keterangan);
-        sambutan.add(aksen, BorderLayout.WEST);
-        sambutan.add(teks, BorderLayout.CENTER);
-        sambutan.setPreferredSize(new Dimension(430, 126));
+        isi.add(sapaan);
+        isi.add(Box.createVerticalStrut(4));
+        isi.add(namaUser);
+        isi.add(Box.createVerticalStrut(8));
+        isi.add(keterangan);
+        kartu.add(isi, BorderLayout.CENTER);
 
+        JPanel panelTombol = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 16, 0));
+        panelTombol.setOpaque(false);
+        panelTombol.setBorder(BorderFactory.createEmptyBorder(0, 16, 16, 16));
+        widget.Button lanjutkan = new widget.Button();
+        lanjutkan.setText("Lanjutkan");
+        lanjutkan.setPreferredSize(new Dimension(110, 30));
+        lanjutkan.addActionListener(evt -> dialogSambutan.dispose());
+        panelTombol.add(lanjutkan);
+        kartu.add(panelTombol, BorderLayout.SOUTH);
+
+        dialogSambutan.setContentPane(kartu);
+        dialogSambutan.getRootPane().setDefaultButton(lanjutkan);
+        kartu.setPreferredSize(new Dimension(470, 205));
         try {
-            JOptionPane.showMessageDialog(this, sambutan, "Login Berhasil", JOptionPane.PLAIN_MESSAGE);
+            dialogSambutan.pack();
+            dialogSambutan.setLocationRelativeTo(this);
+            dialogSambutan.setVisible(true);
         } catch (Exception e) {
             System.out.println("Tidak dapat menampilkan sambutan login: " + e);
+        } finally {
+            dialogSambutan.dispose();
         }
     }
 
