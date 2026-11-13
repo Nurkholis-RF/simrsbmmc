@@ -20,7 +20,7 @@ import javax.swing.text.View;
 
 public class TabPane extends JTabbedPane {
     private static final long serialVersionUID = 3L;
-    static final Color AKSEN = new Color(0x2094C8);
+    static final Color AKSEN = PaletTema.AKSEN;
     private Color warnaAksen;
 
     public TabPane() {
@@ -44,10 +44,10 @@ public class TabPane extends JTabbedPane {
         private static final Color TRACK        = new Color(246, 249, 251);
         private static final Color TRACK_GARIS  = new Color(217, 229, 236);
         private static final Color PILIH        = Color.WHITE;
-        private static final Color PILIH_GARIS  = new Color(209, 225, 233);
-        private static final Color BAYANGAN     = new Color(40, 91, 116, 26);
-        private static final Color HOVER        = new Color(255, 255, 255, 140);
-        private static final Color PEMISAH      = new Color(193, 213, 224);
+        private static final Color PILIH_GARIS  = PaletTema.BIRU_GARIS;
+        private static final Color BAYANGAN     = new Color(25, 78, 112, 26);
+        private static final Color HOVER        = PaletTema.HOVER_BARIS;
+        private static final Color PEMISAH      = PaletTema.PEMISAH;
         private static final Color BINGKAI      = new Color(228, 237, 242);
         private static final Color TEKS         = new Color(50, 50, 50);      
         private static final Color TEKS_OFF     = new Color(154, 170, 180);

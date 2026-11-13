@@ -9,8 +9,8 @@ public class Button extends usu.widget.ButtonGlass {
     public Button() {
         super();
         setFont(new java.awt.Font("Tahoma", 1, 11));
-        setForeground(new Color(50,50,50));
-        setGlassColor(new Color(240,245,240));
+        setForeground(PaletTema.TEKS_AKSEN);
+        setGlassColor(PaletTema.AKSEN_RINGAN);
         setMargin(new Insets(2, 7, 2, 7));
         setIconTextGap(4);
         setRoundRect(true);

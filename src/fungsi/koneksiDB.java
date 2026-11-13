@@ -1310,6 +1310,23 @@ public class koneksiDB {
         return "";
     }
 
+    public static String URLRMESATUSEHAT() {
+        String configuredUrl = readPlainSetting("URLRMESATUSEHAT", false);
+        if (configuredUrl != null && !configuredUrl.trim().isEmpty()) {
+            return configuredUrl;
+        }
+
+        String apiBase = URLSSRMEAPI();
+        if (apiBase == null || apiBase.trim().isEmpty()) {
+            return "";
+        }
+        String base = apiBase.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base + "/ssrme/v2/ntl";
+    }
+
     private static String readPlainSetting(String key) {
         return readPlainSetting(key, true);
     }

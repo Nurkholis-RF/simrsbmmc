@@ -30,6 +30,10 @@ public class WarnaTable4 extends JTextArea implements TableCellRenderer {
         this.setSelectedTextColor(new Color(255,0,0));
         this.setForeground(new Color(50,50,50));
         this.setFont(new java.awt.Font("Tahoma", 0, 11));
+        if (isSelected) {
+            this.setBackground(table.getSelectionBackground());
+            this.setForeground(table.getSelectionForeground());
+        }
         return this;
     }
 

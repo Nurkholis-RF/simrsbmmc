@@ -344,32 +344,51 @@ public final class SSRMEAccess {
                     "Akses SSRME", javax.swing.JOptionPane.ERROR_MESSAGE);
             return;
         }
-        boolean adminUtama = akses.getadmin();
-        if (adminUtama) {
-            int pilihan = javax.swing.JOptionPane.showConfirmDialog(parent,
-                    "Akun Admin Utama tidak memiliki identitas Practitioner sendiri.\n"
-                    + "Permintaan SSRME akan menggunakan dokter penanggung jawab (DPJP) "
-                    + "pada kunjungan terpilih sebagai Practitioner.\n\nLanjutkan?",
-                    "Konfirmasi Practitioner SATUSEHAT",
-                    javax.swing.JOptionPane.YES_NO_OPTION,
-                    javax.swing.JOptionPane.QUESTION_MESSAGE);
-            if (pilihan != javax.swing.JOptionPane.YES_OPTION) {
-                return;
-            }
-        }
-
         WindowOwner owner = new WindowOwner(parent);
-        JDialog progress = new JDialog(owner.window, "SSRME", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        JDialog progress = new JDialog(owner.window, "SSRME", java.awt.Dialog.ModalityType.MODELESS);
         progress.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         progress.add(new JLabel("Membaca data kunjungan dan meminta tautan SATUSEHAT...",
                 SwingConstants.CENTER), BorderLayout.CENTER);
         progress.setSize(430, 100);
         progress.setLocationRelativeTo(parent);
 
-        SwingWorker<LinkResponse, Void> worker = new SwingWorker<LinkResponse, Void>() {
+        final JDialog[] consentDialog = new JDialog[1];
+        SwingWorker<LinkResponse, LinkResponse> worker = new SwingWorker<LinkResponse, LinkResponse>() {
             @Override
             protected LinkResponse doInBackground() throws Exception {
-                return request(action, noRawat.trim(), login, adminUtama);
+                if ("chl".equals(action)) {
+                    return request("chl", noRawat.trim(), login, "chl");
+                }
+
+                try {
+                    return request("shl", noRawat.trim(), login, "shl");
+                } catch (Exception shlFailure) {
+                    catatError("shl", shlFailure);
+                }
+
+                LinkResponse consent = request("chl", noRawat.trim(), login, "shl");
+                publish(consent);
+                Exception lastFailure = null;
+                for (int attempt = 0; attempt < 120; attempt++) {
+                    Thread.sleep(5000);
+                    try {
+                        return request("shl", noRawat.trim(), login, "shl");
+                    } catch (Exception e) {
+                        lastFailure = e;
+                    }
+                }
+                if (lastFailure != null) {
+                    throw lastFailure;
+                }
+                throw new IOException("Persetujuan SATUSEHAT belum diterima dalam batas waktu.");
+            }
+
+            @Override
+            protected void process(java.util.List<LinkResponse> updates) {
+                if (!updates.isEmpty() && consentDialog[0] == null) {
+                    progress.dispose();
+                    consentDialog[0] = showConsent(parent, updates.get(updates.size() - 1));
+                }
             }
 
             @Override
@@ -380,15 +399,24 @@ public final class SSRMEAccess {
                     if ("chl".equals(action)) {
                         showConsent(parent, response);
                     } else {
+                        if (consentDialog[0] != null) {
+                            consentDialog[0].dispose();
+                        }
                         showRme(parent, response);
                     }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
+                    if (consentDialog[0] != null) {
+                        consentDialog[0].dispose();
+                    }
                     catatError(action, e);
                     javax.swing.JOptionPane.showMessageDialog(parent,
                             "Permintaan SSRME terhenti. Silakan coba kembali.",
                             "Akses SSRME", javax.swing.JOptionPane.ERROR_MESSAGE);
                 } catch (ExecutionException e) {
+                    if (consentDialog[0] != null) {
+                        consentDialog[0].dispose();
+                    }
                     Throwable cause = e.getCause();
                     Throwable error = cause == null ? e : cause;
                     catatError(action, error);
@@ -402,9 +430,10 @@ public final class SSRMEAccess {
         progress.setVisible(true);
     }
 
-    private static LinkResponse request(String action, String noRawat, String username, boolean adminUtama)
+    private static LinkResponse request(String action, String noRawat, String username,
+            String practitionerSourceAction)
             throws Exception {
-        String ssrmeBase = validateApiBase(koneksiDB.URLSSRMEAPI());
+        String ssrmeBase = validateApiBase(koneksiDB.URLRMESATUSEHAT());
         String authBase = validateConfiguredBase(
                 koneksiDB.URLAUTHSATUSEHAT(), "URLAUTHSATUSEHAT");
         String fhirBase = validateConfiguredBase(
@@ -421,43 +450,38 @@ public final class SSRMEAccess {
         }
 
         VisitData visit = readVisit(noRawat);
-        if ("shl".equals(action) && !adminUtama && !visit.doctorCode.equals(username)) {
-            throw new SSRMERequestException(
-                    "Akses riwayat perawatan hanya dapat dilakukan oleh dokter penanggung jawab kunjungan ini.",
-                    "Pengguna aktif tidak cocok dengan dokter penanggung jawab kunjungan.");
-        }
         if (!visit.patientNik.matches("[0-9]{16}")) {
             throw new SSRMERequestException(
                     "NIK pasien pada data pasien harus berisi tepat 16 digit. Periksa kolom pasien.no_ktp.",
                     "NIK pasien pada pasien.no_ktp kosong atau bukan 16 digit.");
         }
-        if (visit.doctorCode.isEmpty()) {
-            throw new SSRMERequestException(
-                    "Dokter penanggung jawab kunjungan belum tercatat. Periksa dokter pada data kunjungan.",
-                    "Kode dokter DPJP pada reg_periksa.kd_dokter kosong.");
-        }
         if (visit.organizationName.isEmpty()) {
             throw new IllegalStateException("Nama organisasi belum tersedia pada tabel setting.");
         }
 
+        SatuSehatMappingPractitioner.JenisSdm jenisSdm = "shl".equals(practitionerSourceAction)
+                ? SatuSehatMappingPractitioner.JenisSdm.DOKTER
+                : SatuSehatMappingPractitioner.JenisSdm.PETUGAS;
+        String idSdm = username;
+        String subjekPractitioner = "shl".equals(practitionerSourceAction)
+                ? "dokter yang sedang login" : "petugas yang sedang login";
         SatuSehatMappingPractitioner.Mapping practitionerMapping =
-                SatuSehatMappingPractitioner.cari(
-                        SatuSehatMappingPractitioner.JenisSdm.DOKTER, visit.doctorCode);
+                SatuSehatMappingPractitioner.cari(jenisSdm, idSdm);
         if (practitionerMapping == null) {
             throw new SSRMERequestException(
-                    "Mapping Practitioner SATUSEHAT untuk dokter DPJP belum tersedia. "
-                    + "Buka menu Mapping Practitioner Satu Sehat, pilih dokter penanggung jawab "
-                    + "kunjungan ini, cari ID Practitioner berdasarkan NIK, lalu simpan mapping.",
-                    "Mapping Practitioner DOKTER tidak ditemukan untuk kode dokter DPJP.");
+                    "Mapping Practitioner SATUSEHAT untuk " + subjekPractitioner + " belum tersedia. "
+                    + "Buka menu Mapping Practitioner Satu Sehat, pilih " + subjekPractitioner
+                    + ", cari ID Practitioner berdasarkan NIK, lalu simpan mapping.",
+                    "Mapping Practitioner " + jenisSdm.name() + " tidak ditemukan untuk ID " + idSdm + ".");
         }
         String practitionerId = practitionerMapping.getPractitionerId();
         String practitionerName = practitionerMapping.getNamaPraktisi();
         if (practitionerId == null || practitionerId.trim().isEmpty()
                 || practitionerName == null || practitionerName.trim().isEmpty()) {
             throw new SSRMERequestException(
-                    "Data mapping Practitioner SATUSEHAT dokter DPJP belum lengkap. "
+                    "Data mapping Practitioner SATUSEHAT untuk " + subjekPractitioner + " belum lengkap. "
                     + "Periksa kembali ID dan nama praktisi pada menu Mapping Practitioner Satu Sehat.",
-                    "Mapping Practitioner DOKTER memiliki ID atau nama praktisi kosong.");
+                    "Mapping Practitioner " + jenisSdm.name() + " memiliki ID atau nama praktisi kosong.");
         }
 
         String accessToken = requestAccessToken(authBase, clientId.trim(), clientSecret.trim());
@@ -473,7 +497,7 @@ public final class SSRMEAccess {
         byte[] requestBody = MAPPER.writeValueAsBytes(payload);
         try {
             HttpResponse response = sendRequest(
-                    new URL(ssrmeBase + "/ssrme/v2/ntl/" + action),
+                    new URL(ssrmeBase + "/" + action),
                     "POST",
                     accessToken,
                     "application/json; charset=UTF-8",
@@ -620,7 +644,6 @@ public final class SSRMEAccess {
         }
         String sql = "SELECT IFNULL(pasien.nm_pasien, '') AS patient_name, "
                 + "IFNULL(pasien.no_ktp, '') AS patient_nik, "
-                + "IFNULL(reg_periksa.kd_dokter, '') AS doctor_code, "
                 + "(SELECT nama_instansi FROM setting LIMIT 1) AS nama_instansi "
                 + "FROM reg_periksa "
                 + "INNER JOIN pasien ON pasien.no_rkm_medis=reg_periksa.no_rkm_medis "
@@ -636,7 +659,6 @@ public final class SSRMEAccess {
                 return new VisitData(
                         result.getString("patient_name"),
                         result.getString("patient_nik"),
-                        result.getString("doctor_code"),
                         result.getString("nama_instansi"));
             }
         }
@@ -644,20 +666,21 @@ public final class SSRMEAccess {
 
     private static String validateApiBase(String value) throws Exception {
         if (value == null || value.trim().isEmpty()) {
-            throw new IllegalStateException("URLSSRMEAPI belum diatur pada setting/database.xml.");
+            throw new IllegalStateException("URLRMESATUSEHAT belum diatur pada setting/database.xml.");
         }
         URI uri = new URI(value.trim());
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
+        String path = uri.getPath() == null ? "" : uri.getPath();
         if (!"https".equals(scheme)
                 || !("api-satusehat.kemkes.go.id".equals(host)
                 || "api-satusehat-stg.dto.kemkes.go.id".equals(host))
                 || uri.getUserInfo() != null || uri.getPort() != -1
-                || (uri.getPath() != null && !uri.getPath().isEmpty() && !"/".equals(uri.getPath()))
+                || (!path.isEmpty() && !"/".equals(path) && !"/ssrme/v2/ntl".equals(path))
                 || uri.getQuery() != null || uri.getFragment() != null) {
-            throw new IllegalStateException("URLSSRMEAPI harus menggunakan host SATUSEHAT Production atau Staging yang valid.");
+            throw new IllegalStateException("URLRMESATUSEHAT harus menggunakan endpoint SATUSEHAT Production atau Staging yang valid.");
         }
-        return "https://" + host;
+        return "https://" + host + "/ssrme/v2/ntl";
     }
 
     private static String validateConfiguredBase(String value, String settingName)
@@ -762,6 +785,7 @@ public final class SSRMEAccess {
         if (error instanceof IllegalStateException) {
             String detail = error.getMessage();
             if (detail != null && (detail.contains("URLSSRME")
+                    || detail.contains("URLRMESATUSEHAT")
                     || detail.contains("URLAUTHSATUSEHAT")
                     || detail.contains("URLFHIRSATUSEHAT")
                     || detail.contains("IDSATUSEHAT")
@@ -832,14 +856,14 @@ public final class SSRMEAccess {
         }
     }
 
-    private static void showConsent(Component parent, LinkResponse response) {
+    private static JDialog showConsent(Component parent, LinkResponse response) {
         JDialog dialog = new JDialog(new WindowOwner(parent).window,
-                "Persetujuan Rekam Medis Nasional", java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+                "Persetujuan Rekam Medis Nasional", java.awt.Dialog.ModalityType.MODELESS);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         JPanel content = new JPanel(new BorderLayout(10, 10));
         content.setBorder(javax.swing.BorderFactory.createEmptyBorder(14, 14, 14, 14));
 
-        JLabel title = new JLabel("Minta pasien memindai atau membuka tautan persetujuan berikut.",
+        JLabel title = new JLabel("Minta pasien menyetujui melalui SATUSEHAT Mobile. RME akan terbuka otomatis.",
                 SwingConstants.CENTER);
         content.add(title, BorderLayout.NORTH);
 
@@ -888,6 +912,7 @@ public final class SSRMEAccess {
         dialog.pack();
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
+        return dialog;
     }
 
     private static void showRme(Component parent, LinkResponse response) {
@@ -915,8 +940,17 @@ public final class SSRMEAccess {
         Platform.runLater(() -> {
             WebView view = new WebView();
             view.setContextMenuEnabled(true);
-            view.getEngine().load(response.url);
+            view.getEngine().documentProperty().addListener((observable, oldDocument, newDocument) -> {
+                if (newDocument != null) {
+                    try {
+                        SatuSehatWebCrypto.install(view.getEngine());
+                    } catch (Exception e) {
+                        catatError("inisialisasi WebCrypto SSRME", e);
+                    }
+                }
+            });
             browser.setScene(new Scene(view));
+            view.getEngine().load(response.url);
         });
     }
 
@@ -947,14 +981,11 @@ public final class SSRMEAccess {
     private static final class VisitData {
         private final String patientName;
         private final String patientNik;
-        private final String doctorCode;
         private final String organizationName;
 
-        private VisitData(String patientName, String patientNik, String doctorCode,
-                String organizationName) {
+        private VisitData(String patientName, String patientNik, String organizationName) {
             this.patientName = valueOrEmpty(patientName);
             this.patientNik = valueOrEmpty(patientNik).trim();
-            this.doctorCode = valueOrEmpty(doctorCode).trim();
             this.organizationName = valueOrEmpty(organizationName).trim();
         }
 

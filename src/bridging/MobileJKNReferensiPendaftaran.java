@@ -10,6 +10,8 @@
  */
 
 package bridging;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
@@ -22,6 +24,7 @@ import java.awt.event.KeyEvent;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -33,6 +36,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 
 /**
  *
@@ -46,6 +53,8 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;    
     private int i=0;
+    private ApiMobileJKN api=new ApiMobileJKN();
+    private ObjectMapper mapper=new ObjectMapper();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
 
@@ -456,20 +465,109 @@ public final class MobileJKNReferensiPendaftaran extends javax.swing.JDialog {
 }//GEN-LAST:event_BtnAllKeyPressed
 
     private void BtnBatalActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnBatalActionPerformed
-        if(tbJnsPerawatan.getSelectedRow()!= -1){
-            if(Sequel.mengedittf("referensi_mobilejkn_bpjs","nobooking=?","status='Batal',validasi=now()",1,new String[]{
-                tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
-            })==true){
-                Sequel.menyimpan2("referensi_mobilejkn_bpjs_batal","?,?,?,now(),?,?,?",6,new String[]{
-                    tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),1).toString(),tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),0).toString(), 
-                    tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),11).toString(),"Dibatalkan Oleh Admin","Belum",tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),14).toString()
-                });
-                runBackground(() ->tampil());
-            }
-        }else{
+        int selectedRow=tbJnsPerawatan.getSelectedRow();
+        if(selectedRow==-1){
             JOptionPane.showMessageDialog(null,"Silahkan pilih dulu data yang mau dibatalkan..!!");
+            return;
         }
+
+        int row=tbJnsPerawatan.convertRowIndexToModel(selectedRow);
+        String noRawat=tbJnsPerawatan.getValueAt(row,0).toString();
+        String noRM=tbJnsPerawatan.getValueAt(row,1).toString();
+        String noReferensi=tbJnsPerawatan.getValueAt(row,11).toString();
+        String noBooking=tbJnsPerawatan.getValueAt(row,14).toString();
+        if(noBooking.trim().equals("")){
+            JOptionPane.showMessageDialog(this,"Kode booking tidak tersedia, pembatalan ke BPJS tidak dapat dilakukan.");
+            return;
+        }
+
+        String keterangan="Pembatalan oleh petugas RS - "+akses.getnamauser();
+        int konfirmasi=JOptionPane.showConfirmDialog(this,
+                "Batalkan antrean ini langsung ke BPJS?\nKode booking: "+noBooking,
+                "Konfirmasi Batal Antrean",JOptionPane.YES_NO_OPTION);
+        if(konfirmasi!=JOptionPane.YES_OPTION){
+            return;
+        }
+
+        runBackground(() -> {
+            String pesanGagal=batalAntreanKeBPJS(noBooking,keterangan);
+            if(!pesanGagal.equals("")){
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Pembatalan di BPJS gagal. Status lokal tidak diubah.\n"+pesanGagal,
+                        "Gagal",JOptionPane.ERROR_MESSAGE));
+                return;
+            }
+
+            try{
+                try(PreparedStatement psBatal=koneksi.prepareStatement(
+                        "UPDATE referensi_mobilejkn_bpjs SET status='Batal',validasi=NOW() WHERE nobooking=?")){
+                    psBatal.setString(1,noBooking);
+                    psBatal.executeUpdate();
+                }
+                if(Sequel.cariInteger("SELECT COUNT(*) FROM referensi_mobilejkn_bpjs WHERE nobooking=?",noBooking)==0){
+                    throw new SQLException("Data booking lokal tidak ditemukan.");
+                }
+
+                try(PreparedStatement psRiwayat=koneksi.prepareStatement(
+                        "INSERT INTO referensi_mobilejkn_bpjs_batal "+
+                        "(no_rkm_medis,no_rawat_batal,nomorreferensi,tanggalbatal,keterangan,statuskirim,nobooking) "+
+                        "VALUES(?,?,?,NOW(),?,'Sudah',?) "+
+                        "ON DUPLICATE KEY UPDATE no_rkm_medis=VALUES(no_rkm_medis),"+
+                        "no_rawat_batal=VALUES(no_rawat_batal),nomorreferensi=VALUES(nomorreferensi),"+
+                        "tanggalbatal=NOW(),keterangan=VALUES(keterangan),statuskirim='Sudah'")){
+                    psRiwayat.setString(1,noRM);
+                    psRiwayat.setString(2,noRawat);
+                    psRiwayat.setString(3,noReferensi);
+                    psRiwayat.setString(4,keterangan);
+                    psRiwayat.setString(5,noBooking);
+                    psRiwayat.executeUpdate();
+                }
+            }catch(Exception e){
+                System.out.println("Gagal menyimpan status pembatalan antrean lokal : "+e);
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Antrean berhasil dibatalkan di BPJS, tetapi pembaruan data lokal gagal.\n"+e.getMessage(),
+                        "Peringatan",JOptionPane.WARNING_MESSAGE));
+                return;
+            }
+
+            SwingUtilities.invokeLater(() -> {
+                if(isDisplayable()){
+                    tampil();
+                    JOptionPane.showMessageDialog(this,"Antrean berhasil dibatalkan di BPJS dan status lokal telah diperbarui.",
+                            "Sukses",JOptionPane.INFORMATION_MESSAGE);
+                }
+            });
+        });
     }//GEN-LAST:event_BtnBatalActionPerformed
+
+    private String batalAntreanKeBPJS(String kodebooking,String keterangan){
+        try{
+            HttpHeaders headersReq=new HttpHeaders();
+            headersReq.setContentType(MediaType.APPLICATION_JSON);
+            headersReq.add("x-cons-id",koneksiDB.CONSIDAPIMOBILEJKN());
+            String utcReq=String.valueOf(api.GetUTCdatetimeAsString());
+            headersReq.add("x-timestamp",utcReq);
+            headersReq.add("x-signature",api.getHmac(utcReq));
+            headersReq.add("user_key",koneksiDB.USERKEYAPIMOBILEJKN());
+
+            Map<String,String> requestBody=new HashMap<>();
+            requestBody.put("kodebooking",kodebooking);
+            requestBody.put("keterangan",keterangan);
+            HttpEntity<String> requestEntity=new HttpEntity<>(mapper.writeValueAsString(requestBody),headersReq);
+            String url=koneksiDB.URLAPIMOBILEJKN()+"/antrean/batal";
+            String response=api.getRest().exchange(url,HttpMethod.POST,requestEntity,String.class).getBody();
+            JsonNode metadata=mapper.readTree(response).path("metadata");
+            String code=metadata.path("code").asText();
+            String message=metadata.path("message").asText();
+            if(code.equals("200")){
+                return "";
+            }
+            return "Kode BPJS: "+code+". "+message;
+        }catch(Exception e){
+            System.out.println("Gagal mengirim pembatalan antrean ke BPJS : "+e);
+            return "Tidak dapat mengirim pembatalan ke BPJS: "+e.getMessage();
+        }
+    }
 
     private void BtnBatalKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnBatalKeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){

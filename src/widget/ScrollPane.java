@@ -20,7 +20,7 @@ public class ScrollPane extends JScrollPane {
 
     private static final long serialVersionUID = 2L;
 
-    static final Color AKSEN_DEFAULT = new Color(0x2094C8);
+    static final Color AKSEN_DEFAULT = PaletTema.AKSEN;
     static final Color TRACK_DEFAULT = new Color(0xF6F9FB);
 
     public ScrollPane() {

@@ -29,11 +29,11 @@ import uz.ncipro.calendar.JDateTimePicker;
 
 public final class Tanggal extends JDateTimePicker {
     private static final long serialVersionUID = 2L;
-    private static final Color AKSEN     = new Color(0x2094C8);
+    private static final Color AKSEN     = PaletTema.AKSEN;
     private static final Color BORDER    = new Color(0xAFC4CE);
     private static final Color NONAKTIF  = new Color(0xFAFCFD);
     private static final Color PEMISAH   = new Color(0xD7E4EA);
-    private static final Color TINT      = new Color(32, 148, 200, 30);
+    private static final Color TINT      = PaletTema.HOVER_KONTROL;
     private static final Color BENING    = new Color(0, 0, 0, 0);            
     private static final Color LATAR_PANAH = Color.WHITE;
     private static final Color TEKS      = new Color(0x1C2520);

@@ -30,12 +30,16 @@ public class WarnaTable2 extends DefaultTableCellRenderer {
             try {
                 if(!table.getValueAt(row,kolom).toString().equals("")){
                     component.setBackground(new Color(255,255,255));
-                    component.setForeground(new Color(18,108,156));
+                    component.setForeground(new Color(25,78,112));
                 }
             } catch (Exception e) {
             }
         }else{
             component.setForeground(new Color(70,70,70));
+        }
+        if (isSelected) {
+            component.setBackground(table.getSelectionBackground());
+            component.setForeground(table.getSelectionForeground());
         }
         return component;
     }

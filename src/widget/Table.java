@@ -11,6 +11,9 @@ import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
 import java.awt.geom.RoundRectangle2D;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
@@ -27,16 +30,17 @@ import javax.swing.table.TableColumnModel;
 
 public class Table extends JTable {
     private static final long serialVersionUID = 3L;
-    static final Color AKSEN        = new Color(32, 148, 200);
-    static final Color PILIH_PASIF  = new Color(220, 238, 247);
-    static final Color LAPIS_CUSTOM = new Color(32, 148, 200, 28);
+    static final Color AKSEN        = PaletTema.AKSEN;
+    static final Color PILIH_PASIF  = PaletTema.AKSEN_RINGAN;
+    static final Color LAPIS_CUSTOM = PaletTema.HOVER_BARIS;
     static final Color TEKS         = new Color(50, 50, 50);
     static final Color GARIS_BARIS  = new Color(226, 235, 240);
     static final Color GARIS_KOLOM  = new Color(236, 242, 245);
-    static final Color TEKS_PILIH   = new Color(18, 60, 82);
+    static final Color TEKS_PILIH   = PaletTema.TEKS_AKSEN;
     static final int   TINGGI_HEADER = 22;
     static final int   ARC_PILIH     = 8;
     private JViewport viewportTerpasang;
+    private int barisHover = -1;
     private final ChangeListener scrollHandler = e -> repaint();
 
     public Table() {
@@ -65,6 +69,32 @@ public class Table extends JTable {
 
             @Override
             public void focusLost(FocusEvent e) { repaint(); }
+        });
+        addMouseMotionListener(new MouseMotionAdapter() {
+            private void perbaruiBarisHover(MouseEvent event) {
+                setBarisHover(rowAtPoint(event.getPoint()));
+            }
+
+            @Override
+            public void mouseMoved(MouseEvent event) {
+                perbaruiBarisHover(event);
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent event) {
+                perbaruiBarisHover(event);
+            }
+        });
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent event) {
+                setBarisHover(rowAtPoint(event.getPoint()));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent event) {
+                setBarisHover(-1);
+            }
         });
     }
 
@@ -102,6 +132,23 @@ public class Table extends JTable {
 
     private boolean aktif() {
         return isFocusOwner() && isEnabled();
+    }
+
+    private void setBarisHover(int row) {
+        if (barisHover == row) {
+            return;
+        }
+        int sebelumnya = barisHover;
+        barisHover = row;
+        repaintBaris(sebelumnya);
+        repaintBaris(barisHover);
+    }
+
+    private void repaintBaris(int row) {
+        if (row >= 0 && row < getRowCount() && getColumnCount() > 0) {
+            Rectangle bounds = getCellRect(row, 0, true);
+            repaint(0, bounds.y, getWidth(), bounds.height);
+        }
     }
 
     @Override
@@ -200,6 +247,24 @@ public class Table extends JTable {
             } finally {
                 if (g3 != null) {
                     g3.dispose();
+                }
+            }
+
+        }
+
+        if (barisHover >= awal && barisHover <= akhir && barisHover < n
+                && !isRowSelected(barisHover)) {
+            Rectangle r = getCellRect(barisHover, 0, true);
+            Rectangle terlihatHover = getVisibleRect();
+            if (terlihatHover.width > 8) {
+                Graphics2D g4 = (Graphics2D) g.create();
+                try {
+                    g4.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g4.setColor(PaletTema.HOVER_BARIS);
+                    g4.fill(new RoundRectangle2D.Float(terlihatHover.x + 4, r.y + 1,
+                            terlihatHover.width - 8, r.height - 2, ARC_PILIH, ARC_PILIH));
+                } finally {
+                    g4.dispose();
                 }
             }
         }

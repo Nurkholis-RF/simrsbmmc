@@ -42,9 +42,9 @@ public class TextArea extends JTextArea {
     private static final long serialVersionUID = 2L;
 
     // warna & ukuran disamakan dengan widget.TextBox
-    static final Color AKSEN    = new Color(0x2094C8);
+    static final Color AKSEN    = PaletTema.AKSEN;
     static final Color BORDER   = new Color(0xAFC4CE);
-    static final Color HOVER    = new Color(0x607F8C);
+    static final Color HOVER    = PaletTema.TEKS_AKSEN;
     static final Color NONAKTIF = new Color(0xFAFCFD);
     static final int   RADIUS   = 6;
 

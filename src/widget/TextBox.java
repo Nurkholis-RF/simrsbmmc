@@ -20,7 +20,7 @@ import javax.swing.plaf.basic.BasicTextFieldUI;
 
 public class TextBox extends JTextField {
     private static final long serialVersionUID = 2L;
-    static final Color AKSEN_DEFAULT = new Color(0x2094C8);
+    static final Color AKSEN_DEFAULT = PaletTema.AKSEN;
     private Color warnaAksen;
     private Color warnaBorder;
     private Color warnaNonAktif;
@@ -122,7 +122,7 @@ public class TextBox extends JTextField {
                 } else if (fokus) {
                     garis = warnaAksen;
                 } else if (hover && aktif) {
-                    garis = new Color(0x607F8C);
+                    garis = PaletTema.TEKS_AKSEN;
                 } else {
                     garis = warnaBorder;
                 }

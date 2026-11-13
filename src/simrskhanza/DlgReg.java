@@ -1817,9 +1817,9 @@ public final class DlgReg extends javax.swing.JDialog {
         });
         jPopupMenu2.add(MnBilling1);
 
-        jSeparator12.setBackground(new java.awt.Color(190, 220, 180));
-        jSeparator12.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 220, 180)));
-        jSeparator12.setForeground(new java.awt.Color(190, 220, 180));
+        jSeparator12.setBackground(widget.PaletTema.PEMISAH);
+        jSeparator12.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.PEMISAH));
+        jSeparator12.setForeground(widget.PaletTema.PEMISAH);
         jSeparator12.setName("jSeparator12"); // NOI18N
         jSeparator12.setPreferredSize(new java.awt.Dimension(210, 1));
         jPopupMenu2.add(jSeparator12);
@@ -17390,9 +17390,9 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
 
         jPopupMenu1.add(MnPilihBilling);
 
-        jSeparator10.setBackground(new java.awt.Color(190, 220, 180));
-        jSeparator10.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 220, 180)));
-        jSeparator10.setForeground(new java.awt.Color(190, 220, 180));
+        jSeparator10.setBackground(widget.PaletTema.PEMISAH);
+        jSeparator10.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.PEMISAH));
+        jSeparator10.setForeground(widget.PaletTema.PEMISAH);
         jSeparator10.setName("jSeparator10"); // NOI18N
         jSeparator10.setPreferredSize(new java.awt.Dimension(260, 1));
         jPopupMenu1.add(jSeparator10);
@@ -19013,9 +19013,9 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
 
         jPopupMenu1.add(MnLabel);
 
-        jSeparator11.setBackground(new java.awt.Color(190, 220, 180));
-        jSeparator11.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 220, 180)));
-        jSeparator11.setForeground(new java.awt.Color(190, 220, 180));
+        jSeparator11.setBackground(widget.PaletTema.PEMISAH);
+        jSeparator11.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.PEMISAH));
+        jSeparator11.setForeground(widget.PaletTema.PEMISAH);
         jSeparator11.setName("jSeparator11"); // NOI18N
         jSeparator11.setPreferredSize(new java.awt.Dimension(260, 1));
         jPopupMenu1.add(jSeparator11);

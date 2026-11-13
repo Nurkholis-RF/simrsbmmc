@@ -43,12 +43,12 @@ import javax.swing.plaf.basic.ComboPopup;
 @SuppressWarnings({"rawtypes", "unchecked"})
 public final class ComboBox extends JComboBox {
     private static final long serialVersionUID = 2L;
-    static final Color AKSEN     = new Color(0x2094C8);
+    static final Color AKSEN     = PaletTema.AKSEN;
     static final Color BORDER    = new Color(0xAFC4CE);
-    static final Color HOVER     = new Color(0x607F8C);
+    static final Color HOVER     = PaletTema.TEKS_AKSEN;
     static final Color NONAKTIF  = new Color(0xFAFCFD);
     static final Color PEMISAH   = new Color(0xD7E4EA);
-    static final Color TINT      = new Color(32, 148, 200, 30);
+    static final Color TINT      = PaletTema.HOVER_KONTROL;
     static final Color TEKS      = new Color(50, 50, 50);
     static final Color TEKS_OFF  = new Color(0x5B6870);
     static final Color PILIH_BG  = new Color(0xDCEEF7);

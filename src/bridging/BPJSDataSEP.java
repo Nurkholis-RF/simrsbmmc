@@ -95,6 +95,7 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
     private JsonNode nameNode;
     private JsonNode response;
     private boolean statusantrean=true;
+    private String pesanGagalAntrian="";
     private Calendar cal = Calendar.getInstance();
     private int day = cal.get(Calendar.DAY_OF_WEEK);
     private SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -2783,7 +2784,7 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                             if(SimpanAntrianOnSite()==true){
                                 insertSEP();
                             }else{
-                                JOptionPane.showMessageDialog(null,"Maaf, antrian mobile JKN gagal dibuat. Silahkan cek jadwal dokter / Nomor Referensi..!!");
+                                tampilkanGagalAntrian();
                             }
                         }else{
                             insertSEP();
@@ -2798,7 +2799,7 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                             if(SimpanAntrianOnSite()==true){
                                 insertSEP();
                             }else{
-                                JOptionPane.showMessageDialog(null,"Maaf, antrian mobile JKN gagal dibuat. Silahkan cek jadwal dokter / Nomor Referensi..!!");
+                                tampilkanGagalAntrian();
                             }
                         }else{
                             insertSEP();
@@ -6911,9 +6912,97 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
         }
     }
     
+    private String cariAntreanAktifBpjs() throws Exception {
+        String tanggal=Valid.SetTgl(TanggalSEP.getSelectedItem()+"");
+        String utcCek=String.valueOf(apiMobileJKN.GetUTCdatetimeAsString());
+        HttpHeaders headersCek=new HttpHeaders();
+        headersCek.setContentType(MediaType.APPLICATION_JSON);
+        headersCek.add("x-cons-id",koneksiDB.CONSIDAPIMOBILEJKN());
+        headersCek.add("x-timestamp",utcCek);
+        headersCek.add("x-signature",apiMobileJKN.getHmac(utcCek));
+        headersCek.add("user_key",koneksiDB.USERKEYAPIMOBILEJKN());
+
+        String urlCek=koneksiDB.URLAPIMOBILEJKN()+"/antrean/pendaftaran/tanggal/"+tanggal;
+        JsonNode hasilCek=mapper.readTree(apiMobileJKN.getRest().exchange(
+                urlCek,HttpMethod.GET,new HttpEntity(headersCek),String.class).getBody());
+        JsonNode metadataCek=hasilCek.path("metadata");
+        if(!metadataCek.path("code").asText().equals("200")){
+            throw new IllegalStateException("BPJS: "+metadataCek.path("message").asText());
+        }
+
+        JsonNode daftarAntrean=mapper.readTree(apiMobileJKN.Decrypt(hasilCek.path("response").asText(),utcCek));
+        if(!daftarAntrean.isArray()){
+            throw new IllegalStateException("Data antrean BPJS tidak berbentuk daftar.");
+        }
+
+        String bookingKunjunganIni="";
+        for(JsonNode antrean:daftarAntrean){
+            String status=antrean.path("status").asText();
+            if(status.equalsIgnoreCase("Batal")||status.equalsIgnoreCase("Selesai dilayani")){
+                continue;
+            }
+
+            boolean pasienSama=cocokNomorAntrean(antrean.path("nokapst").asText(),NoKartu.getText())
+                    ||cocokNomorAntrean(antrean.path("nik").asText(),NIK.getText())
+                    ||cocokNomorAntrean(antrean.path("norekammedis").asText(),TNoRM.getText());
+            boolean layananSama=antrean.path("kodepoli").asText().trim().equals(KdPoli.getText().trim());
+            if(pasienSama&&layananSama){
+                String kodebooking=antrean.path("kodebooking").asText();
+                if(kodebooking.equals("")){
+                    throw new IllegalStateException("Data antrean aktif BPJS tidak memiliki kode booking.");
+                }
+                if(kodebooking.equals(TNoRw.getText().trim())){
+                    bookingKunjunganIni=kodebooking;
+                }else{
+                    return kodebooking;
+                }
+            }
+        }
+        return bookingKunjunganIni;
+    }
+
+    private boolean cocokNomorAntrean(String nomorBpjs,String nomorLokal){
+        if(nomorBpjs==null||nomorLokal==null){
+            return false;
+        }
+        String nomorBpjsBersih=nomorBpjs.replaceAll("[^0-9]","");
+        String nomorLokalBersih=nomorLokal.replaceAll("[^0-9]","");
+        return !nomorBpjsBersih.equals("")&&nomorBpjsBersih.equals(nomorLokalBersih);
+    }
+
+    private void tampilkanGagalAntrian(){
+        String detail=pesanGagalAntrian.equals("")?"Periksa jadwal dokter dan nomor referensi.":pesanGagalAntrian;
+        JOptionPane.showMessageDialog(this,"Maaf, antrian mobile JKN gagal dibuat. "+detail+"\nSEP tidak diterbitkan.");
+    }
+
     public boolean SimpanAntrianOnSite(){
         statusantrean=true;
-        if(Sequel.cariInteger("select count(referensi_mobilejkn_bpjs.no_rawat) from referensi_mobilejkn_bpjs where referensi_mobilejkn_bpjs.no_rawat=?", TNoRw.getText())==0){
+        pesanGagalAntrian="";
+        int jumlahReferensi=Sequel.cariInteger("select count(referensi_mobilejkn_bpjs.no_rawat) from referensi_mobilejkn_bpjs where referensi_mobilejkn_bpjs.no_rawat=?", TNoRw.getText());
+        if(jumlahReferensi==0&&NoRujukan.getText().equals("")&&NoSKDP.getText().equals("")){
+            statusantrean=false;
+            pesanGagalAntrian="Nomor rujukan atau nomor SKDP tidak tersedia.";
+            return false;
+        }
+        String bookingAktif="";
+        try{
+            bookingAktif=cariAntreanAktifBpjs();
+        }catch(Exception e){
+            statusantrean=false;
+            pesanGagalAntrian="Gagal memeriksa antrean aktif di BPJS: "+e.getMessage();
+            System.out.println("Notif cek antrean aktif BPJS : "+e);
+            return false;
+        }
+        if(!bookingAktif.equals("")){
+            if(bookingAktif.equals(TNoRw.getText().trim())){
+                return true;
+            }
+            statusantrean=false;
+            pesanGagalAntrian="Pasien masih memiliki antrean BPJS aktif untuk tanggal dan poli ini dengan kode booking "
+                    +bookingAktif+". Batalkan antrean lama melalui menu Antrean BPJS sebelum mencetak SEP.";
+            return false;
+        }
+        if(jumlahReferensi==0){
             if((!NoRujukan.getText().equals(""))||(!NoSKDP.getText().equals(""))){
                 if(TujuanKunjungan.getSelectedItem().toString().trim().equals("0. Normal")&&FlagProsedur.getSelectedItem().toString().trim().equals("")&&Penunjang.getSelectedItem().toString().trim().equals("")&&AsesmenPoli.getSelectedItem().toString().trim().equals("")){
                     if(AsalRujukan.getSelectedIndex()==0){
@@ -6979,10 +7068,12 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                             parsedDate = dateFormat.parse(datajam);
                         }else{
                             statusantrean=false;
+                            pesanGagalAntrian="Jadwal dokter tidak ditemukan.";
                             System.out.println("Jadwal tidak ditemukan...!");
                         }
                     } catch (Exception e) {
                         statusantrean=false;
+                        pesanGagalAntrian="Gagal memeriksa jadwal dokter: "+e.getMessage();
                         System.out.println("Notif : "+e);
                     } finally{
                         if(rs!=null){
@@ -6993,8 +7084,13 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                         }
                     }   
 
+                    if(!statusantrean){
+                        return false;
+                    }
+
+                    boolean gunakanNoSKDP=!NoSKDP.getText().equals("")&&(jeniskunjungan.equals("3")||NoRujukan.getText().equals(""));
                     respon="200";
-                    if(!NoRujukan.getText().equals("")){
+                    if(!NoRujukan.getText().equals("")&&!gunakanNoSKDP){
                         try {
                             headers = new HttpHeaders();
                             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -7037,13 +7133,18 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                             nameNode = root.path("metadata");  
                             respon=nameNode.path("code").asText();
                             System.out.println("respon WS BPJS Kirim Pakai NoRujukan : "+nameNode.path("code").asText()+" "+nameNode.path("message").asText()+"\n");
+                            if(!respon.equals("201")){
+                                statusantrean=false;
+                                pesanGagalAntrian="BPJS menolak pendaftaran antrean (kode "+respon+"): "+nameNode.path("message").asText();
+                            }
                         } catch (Exception e) {
                             statusantrean=false;
+                            pesanGagalAntrian="Gagal mengirim antrean ke BPJS: "+e.getMessage();
                             System.out.println("Notif No.Rujuk : "+e);
                         }
                     }
 
-                    if(respon.equals("201")){
+                    if(statusantrean&&gunakanNoSKDP){
                         if(!NoSKDP.getText().equals("")){
                             try {
                                 headers = new HttpHeaders();
@@ -7086,17 +7187,21 @@ public final class BPJSDataSEP extends javax.swing.JDialog {
                                 root = mapper.readTree(apiMobileJKN.getRest().exchange(URL, HttpMethod.POST, requestEntity, String.class).getBody());
                                 nameNode = root.path("metadata");  
                                 System.out.println("respon WS BPJS Kirim Pakai SKDP : "+nameNode.path("code").asText()+" "+nameNode.path("message").asText()+"\n");
-                                if(nameNode.path("code").asText().equals("201")){
+                                respon=nameNode.path("code").asText();
+                                if(!respon.equals("201")){
                                     statusantrean=false;
+                                    pesanGagalAntrian="BPJS menolak pendaftaran antrean (kode "+respon+"): "+nameNode.path("message").asText();
                                 }
                             } catch (Exception e) {
                                 statusantrean=false;
+                                pesanGagalAntrian="Gagal mengirim antrean ke BPJS: "+e.getMessage();
                                 System.out.println("Notif SKDP : "+e);
                             }
                         }
                     }
                 } catch (Exception e) {
                     statusantrean=false;
+                    pesanGagalAntrian="Gagal menyiapkan antrean: "+e.getMessage();
                     System.out.println("Notif : "+e);
                 }
             }

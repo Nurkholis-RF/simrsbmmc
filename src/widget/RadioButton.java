@@ -20,11 +20,11 @@ public class RadioButton extends JRadioButton {
 
     private static final long serialVersionUID = 2L;
 
-    static final Color AKSEN    = new Color(0x2094C8);
+    static final Color AKSEN    = PaletTema.AKSEN;
     static final Color BORDER   = new Color(0xAFC4CE);
-    static final Color HOVER    = new Color(0x607F8C);
+    static final Color HOVER    = PaletTema.TEKS_AKSEN;
     static final Color NONAKTIF = new Color(0xF1F5F7);
-    static final Color RING     = new Color(32, 148, 200, 70);
+    static final Color RING     = PaletTema.RING_KONTROL;
 
     private static final Icon IKON = new IkonRadio();
 

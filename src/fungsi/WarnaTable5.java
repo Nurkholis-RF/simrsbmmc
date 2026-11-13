@@ -28,6 +28,10 @@ public class WarnaTable5 extends JTextArea implements TableCellRenderer {
         this.setForeground(new Color(50,50,50));
         this.setMargin(new Insets(2, 3, 2, 2));
         this.setFont(new java.awt.Font("Tahoma", 0, 11));
+        if (isSelected) {
+            this.setBackground(table.getSelectionBackground());
+            this.setForeground(table.getSelectionForeground());
+        }
         return this;
     }
 

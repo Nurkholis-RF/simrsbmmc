@@ -19,9 +19,11 @@ import fungsi.batasInput;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
+import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowEvent;
@@ -33,7 +35,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.HashMap;
 import java.util.Map;
+import javax.swing.JButton;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.table.DefaultTableModel;
@@ -100,6 +104,7 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
     public RMRiwayatPerawatan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        initSsrmeShlTab();
         this.setLocation(8,1);
         setSize(885,674);
         WindowPhrase.setSize(320,100);
@@ -228,6 +233,20 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
         ChkAccor.setSelected(false);
         isMenu();
     }    
+
+    private void initSsrmeShlTab() {
+        JPanel shlPanel = new JPanel(new BorderLayout());
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        JButton btnSsrme = new JButton("SSRME Riwayat Perawatan");
+        btnSsrme.setEnabled(akses.getadmin()
+                || (akses.getssrme_shl() && akses.getdokter()));
+        btnSsrme.setToolTipText("Buka riwayat perawatan nasional SATUSEHAT");
+        btnSsrme.addActionListener(evt ->
+                satusehatrme.SSRMEAccess.buka(this, "shl", NoRawat.getText().trim()));
+        actionPanel.add(btnSsrme);
+        shlPanel.add(actionPanel, BorderLayout.NORTH);
+        TabRawat.addTab("SHL", shlPanel);
+    }
 
     /** This method is called from within the constructor to
      * initialize the form.

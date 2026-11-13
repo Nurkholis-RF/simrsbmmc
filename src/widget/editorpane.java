@@ -16,7 +16,7 @@ import javax.swing.text.Caret;
 public class editorpane extends JEditorPane {
     private static final long serialVersionUID = 2L;
 
-    static final Color AKSEN   = new Color(32, 148, 200);
+    static final Color AKSEN   = PaletTema.AKSEN;
     static final Color GARIS   = new Color(228, 237, 242);
     static final Color TEKS    = new Color(50, 50, 50);
 
