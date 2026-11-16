@@ -705,14 +705,14 @@ final class LiveChatPetugas {
         }
         if (selectedUser != null) {
             onlineUsers.setSelectedValue(selectedUser, true);
+            messageInput.setEnabled(true);
+            attachmentButton.setEnabled(true);
+            sendButton.setEnabled(true);
         } else if (!selectedId.isEmpty()) {
-            selectedPeerId = "";
-            lastMessageId = 0;
-            conversationInitialized = false;
             messageInput.setEnabled(false);
             attachmentButton.setEnabled(false);
             sendButton.setEnabled(false);
-            setStatus("Petugas atau dokter tersebut sudah tidak online.");
+            setStatus("Petugas atau dokter tersebut sedang offline. Riwayat percakapan tetap tersedia.");
         } else if (!users.isEmpty()) {
             setStatus("Pilih petugas atau dokter online untuk memulai chat.");
         } else {
