@@ -462,9 +462,10 @@ public final class SSRMEAccess {
         SatuSehatMappingPractitioner.JenisSdm jenisSdm = "shl".equals(practitionerSourceAction)
                 ? SatuSehatMappingPractitioner.JenisSdm.DOKTER
                 : SatuSehatMappingPractitioner.JenisSdm.PETUGAS;
+        String labelPraktisi = jenisSdm == SatuSehatMappingPractitioner.JenisSdm.DOKTER
+                ? "dokter" : "petugas";
         String idSdm = username;
-        String subjekPractitioner = "shl".equals(practitionerSourceAction)
-                ? "dokter yang sedang login" : "petugas yang sedang login";
+        String subjekPractitioner = labelPraktisi + " yang sedang login";
         SatuSehatMappingPractitioner.Mapping practitionerMapping =
                 SatuSehatMappingPractitioner.cari(jenisSdm, idSdm);
         if (practitionerMapping == null) {
@@ -507,7 +508,8 @@ public final class SSRMEAccess {
                     && response.status < HttpURLConnection.HTTP_MULT_CHOICE;
             boolean success = httpSuccess && root.path("success").asBoolean(false);
             if (!success) {
-                throw apiFailure("permintaan " + action.toUpperCase(Locale.ROOT), response);
+                throw apiFailure("permintaan " + action.toUpperCase(Locale.ROOT),
+                        response, labelPraktisi);
             }
             String linkField = "chl".equals(action) ? "verificationUrl" : "shlinkUrl";
             String link = textOrDefault(root.path("data").path(linkField), "");
@@ -745,12 +747,17 @@ public final class SSRMEAccess {
     }
 
     private static SSRMERequestException apiFailure(String step, HttpResponse response) {
+        return apiFailure(step, response, "dokter");
+    }
+
+    private static SSRMERequestException apiFailure(String step, HttpResponse response,
+            String labelPraktisi) {
         String providerMessage = textOrDefault(response.json.path("fault").path("faultstring"),
                 textOrDefault(response.json.path("message"),
                 textOrDefault(response.json.path("error_description"), "")));
         String detail = "SATUSEHAT " + step + " gagal, HTTP " + response.status;
         if (!providerMessage.isEmpty()) {
-            detail += ": " + providerMessage;
+            detail += ": " + providerMessage.replaceAll("(?i)practitioner", labelPraktisi);
         }
         String userMessage;
         String normalizedMessage = providerMessage.toLowerCase(Locale.ROOT);
@@ -759,8 +766,9 @@ public final class SSRMEAccess {
                 && normalizedMessage.contains("organization")
                 && (normalizedMessage.contains("not registered")
                 || normalizedMessage.contains("tidak terdaftar"))) {
-            userMessage = "Dokter belum terdaftar pada fasilitas SATUSEHAT. Pastikan IDSATUSEHAT "
-                    + "benar dan relasi PractitionerRole dokter-fasilitas sudah terdaftar, "
+            userMessage = capitalize(labelPraktisi)
+                    + " belum terdaftar pada fasilitas SATUSEHAT. Pastikan IDSATUSEHAT "
+                    + "benar dan relasi PractitionerRole " + labelPraktisi + "-fasilitas sudah terdaftar, "
                     + "lalu coba kembali.";
         } else if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED
                 || response.status == HttpURLConnection.HTTP_FORBIDDEN) {
@@ -770,9 +778,15 @@ public final class SSRMEAccess {
                 || response.status == HttpURLConnection.HTTP_UNAVAILABLE) {
             userMessage = "Layanan SATUSEHAT sedang mengalami gangguan. Silakan coba kembali.";
         } else {
-            userMessage = "Permintaan ke SATUSEHAT gagal. Periksa data pasien dan dokter, lalu hubungi administrator bila masalah berlanjut.";
+            userMessage = "Permintaan ke SATUSEHAT gagal. Periksa data pasien dan "
+                    + labelPraktisi + ", lalu hubungi administrator bila masalah berlanjut.";
         }
         return new SSRMERequestException(userMessage, detail);
+    }
+
+    private static String capitalize(String value) {
+        return value.isEmpty() ? value
+                : value.substring(0, 1).toUpperCase(Locale.ROOT) + value.substring(1);
     }
 
     private static String pesanErrorUntukPengguna(Throwable error) {

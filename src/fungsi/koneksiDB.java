@@ -76,6 +76,14 @@ public class koneksiDB {
         return AuditDokumenSql.wrap(connection);
     }
 
+    public static Connection newConnection() throws SQLException {
+        Connection current = condb();
+        if (current == null || current.isClosed()) {
+            throw new SQLException("Koneksi database tidak tersedia.");
+        }
+        return AuditDokumenSql.wrap(dataSource.getConnection());
+    }
+
     private static void initDataSource() throws Exception {
         try (FileInputStream fis =new FileInputStream("setting/database.xml")) {
             prop.loadFromXML(fis);

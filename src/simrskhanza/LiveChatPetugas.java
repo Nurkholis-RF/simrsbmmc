@@ -18,9 +18,12 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -29,9 +32,15 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -50,6 +59,8 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JDialog;
+import javax.swing.JEditorPane;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -57,18 +68,25 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
+import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.ListSelectionEvent;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.text.BadLocationException;
+import javax.swing.text.html.HTMLDocument;
 
 final class LiveChatPetugas {
     private static final Logger LOGGER = Logger.getLogger(LiveChatPetugas.class.getName());
     private static final int MAX_MESSAGE_LENGTH = 2000;
     private static final int PRESENCE_TIMEOUT_SECONDS = 45;
     private static final int MESSAGE_HISTORY_LIMIT = 50;
+    private static final int MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
+    private static final Set<String> ALLOWED_ATTACHMENT_EXTENSIONS = new HashSet<>(Arrays.asList(
+            "pdf", "jpg", "jpeg", "png", "gif", "bmp", "webp", "doc", "docx", "xls",
+            "xlsx", "ppt", "pptx", "txt", "csv", "rtf", "odt", "ods", "odp"));
     private static final String NOTIFICATION_SOUND_PATH = "suara/livechat.wav";
     private static final Color PRIMARY = new Color(31, 55, 85);
     private static final Color PRIMARY_DARK = new Color(21, 39, 62);
@@ -82,8 +100,10 @@ final class LiveChatPetugas {
     private final JToggleButton toggleButton;
     private final DefaultListModel<ChatUser> onlineUsersModel = new DefaultListModel<>();
     private final JList<ChatUser> onlineUsers = new JList<>(onlineUsersModel);
-    private final JTextArea conversation = new JTextArea();
+    private final Map<Long, String> attachmentNames = new HashMap<>();
+    private final JEditorPane conversation = new JEditorPane();
     private final JTextField messageInput = new JTextField();
+    private final JButton attachmentButton = new JButton("Lampiran");
     private final JButton sendButton = new JButton("Kirim");
     private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih petugas atau dokter online.");
     private final JPanel dialogHeader = new JPanel(new BorderLayout());
@@ -103,6 +123,7 @@ final class LiveChatPetugas {
     private volatile boolean conversationInitialized;
     private volatile boolean active;
     private volatile boolean closed;
+    private volatile long sessionGeneration;
 
     LiveChatPetugas(JFrame owner, JPanel footer, JToggleButton toggleButton) {
         this.owner = owner;
@@ -137,17 +158,19 @@ final class LiveChatPetugas {
         userName = name == null || name.trim().isEmpty() ? userId : name.trim();
         sessionId = UUID.randomUUID().toString();
         initializeTables();
-        lastIncomingMessageId = getLatestIncomingMessageId();
+        final long generation = ++sessionGeneration;
+        lastIncomingMessageId = getLatestIncomingMessageId(userId);
         active = true;
         closed = false;
         toggleButton.setEnabled(true);
         toggleButton.setSelected(false);
         setStatus("Menghubungkan live chat...");
-        pollingTask = worker.scheduleWithFixedDelay(this::poll, 0, 3, TimeUnit.SECONDS);
+        pollingTask = worker.scheduleWithFixedDelay(() -> poll(generation), 0, 3, TimeUnit.SECONDS);
     }
 
     void stop() {
         active = false;
+        sessionGeneration++;
         if (pollingTask != null) {
             pollingTask.cancel(false);
             pollingTask = null;
@@ -176,8 +199,9 @@ final class LiveChatPetugas {
         toggleButton.setText("Chat Petugas");
         dialog.setVisible(false);
         onlineUsersModel.clear();
-        conversation.setText("");
+        clearConversation();
         messageInput.setEnabled(false);
+        attachmentButton.setEnabled(false);
         sendButton.setEnabled(false);
         setStatus("Login untuk menggunakan live chat.");
     }
@@ -223,11 +247,13 @@ final class LiveChatPetugas {
                     selectedPeerId = selected.id;
                     lastMessageId = 0;
                     conversationInitialized = false;
-                    conversation.setText("");
+                    clearConversation();
                     messageInput.setEnabled(true);
+                    attachmentButton.setEnabled(true);
                     sendButton.setEnabled(true);
                     setStatus("Memuat percakapan dengan " + selected.name + "...");
-                    worker.execute(() -> loadConversation(selected));
+                    long generation = sessionGeneration;
+                    worker.execute(() -> loadConversation(selected, generation));
                 }
             }
         });
@@ -245,13 +271,18 @@ final class LiveChatPetugas {
         usersScrollPane.getViewport().setBackground(SURFACE);
         usersPanel.add(usersScrollPane, BorderLayout.CENTER);
 
+        conversation.setContentType("text/html");
         conversation.setEditable(false);
-        conversation.setLineWrap(true);
-        conversation.setWrapStyleWord(true);
         conversation.setFont(new Font("SansSerif", Font.PLAIN, 13));
         conversation.setForeground(new Color(47, 62, 67));
         conversation.setBackground(new Color(248, 250, 250));
         conversation.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        clearConversation();
+        conversation.addHyperlinkListener(event -> {
+            if (event.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
+                downloadAttachment(event.getDescription());
+            }
+        });
         JPanel chatPanel = new JPanel(new BorderLayout());
         chatPanel.setBackground(SURFACE);
         JLabel conversationTitle = new JLabel("Percakapan");
@@ -272,6 +303,11 @@ final class LiveChatPetugas {
                 BorderFactory.createLineBorder(BORDER),
                 BorderFactory.createEmptyBorder(7, 9, 7, 9)));
         composePanel.add(messageInput, BorderLayout.CENTER);
+        attachmentButton.setFont(new Font("SansSerif", Font.BOLD, 11));
+        attachmentButton.setToolTipText("Kirim PDF, foto, dokumen, atau berkas lain yang didukung (maksimal 10 MB)");
+        attachmentButton.setEnabled(false);
+        attachmentButton.addActionListener(event -> chooseAttachment());
+        composePanel.add(attachmentButton, BorderLayout.WEST);
         sendButton.setFont(new Font("SansSerif", Font.BOLD, 12));
         sendButton.setForeground(Color.WHITE);
         sendButton.setBackground(PRIMARY);
@@ -406,12 +442,17 @@ final class LiveChatPetugas {
         repositionDialog();
         dialog.toFront();
         SwingUtilities.invokeLater(this::repositionDialog);
+        long generation = sessionGeneration;
         worker.execute(() -> {
             try {
-                refreshOnlineUsers();
+                refreshOnlineUsers(generation);
             } catch (SQLException ex) {
                 LOGGER.log(Level.WARNING, "Gagal memperbarui daftar petugas online.", ex);
-                SwingUtilities.invokeLater(() -> setStatus("Gagal memuat daftar online: " + ex.getMessage()));
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentSession(generation)) {
+                        setStatus("Gagal memuat daftar online: " + ex.getMessage());
+                    }
+                });
             }
         });
     }
@@ -423,6 +464,17 @@ final class LiveChatPetugas {
         Point location = calculateDialogLocation();
         if (!location.equals(dialog.getLocation())) {
             dialog.setLocation(location);
+        }
+    }
+
+    private int getDatabaseAttachmentLimit(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery("select @@max_allowed_packet")) {
+            if (!result.next()) {
+                throw new SQLException("Batas ukuran paket database tidak tersedia.");
+            }
+            long packetLimit = result.getLong(1) - 65536;
+            return (int) Math.max(0, Math.min(MAX_ATTACHMENT_SIZE, packetLimit));
         }
     }
 
@@ -474,51 +526,79 @@ final class LiveChatPetugas {
                     + "key idx_livechat_message_conversation (sender_id, receiver_id, message_id),"
                     + "key idx_livechat_message_unread (receiver_id, read_at)"
                     + ") engine=InnoDB default charset=latin1 collate=latin1_swedish_ci");
+            statement.executeUpdate(
+                    "create table if not exists livechat_attachment ("
+                    + "attachment_id bigint not null auto_increment primary key,"
+                    + "message_id bigint not null,"
+                    + "file_name varchar(255) not null,"
+                    + "file_size int unsigned not null,"
+                    + "file_data mediumblob not null,"
+                    + "unique key idx_livechat_attachment_message (message_id)"
+                    + ") engine=InnoDB default charset=utf8mb4");
         }
     }
 
-    private void poll() {
-        if (!active || closed) {
+    private void poll(long generation) {
+        if (!isCurrentSession(generation)) {
             return;
         }
         try {
-            updatePresence();
-            notifyForIncomingMessages();
-            refreshOnlineUsers();
-            refreshSelectedConversation();
+            updatePresence(generation);
+            if (!isCurrentSession(generation)) {
+                return;
+            }
+            notifyForIncomingMessages(generation);
+            refreshOnlineUsers(generation);
+            refreshSelectedConversation(generation);
         } catch (SQLException ex) {
             LOGGER.log(Level.WARNING, "Gagal memperbarui live chat.", ex);
-            SwingUtilities.invokeLater(() -> setStatus("Live chat terputus: " + ex.getMessage()));
+            SwingUtilities.invokeLater(() -> {
+                if (isCurrentSession(generation)) {
+                    setStatus("Live chat terputus: " + ex.getMessage());
+                }
+            });
         }
     }
 
-    private void updatePresence() throws SQLException {
+    private void updatePresence(long generation) throws SQLException {
+        if (!isCurrentSession(generation)) {
+            return;
+        }
+        String currentSessionId = sessionId;
+        String currentUserId = userId;
+        String currentUserName = userName;
         Connection connection = getConnection();
         try (PreparedStatement statement = connection.prepareStatement(
                         "insert into livechat_presence (session_id,user_id,user_name,last_seen) "
                         + "values (?,?,?,current_timestamp) on duplicate key update "
                         + "user_id=values(user_id),user_name=values(user_name),last_seen=current_timestamp")) {
-            statement.setString(1, sessionId);
-            statement.setString(2, userId);
-            statement.setString(3, userName);
+            statement.setString(1, currentSessionId);
+            statement.setString(2, currentUserId);
+            statement.setString(3, currentUserName);
             statement.executeUpdate();
         }
     }
 
-    private long getLatestIncomingMessageId() throws SQLException {
+    private long getLatestIncomingMessageId(String currentUserId) throws SQLException {
         Connection connection = getConnection();
         try (PreparedStatement statement = connection.prepareStatement(
                 "select max(message_id) from livechat_message where receiver_id=? and sender_id<>?")) {
-            statement.setString(1, userId);
-            statement.setString(2, userId);
+            statement.setString(1, currentUserId);
+            statement.setString(2, currentUserId);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? result.getLong(1) : 0;
             }
         }
     }
 
-    private void notifyForIncomingMessages() throws SQLException {
-        long latestMessageId = getLatestIncomingMessageId();
+    private void notifyForIncomingMessages(long generation) throws SQLException {
+        if (!isCurrentSession(generation)) {
+            return;
+        }
+        long latestMessageId = getLatestIncomingMessageId(userId);
+        if (!isCurrentSession(generation)) {
+            return;
+        }
         if (latestMessageId <= lastIncomingMessageId) {
             return;
         }
@@ -561,7 +641,11 @@ final class LiveChatPetugas {
         }
     }
 
-    private void refreshOnlineUsers() throws SQLException {
+    private void refreshOnlineUsers(long generation) throws SQLException {
+        if (!isCurrentSession(generation)) {
+            return;
+        }
+        String currentUserId = userId;
         List<ChatUser> users = new ArrayList<>();
         String query = "select presence.user_id,max(presence.user_name) as user_name,"
                 + "(select count(*) from livechat_message message where message.sender_id=presence.user_id "
@@ -571,8 +655,8 @@ final class LiveChatPetugas {
                 + "group by presence.user_id order by user_name";
         Connection connection = getConnection();
         try (PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setString(1, userId);
-            statement.setString(2, userId);
+            statement.setString(1, currentUserId);
+            statement.setString(2, currentUserId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     users.add(new ChatUser(result.getString("user_id"),
@@ -580,7 +664,11 @@ final class LiveChatPetugas {
                 }
             }
         }
-        SwingUtilities.invokeLater(() -> updateOnlineUsers(users));
+        SwingUtilities.invokeLater(() -> {
+            if (isCurrentSession(generation)) {
+                updateOnlineUsers(users);
+            }
+        });
     }
 
     private void updateOnlineUsers(List<ChatUser> users) {
@@ -612,7 +700,7 @@ final class LiveChatPetugas {
                 }
             }
             if (user.id.equals(selectedId)) {
-                selectedUser = user;
+                selectedUser = onlineUsersModel.get(i);
             }
         }
         if (selectedUser != null) {
@@ -622,6 +710,7 @@ final class LiveChatPetugas {
             lastMessageId = 0;
             conversationInitialized = false;
             messageInput.setEnabled(false);
+            attachmentButton.setEnabled(false);
             sendButton.setEnabled(false);
             setStatus("Petugas atau dokter tersebut sudah tidak online.");
         } else if (!users.isEmpty()) {
@@ -637,33 +726,40 @@ final class LiveChatPetugas {
                 + (unread > 0 ? ", " + unread + " baru" : "") + ")");
     }
 
-    private void loadConversation(ChatUser peer) {
-        if (!active || !peer.id.equals(selectedPeerId)) {
+    private void loadConversation(ChatUser peer, long generation) {
+        if (!isCurrentSession(generation) || !peer.id.equals(selectedPeerId)) {
             return;
         }
+        String currentUserId = userId;
         List<ChatMessage> messages = new ArrayList<>();
-        String query = "select message_id,sender_id,message_text,sent_at from livechat_message "
-                + "where ((sender_id=? and receiver_id=?) or (sender_id=? and receiver_id=?)) "
-                + "order by message_id desc limit " + MESSAGE_HISTORY_LIMIT;
+        String query = "select message.message_id,message.sender_id,message.message_text,message.sent_at,"
+                + "attachment.attachment_id,attachment.file_name from livechat_message message "
+                + "left join livechat_attachment attachment on attachment.message_id=message.message_id "
+                + "where ((message.sender_id=? and message.receiver_id=?) "
+                + "or (message.sender_id=? and message.receiver_id=?)) "
+                + "order by message.message_id desc limit " + MESSAGE_HISTORY_LIMIT;
         try {
             Connection connection = getConnection();
             try (PreparedStatement statement = connection.prepareStatement(query)) {
-                statement.setString(1, userId);
+                statement.setString(1, currentUserId);
                 statement.setString(2, peer.id);
                 statement.setString(3, peer.id);
-                statement.setString(4, userId);
+                statement.setString(4, currentUserId);
                 try (ResultSet result = statement.executeQuery()) {
                     while (result.next()) {
                         messages.add(new ChatMessage(result.getLong("message_id"),
                                 result.getString("sender_id"), result.getString("message_text"),
-                                result.getTimestamp("sent_at")));
+                                result.getTimestamp("sent_at"), result.getLong("attachment_id"),
+                                result.getString("file_name")));
                     }
                 }
                 Collections.reverse(messages);
-                markConversationRead(connection, peer.id);
+                if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
+                    markConversationRead(connection, peer.id, currentUserId);
+                }
                 SwingUtilities.invokeLater(() -> {
-                    if (active && peer.id.equals(selectedPeerId)) {
-                        conversation.setText("");
+                    if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
+                        clearConversation();
                         lastMessageId = 0;
                         for (ChatMessage message : messages) {
                             appendMessage(message);
@@ -676,37 +772,48 @@ final class LiveChatPetugas {
             }
         } catch (SQLException ex) {
             LOGGER.log(Level.WARNING, "Gagal memuat percakapan live chat.", ex);
-            SwingUtilities.invokeLater(() -> setStatus("Gagal memuat percakapan: " + ex.getMessage()));
+            SwingUtilities.invokeLater(() -> {
+                if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
+                    setStatus("Gagal memuat percakapan: " + ex.getMessage());
+                }
+            });
         }
     }
 
-    private void refreshSelectedConversation() throws SQLException {
+    private void refreshSelectedConversation(long generation) throws SQLException {
         String peerId = selectedPeerId;
-        if (!active || peerId.isEmpty() || !conversationInitialized) {
+        if (!isCurrentSession(generation) || peerId.isEmpty() || !conversationInitialized) {
             return;
         }
+        String currentUserId = userId;
         List<ChatMessage> messages = new ArrayList<>();
-        String query = "select message_id,sender_id,message_text,sent_at from livechat_message "
-                + "where ((sender_id=? and receiver_id=?) or (sender_id=? and receiver_id=?)) "
-                + "and message_id>? order by message_id";
+        String query = "select message.message_id,message.sender_id,message.message_text,message.sent_at,"
+                + "attachment.attachment_id,attachment.file_name from livechat_message message "
+                + "left join livechat_attachment attachment on attachment.message_id=message.message_id "
+                + "where ((message.sender_id=? and message.receiver_id=?) "
+                + "or (message.sender_id=? and message.receiver_id=?)) "
+                + "and message.message_id>? order by message.message_id";
         Connection connection = getConnection();
         try (PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setString(1, userId);
+            statement.setString(1, currentUserId);
             statement.setString(2, peerId);
             statement.setString(3, peerId);
-            statement.setString(4, userId);
+            statement.setString(4, currentUserId);
             statement.setLong(5, lastMessageId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     messages.add(new ChatMessage(result.getLong("message_id"),
                             result.getString("sender_id"), result.getString("message_text"),
-                            result.getTimestamp("sent_at")));
+                            result.getTimestamp("sent_at"), result.getLong("attachment_id"),
+                            result.getString("file_name")));
                 }
             }
             if (!messages.isEmpty()) {
-                markConversationRead(connection, peerId);
+                if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
+                    markConversationRead(connection, peerId, currentUserId);
+                }
                 SwingUtilities.invokeLater(() -> {
-                    if (!active || !peerId.equals(selectedPeerId)) {
+                    if (!isCurrentSession(generation) || !peerId.equals(selectedPeerId)) {
                         return;
                     }
                     for (ChatMessage message : messages) {
@@ -718,12 +825,12 @@ final class LiveChatPetugas {
         }
     }
 
-    private void markConversationRead(Connection connection, String peerId) throws SQLException {
+    private void markConversationRead(Connection connection, String peerId, String currentUserId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
                 "update livechat_message set read_at=current_timestamp "
                 + "where sender_id=? and receiver_id=? and read_at is null")) {
             statement.setString(1, peerId);
-            statement.setString(2, userId);
+            statement.setString(2, currentUserId);
             statement.executeUpdate();
         }
     }
@@ -731,8 +838,264 @@ final class LiveChatPetugas {
     private void appendMessage(ChatMessage message) {
         String sender = message.senderId.equals(userId) ? "Saya" : displayNameForSelectedPeer();
         String time = new SimpleDateFormat("HH:mm").format(message.sentAt);
-        conversation.append(time + "  " + sender + ": " + message.text + "\n");
+        String text = escapeHtml(message.text).replace("\r\n", "\n").replace("\r", "\n")
+                .replace("\n", "<br>");
+        StringBuilder html = new StringBuilder("<div style='margin-bottom:8px'>")
+                .append("<span style='color:#677484'>").append(time).append("</span> ")
+                .append("<b>").append(escapeHtml(sender)).append("</b>: ").append(text);
+        if (message.attachmentId > 0) {
+            attachmentNames.put(message.attachmentId, message.fileName);
+            html.append("<br><a href='attachment:").append(message.attachmentId)
+                    .append("'>Unduh berkas: ").append(escapeHtml(message.fileName)).append("</a>");
+        }
+        html.append("</div>");
+        try {
+            HTMLDocument document = (HTMLDocument) conversation.getDocument();
+            document.insertBeforeEnd(document.getElement("body"), html.toString());
+        } catch (BadLocationException ex) {
+            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
+        } catch (IOException ex) {
+            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
+        }
         lastMessageId = Math.max(lastMessageId, message.id);
+    }
+
+    private void clearConversation() {
+        attachmentNames.clear();
+        conversation.setText("<html><body style='font-family:SansSerif;font-size:10pt;"
+                + "background-color:#f8fafa'></body></html>");
+    }
+
+    private String escapeHtml(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
+    private void chooseAttachment() {
+        if (!isCurrentSession(sessionGeneration) || selectedPeerId.isEmpty()) {
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Pilih berkas untuk dikirim");
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                "Dokumen dan gambar", "pdf", "jpg", "jpeg", "png", "gif", "bmp", "webp",
+                "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "rtf",
+                "odt", "ods", "odp"));
+        if (chooser.showOpenDialog(dialog) == JFileChooser.APPROVE_OPTION) {
+            sendAttachment(chooser.getSelectedFile());
+        }
+    }
+
+    private void sendAttachment(File file) {
+        String peerId = selectedPeerId;
+        long generation = sessionGeneration;
+        String currentUserId = userId;
+        if (!isCurrentSession(generation) || peerId.isEmpty()) {
+            return;
+        }
+        String fileName = sanitizeFileName(file.getName());
+        if (!isAllowedAttachment(fileName)) {
+            JOptionPane.showMessageDialog(dialog,
+                    "Tipe berkas tidak didukung. Pilih PDF, foto, dokumen Office, atau teks.",
+                    "Tipe berkas tidak didukung", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (file.length() > MAX_ATTACHMENT_SIZE) {
+            JOptionPane.showMessageDialog(dialog,
+                    "Ukuran berkas maksimal 10 MB.", "Berkas terlalu besar",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        attachmentButton.setEnabled(false);
+        setStatus("Mengirim berkas " + fileName + "...");
+        worker.execute(() -> {
+            try {
+                byte[] data = readAttachment(file);
+                if (!isCurrentSession(generation)) {
+                    return;
+                }
+                storeAttachment(currentUserId, peerId, fileName, data);
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentSession(generation)) {
+                        if (peerId.equals(selectedPeerId)) {
+                            attachmentButton.setEnabled(true);
+                            setStatus("Berkas terkirim: " + fileName);
+                        }
+                    }
+                });
+                refreshSelectedConversation(generation);
+                refreshOnlineUsers(generation);
+            } catch (IOException | SQLException ex) {
+                LOGGER.log(Level.WARNING, "Gagal mengirim berkas live chat.", ex);
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
+                        attachmentButton.setEnabled(true);
+                        setStatus("Berkas gagal dikirim: " + ex.getMessage());
+                    }
+                });
+            }
+        });
+    }
+
+    private byte[] readAttachment(File file) throws IOException {
+        try (FileInputStream input = new FileInputStream(file);
+                ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0;
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                total += count;
+                if (total > MAX_ATTACHMENT_SIZE) {
+                    throw new IOException("Ukuran berkas maksimal 10 MB.");
+                }
+                output.write(buffer, 0, count);
+            }
+            if (total == 0) {
+                throw new IOException("Berkas kosong tidak dapat dikirim.");
+            }
+            return output.toByteArray();
+        }
+    }
+
+    private boolean isAllowedAttachment(String fileName) {
+        int extensionIndex = fileName.lastIndexOf('.');
+        if (extensionIndex < 0 || extensionIndex == fileName.length() - 1) {
+            return false;
+        }
+        return ALLOWED_ATTACHMENT_EXTENSIONS.contains(
+                fileName.substring(extensionIndex + 1).toLowerCase(Locale.ROOT));
+    }
+
+    private String sanitizeFileName(String fileName) {
+        String sanitized = fileName.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        if (sanitized.length() > 255) {
+            sanitized = sanitized.substring(sanitized.length() - 255);
+        }
+        return sanitized.isEmpty() ? "lampiran" : sanitized;
+    }
+
+    private void storeAttachment(String senderId, String receiverId, String fileName, byte[] data)
+            throws SQLException {
+        try (Connection connection = koneksiDB.newConnection()) {
+            if (data.length > getDatabaseAttachmentLimit(connection)) {
+                throw new SQLException("Ukuran berkas melebihi batas yang didukung database.");
+            }
+            connection.setAutoCommit(false);
+            try {
+                long messageId;
+                try (PreparedStatement message = connection.prepareStatement(
+                        "insert into livechat_message (sender_id,receiver_id,message_text) values (?,?,?)",
+                        Statement.RETURN_GENERATED_KEYS)) {
+                    message.setString(1, senderId);
+                    message.setString(2, receiverId);
+                    message.setString(3, "Berkas: " + fileName);
+                    message.executeUpdate();
+                    try (ResultSet keys = message.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("ID pesan lampiran tidak berhasil dibuat.");
+                        }
+                        messageId = keys.getLong(1);
+                    }
+                }
+                try (PreparedStatement attachment = connection.prepareStatement(
+                        "insert into livechat_attachment (message_id,file_name,file_size,file_data) "
+                        + "values (?,?,?,?)")) {
+                    attachment.setLong(1, messageId);
+                    attachment.setString(2, fileName);
+                    attachment.setInt(3, data.length);
+                    attachment.setBytes(4, data);
+                    attachment.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException ex) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
+            } finally {
+                connection.setAutoCommit(true);
+            }
+        }
+    }
+
+    private void downloadAttachment(String link) {
+        if (link == null || !link.startsWith("attachment:")) {
+            return;
+        }
+        long attachmentId;
+        try {
+            attachmentId = Long.parseLong(link.substring("attachment:".length()));
+        } catch (NumberFormatException ex) {
+            return;
+        }
+        String peerId = selectedPeerId;
+        String currentUserId = userId;
+        long generation = sessionGeneration;
+        if (!isCurrentSession(generation) || peerId.isEmpty()) {
+            return;
+        }
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Simpan lampiran");
+        String fileName = attachmentNames.get(attachmentId);
+        if (fileName != null) {
+            chooser.setSelectedFile(new File(sanitizeFileName(fileName)));
+        }
+        if (chooser.showSaveDialog(dialog) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File destination = chooser.getSelectedFile();
+        worker.execute(() -> {
+            try {
+                Connection connection = getConnection();
+                String query = "select attachment.file_name,attachment.file_size,attachment.file_data "
+                        + "from livechat_attachment attachment join livechat_message message "
+                        + "on message.message_id=attachment.message_id where attachment.attachment_id=? "
+                        + "and ((message.sender_id=? and message.receiver_id=?) "
+                        + "or (message.sender_id=? and message.receiver_id=?))";
+                byte[] data;
+                try (PreparedStatement statement = connection.prepareStatement(query)) {
+                    statement.setLong(1, attachmentId);
+                    statement.setString(2, currentUserId);
+                    statement.setString(3, peerId);
+                    statement.setString(4, peerId);
+                    statement.setString(5, currentUserId);
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (!result.next()) {
+                            throw new SQLException("Lampiran tidak ditemukan atau akses tidak diizinkan.");
+                        }
+                        int size = result.getInt("file_size");
+                        if (size <= 0 || size > MAX_ATTACHMENT_SIZE) {
+                            throw new SQLException("Ukuran lampiran tidak valid.");
+                        }
+                        data = result.getBytes("file_data");
+                        if (data == null || data.length != size) {
+                            throw new SQLException("Data lampiran tidak lengkap.");
+                        }
+                    }
+                }
+                if (!isCurrentSession(generation)) {
+                    return;
+                }
+                Files.write(destination.toPath(), data);
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentSession(generation)) {
+                        setStatus("Lampiran disimpan: " + destination.getName());
+                    }
+                });
+            } catch (IOException | SQLException ex) {
+                LOGGER.log(Level.WARNING, "Gagal mengunduh lampiran live chat.", ex);
+                SwingUtilities.invokeLater(() -> {
+                    if (isCurrentSession(generation)) {
+                        setStatus("Lampiran gagal diunduh: " + ex.getMessage());
+                    }
+                });
+            }
+        });
     }
 
     private String displayNameForSelectedPeer() {
@@ -742,8 +1105,10 @@ final class LiveChatPetugas {
 
     private void sendMessage() {
         String peerId = selectedPeerId;
+        final long generation = sessionGeneration;
+        String currentUserId = userId;
         String text = messageInput.getText().trim();
-        if (!active || peerId.isEmpty() || text.isEmpty()) {
+        if (!isCurrentSession(generation) || peerId.isEmpty() || text.isEmpty()) {
             return;
         }
         if (text.length() > MAX_MESSAGE_LENGTH) {
@@ -756,28 +1121,31 @@ final class LiveChatPetugas {
         messageInput.setEnabled(false);
         sendButton.setEnabled(false);
         worker.execute(() -> {
+            if (!isCurrentSession(generation)) {
+                return;
+            }
             try {
                 Connection connection = getConnection();
                 try (PreparedStatement statement = connection.prepareStatement(
                             "insert into livechat_message (sender_id,receiver_id,message_text) values (?,?,?)")) {
-                    statement.setString(1, userId);
+                    statement.setString(1, currentUserId);
                     statement.setString(2, peerId);
                     statement.setString(3, text);
                     statement.executeUpdate();
                 }
                 SwingUtilities.invokeLater(() -> {
-                    if (active && peerId.equals(selectedPeerId)) {
+                    if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
                         messageInput.setEnabled(true);
                         sendButton.setEnabled(true);
                         messageInput.requestFocusInWindow();
                     }
                 });
-                refreshSelectedConversation();
-                refreshOnlineUsers();
+                refreshSelectedConversation(generation);
+                refreshOnlineUsers(generation);
             } catch (SQLException ex) {
                 LOGGER.log(Level.WARNING, "Gagal mengirim pesan live chat.", ex);
                 SwingUtilities.invokeLater(() -> {
-                    if (active && peerId.equals(selectedPeerId)) {
+                    if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
                         messageInput.setText(text);
                         messageInput.setEnabled(true);
                         sendButton.setEnabled(true);
@@ -786,6 +1154,10 @@ final class LiveChatPetugas {
                 });
             }
         });
+    }
+
+    private boolean isCurrentSession(long generation) {
+        return active && !closed && sessionGeneration == generation;
     }
 
     private void setStatus(String text) {
@@ -822,12 +1194,17 @@ final class LiveChatPetugas {
         private final String senderId;
         private final String text;
         private final Date sentAt;
+        private final long attachmentId;
+        private final String fileName;
 
-        private ChatMessage(long id, String senderId, String text, Timestamp sentAt) {
+        private ChatMessage(long id, String senderId, String text, Timestamp sentAt,
+                long attachmentId, String fileName) {
             this.id = id;
             this.senderId = senderId;
             this.text = text;
             this.sentAt = sentAt == null ? new Date() : new Date(sentAt.getTime());
+            this.attachmentId = attachmentId;
+            this.fileName = fileName;
         }
     }
 }
