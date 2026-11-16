@@ -727,6 +727,10 @@ final class LiveChatPetugas {
     }
 
     private void loadConversation(ChatUser peer, long generation) {
+        loadConversation(peer, generation, false);
+    }
+
+    private void loadConversation(ChatUser peer, long generation, boolean afterSend) {
         if (!isCurrentSession(generation) || !peer.id.equals(selectedPeerId)) {
             return;
         }
@@ -774,7 +778,9 @@ final class LiveChatPetugas {
             LOGGER.log(Level.WARNING, "Gagal memuat percakapan live chat.", ex);
             SwingUtilities.invokeLater(() -> {
                 if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
-                    setStatus("Gagal memuat percakapan: " + ex.getMessage());
+                    setStatus((afterSend
+                            ? "Pesan tersimpan, tetapi tampilan gagal diperbarui: "
+                            : "Gagal memuat percakapan: ") + ex.getMessage());
                 }
             });
         }
@@ -1107,6 +1113,7 @@ final class LiveChatPetugas {
         String peerId = selectedPeerId;
         final long generation = sessionGeneration;
         String currentUserId = userId;
+        String peerName = displayNameForSelectedPeer();
         String text = messageInput.getText().trim();
         if (!isCurrentSession(generation) || peerId.isEmpty() || text.isEmpty()) {
             return;
@@ -1117,9 +1124,9 @@ final class LiveChatPetugas {
                     "Pesan terlalu panjang", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        messageInput.setText("");
         messageInput.setEnabled(false);
         sendButton.setEnabled(false);
+        setStatus("Mengirim pesan...");
         worker.execute(() -> {
             if (!isCurrentSession(generation)) {
                 return;
@@ -1131,22 +1138,37 @@ final class LiveChatPetugas {
                     statement.setString(1, currentUserId);
                     statement.setString(2, peerId);
                     statement.setString(3, text);
-                    statement.executeUpdate();
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("Pesan tidak berhasil disimpan.");
+                    }
                 }
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
+                        if (text.equals(messageInput.getText().trim())) {
+                            messageInput.setText("");
+                        }
                         messageInput.setEnabled(true);
                         sendButton.setEnabled(true);
                         messageInput.requestFocusInWindow();
+                        setStatus("Pesan berhasil dikirim.");
                     }
                 });
-                refreshSelectedConversation(generation);
-                refreshOnlineUsers(generation);
+                loadConversation(new ChatUser(peerId, peerName, 0), generation, true);
+                try {
+                    refreshOnlineUsers(generation);
+                } catch (SQLException ex) {
+                    LOGGER.log(Level.WARNING, "Gagal memperbarui daftar petugas setelah mengirim pesan.", ex);
+                    SwingUtilities.invokeLater(() -> {
+                        if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
+                            setStatus("Pesan terkirim, tetapi daftar online gagal diperbarui: "
+                                    + ex.getMessage());
+                        }
+                    });
+                }
             } catch (SQLException ex) {
                 LOGGER.log(Level.WARNING, "Gagal mengirim pesan live chat.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
-                        messageInput.setText(text);
                         messageInput.setEnabled(true);
                         sendButton.setEnabled(true);
                         setStatus("Pesan gagal dikirim: " + ex.getMessage());
