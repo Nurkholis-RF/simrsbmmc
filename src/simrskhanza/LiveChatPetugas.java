@@ -41,7 +41,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -81,7 +80,6 @@ import javax.swing.text.html.HTMLDocument;
 final class LiveChatPetugas {
     private static final Logger LOGGER = Logger.getLogger(LiveChatPetugas.class.getName());
     private static final int MAX_MESSAGE_LENGTH = 2000;
-    private static final int PRESENCE_TIMEOUT_SECONDS = 45;
     private static final int MESSAGE_HISTORY_LIMIT = 50;
     private static final int MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
     private static final Set<String> ALLOWED_ATTACHMENT_EXTENSIONS = new HashSet<>(Arrays.asList(
@@ -98,14 +96,15 @@ final class LiveChatPetugas {
     private final JFrame owner;
     private final JPanel footer;
     private final JToggleButton toggleButton;
-    private final DefaultListModel<ChatUser> onlineUsersModel = new DefaultListModel<>();
-    private final JList<ChatUser> onlineUsers = new JList<>(onlineUsersModel);
+    private final DefaultListModel<ChatUser> chatUsersModel = new DefaultListModel<>();
+    private final JList<ChatUser> chatUsers = new JList<>(chatUsersModel);
     private final Map<Long, String> attachmentNames = new HashMap<>();
+    private final Set<Long> displayedMessageIds = Collections.synchronizedSet(new HashSet<>());
     private final JEditorPane conversation = new JEditorPane();
     private final JTextField messageInput = new JTextField();
     private final JButton attachmentButton = new JButton("Lampiran");
     private final JButton sendButton = new JButton("Kirim");
-    private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih petugas atau dokter online.");
+    private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih pengguna untuk memulai chat.");
     private final JPanel dialogHeader = new JPanel(new BorderLayout());
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "LiveChatPetugas");
@@ -115,10 +114,7 @@ final class LiveChatPetugas {
     private final JDialog dialog;
     private ScheduledFuture<?> pollingTask;
     private volatile String userId = "";
-    private volatile String userName = "";
-    private volatile String sessionId = "";
     private volatile String selectedPeerId = "";
-    private volatile long lastMessageId;
     private volatile long lastIncomingMessageId;
     private volatile boolean conversationInitialized;
     private volatile boolean active;
@@ -129,7 +125,7 @@ final class LiveChatPetugas {
         this.owner = owner;
         this.footer = footer;
         this.toggleButton = toggleButton;
-        dialog = new JDialog(owner, "Live Chat Petugas", false) {
+        dialog = new JDialog(owner, "Live Chat", false) {
             @Override
             public void setLocationRelativeTo(Component component) {
                 // frmUtama centers every visible JDialog on mouse movement.
@@ -149,14 +145,12 @@ final class LiveChatPetugas {
         installWindowListeners();
     }
 
-    void start(String id, String name) throws SQLException {
+    void start(String id) throws SQLException {
         if (id == null || id.trim().isEmpty()) {
             throw new SQLException("ID login tidak tersedia untuk memulai live chat.");
         }
         stop();
         userId = id.trim();
-        userName = name == null || name.trim().isEmpty() ? userId : name.trim();
-        sessionId = UUID.randomUUID().toString();
         initializeTables();
         final long generation = ++sessionGeneration;
         lastIncomingMessageId = getLatestIncomingMessageId(userId);
@@ -164,7 +158,7 @@ final class LiveChatPetugas {
         closed = false;
         toggleButton.setEnabled(true);
         toggleButton.setSelected(false);
-        setStatus("Menghubungkan live chat...");
+        setStatus("Memuat daftar pengguna...");
         pollingTask = worker.scheduleWithFixedDelay(() -> poll(generation), 0, 3, TimeUnit.SECONDS);
     }
 
@@ -175,30 +169,15 @@ final class LiveChatPetugas {
             pollingTask.cancel(false);
             pollingTask = null;
         }
-        if (!sessionId.isEmpty()) {
-            try {
-                Connection connection = getConnection();
-                try (PreparedStatement statement = connection.prepareStatement(
-                            "delete from livechat_presence where session_id=?")) {
-                    statement.setString(1, sessionId);
-                    statement.executeUpdate();
-                }
-            } catch (SQLException ex) {
-                LOGGER.log(Level.WARNING, "Tidak dapat menghapus status online live chat.", ex);
-            }
-        }
-        sessionId = "";
         userId = "";
-        userName = "";
         selectedPeerId = "";
-        lastMessageId = 0;
         lastIncomingMessageId = 0;
         conversationInitialized = false;
         toggleButton.setSelected(false);
         toggleButton.setEnabled(false);
-        toggleButton.setText("Chat Petugas");
+        toggleButton.setText("Live Chat");
         dialog.setVisible(false);
-        onlineUsersModel.clear();
+        chatUsersModel.clear();
         clearConversation();
         messageInput.setEnabled(false);
         attachmentButton.setEnabled(false);
@@ -220,12 +199,12 @@ final class LiveChatPetugas {
         createDialogHeader();
         content.add(dialogHeader, BorderLayout.NORTH);
 
-        onlineUsers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        onlineUsers.setBackground(SURFACE);
-        onlineUsers.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        onlineUsers.setFixedCellHeight(42);
-        onlineUsers.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
-        onlineUsers.setCellRenderer(new DefaultListCellRenderer() {
+        chatUsers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        chatUsers.setBackground(SURFACE);
+        chatUsers.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        chatUsers.setFixedCellHeight(42);
+        chatUsers.setBorder(BorderFactory.createEmptyBorder(3, 0, 3, 0));
+        chatUsers.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                     boolean isSelected, boolean cellHasFocus) {
@@ -240,12 +219,11 @@ final class LiveChatPetugas {
                 return this;
             }
         });
-        onlineUsers.addListSelectionListener((ListSelectionEvent event) -> {
+        chatUsers.addListSelectionListener((ListSelectionEvent event) -> {
             if (!event.getValueIsAdjusting()) {
-                ChatUser selected = onlineUsers.getSelectedValue();
+                ChatUser selected = chatUsers.getSelectedValue();
                 if (selected != null && !selected.id.equals(selectedPeerId)) {
                     selectedPeerId = selected.id;
-                    lastMessageId = 0;
                     conversationInitialized = false;
                     clearConversation();
                     messageInput.setEnabled(true);
@@ -261,12 +239,12 @@ final class LiveChatPetugas {
         JPanel usersPanel = new JPanel(new BorderLayout());
         usersPanel.setBackground(SURFACE);
         usersPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER));
-        JLabel usersTitle = new JLabel("PETUGAS ONLINE");
+        JLabel usersTitle = new JLabel("PENGGUNA CHAT");
         usersTitle.setFont(new Font("SansSerif", Font.BOLD, 10));
         usersTitle.setForeground(MUTED);
         usersTitle.setBorder(BorderFactory.createEmptyBorder(14, 12, 10, 8));
         usersPanel.add(usersTitle, BorderLayout.NORTH);
-        JScrollPane usersScrollPane = new JScrollPane(onlineUsers);
+        JScrollPane usersScrollPane = new JScrollPane(chatUsers);
         usersScrollPane.setBorder(BorderFactory.createEmptyBorder());
         usersScrollPane.getViewport().setBackground(SURFACE);
         usersPanel.add(usersScrollPane, BorderLayout.CENTER);
@@ -353,7 +331,7 @@ final class LiveChatPetugas {
         JLabel title = new JLabel("Live Chat");
         title.setFont(new Font("SansSerif", Font.BOLD, 15));
         title.setForeground(Color.WHITE);
-        JLabel subtitle = new JLabel("Terhubung dengan petugas dan dokter");
+        JLabel subtitle = new JLabel("Kirim dan terima pesan serta lampiran");
         subtitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
         subtitle.setForeground(new Color(220, 228, 239));
         titles.add(title, BorderLayout.NORTH);
@@ -383,7 +361,7 @@ final class LiveChatPetugas {
 
         toggleButton.setEnabled(false);
         toggleButton.setFocusable(false);
-        toggleButton.setToolTipText("Tampilkan atau sembunyikan live chat petugas");
+        toggleButton.setToolTipText("Tampilkan atau sembunyikan live chat");
         toggleButton.setFont(new Font("SansSerif", Font.BOLD, 11));
         toggleButton.setForeground(Color.WHITE);
         toggleButton.setBackground(PRIMARY);
@@ -445,12 +423,12 @@ final class LiveChatPetugas {
         long generation = sessionGeneration;
         worker.execute(() -> {
             try {
-                refreshOnlineUsers(generation);
+                refreshChatUsers(generation);
             } catch (SQLException ex) {
-                LOGGER.log(Level.WARNING, "Gagal memperbarui daftar petugas online.", ex);
+                LOGGER.log(Level.WARNING, "Gagal memperbarui daftar pengguna live chat.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation)) {
-                        setStatus("Gagal memuat daftar online: " + ex.getMessage());
+                        setStatus("Gagal memuat daftar pengguna: " + ex.getMessage());
                     }
                 });
             }
@@ -504,17 +482,8 @@ final class LiveChatPetugas {
     }
 
     private void initializeTables() throws SQLException {
-        Connection connection = getConnection();
-        try (Statement statement = connection.createStatement()) {
-            statement.executeUpdate(
-                    "create table if not exists livechat_presence ("
-                    + "session_id varchar(36) not null primary key,"
-                    + "user_id varchar(50) not null,"
-                    + "user_name varchar(150) not null,"
-                    + "last_seen timestamp not null default current_timestamp,"
-                    + "key idx_livechat_presence_user (user_id),"
-                    + "key idx_livechat_presence_last_seen (last_seen)"
-                    + ") engine=InnoDB default charset=latin1 collate=latin1_swedish_ci");
+        try (Connection connection = getConnection();
+                Statement statement = connection.createStatement()) {
             statement.executeUpdate(
                     "create table if not exists livechat_message ("
                     + "message_id bigint not null auto_increment primary key,"
@@ -525,7 +494,7 @@ final class LiveChatPetugas {
                     + "read_at timestamp null default null,"
                     + "key idx_livechat_message_conversation (sender_id, receiver_id, message_id),"
                     + "key idx_livechat_message_unread (receiver_id, read_at)"
-                    + ") engine=InnoDB default charset=latin1 collate=latin1_swedish_ci");
+                    + ") engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci");
             statement.executeUpdate(
                     "create table if not exists livechat_attachment ("
                     + "attachment_id bigint not null auto_increment primary key,"
@@ -543,12 +512,8 @@ final class LiveChatPetugas {
             return;
         }
         try {
-            updatePresence(generation);
-            if (!isCurrentSession(generation)) {
-                return;
-            }
             notifyForIncomingMessages(generation);
-            refreshOnlineUsers(generation);
+            refreshChatUsers(generation);
             refreshSelectedConversation(generation);
         } catch (SQLException ex) {
             LOGGER.log(Level.WARNING, "Gagal memperbarui live chat.", ex);
@@ -560,28 +525,9 @@ final class LiveChatPetugas {
         }
     }
 
-    private void updatePresence(long generation) throws SQLException {
-        if (!isCurrentSession(generation)) {
-            return;
-        }
-        String currentSessionId = sessionId;
-        String currentUserId = userId;
-        String currentUserName = userName;
-        Connection connection = getConnection();
-        try (PreparedStatement statement = connection.prepareStatement(
-                        "insert into livechat_presence (session_id,user_id,user_name,last_seen) "
-                        + "values (?,?,?,current_timestamp) on duplicate key update "
-                        + "user_id=values(user_id),user_name=values(user_name),last_seen=current_timestamp")) {
-            statement.setString(1, currentSessionId);
-            statement.setString(2, currentUserId);
-            statement.setString(3, currentUserName);
-            statement.executeUpdate();
-        }
-    }
-
     private long getLatestIncomingMessageId(String currentUserId) throws SQLException {
-        Connection connection = getConnection();
-        try (PreparedStatement statement = connection.prepareStatement(
+        try (Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(
                 "select max(message_id) from livechat_message where receiver_id=? and sender_id<>?")) {
             statement.setString(1, currentUserId);
             statement.setString(2, currentUserId);
@@ -641,22 +587,35 @@ final class LiveChatPetugas {
         }
     }
 
-    private void refreshOnlineUsers(long generation) throws SQLException {
+    private void refreshChatUsers(long generation) throws SQLException {
         if (!isCurrentSession(generation)) {
             return;
         }
         String currentUserId = userId;
         List<ChatUser> users = new ArrayList<>();
-        String query = "select presence.user_id,max(presence.user_name) as user_name,"
-                + "(select count(*) from livechat_message message where message.sender_id=presence.user_id "
-                + "and message.receiver_id=? and message.read_at is null) as unread_count "
-                + "from livechat_presence presence where presence.last_seen>=date_sub(current_timestamp,interval "
-                + PRESENCE_TIMEOUT_SECONDS + " second) and presence.user_id<>? "
-                + "group by presence.user_id order by user_name";
-        Connection connection = getConnection();
-        try (PreparedStatement statement = connection.prepareStatement(query)) {
+        String query = "select peers.user_id,coalesce(max(peers.user_name),peers.user_id) as user_name,"
+                + "(select count(*) from livechat_message unread_message "
+                + "where unread_message.sender_id=peers.user_id and unread_message.receiver_id=? "
+                + "and unread_message.read_at is null) as unread_count "
+                + "from (select convert(dokter.kd_dokter using utf8mb4) collate utf8mb4_unicode_ci as user_id,"
+                + "convert(dokter.nm_dokter using utf8mb4) collate utf8mb4_unicode_ci as user_name "
+                + "from dokter union all "
+                + "select convert(pegawai.nik using utf8mb4) collate utf8mb4_unicode_ci,"
+                + "convert(pegawai.nama using utf8mb4) collate utf8mb4_unicode_ci from pegawai union all "
+                + "select convert(sender_id using utf8mb4) collate utf8mb4_unicode_ci,"
+                + "convert(sender_id using utf8mb4) collate utf8mb4_unicode_ci "
+                + "from livechat_message where receiver_id=? union all "
+                + "select convert(receiver_id using utf8mb4) collate utf8mb4_unicode_ci,"
+                + "convert(receiver_id using utf8mb4) collate utf8mb4_unicode_ci "
+                + "from livechat_message where sender_id=?) peers "
+                + "where peers.user_id is not null and peers.user_id<>? "
+                + "group by peers.user_id order by user_name";
+        try (Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, currentUserId);
             statement.setString(2, currentUserId);
+            statement.setString(3, currentUserId);
+            statement.setString(4, currentUserId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     users.add(new ChatUser(result.getString("user_id"),
@@ -666,45 +625,45 @@ final class LiveChatPetugas {
         }
         SwingUtilities.invokeLater(() -> {
             if (isCurrentSession(generation)) {
-                updateOnlineUsers(users);
+                updateChatUsers(users);
             }
         });
     }
 
-    private void updateOnlineUsers(List<ChatUser> users) {
+    private void updateChatUsers(List<ChatUser> users) {
         if (!active) {
             return;
         }
         String selectedId = selectedPeerId;
-        boolean sameOrder = onlineUsersModel.getSize() == users.size();
+        boolean sameOrder = chatUsersModel.getSize() == users.size();
         if (sameOrder) {
             for (int i = 0; i < users.size(); i++) {
-                if (!onlineUsersModel.get(i).id.equals(users.get(i).id)) {
+                if (!chatUsersModel.get(i).id.equals(users.get(i).id)) {
                     sameOrder = false;
                     break;
                 }
             }
         }
         if (!sameOrder) {
-            onlineUsersModel.clear();
+            chatUsersModel.clear();
         }
         ChatUser selectedUser = null;
         for (int i = 0; i < users.size(); i++) {
             ChatUser user = users.get(i);
             if (!sameOrder) {
-                onlineUsersModel.addElement(user);
+                chatUsersModel.addElement(user);
             } else {
-                ChatUser current = onlineUsersModel.get(i);
+                ChatUser current = chatUsersModel.get(i);
                 if (!current.name.equals(user.name) || current.unreadCount != user.unreadCount) {
-                    onlineUsersModel.set(i, user);
+                    chatUsersModel.set(i, user);
                 }
             }
             if (user.id.equals(selectedId)) {
-                selectedUser = onlineUsersModel.get(i);
+                selectedUser = chatUsersModel.get(i);
             }
         }
         if (selectedUser != null) {
-            onlineUsers.setSelectedValue(selectedUser, true);
+            chatUsers.setSelectedValue(selectedUser, true);
             messageInput.setEnabled(true);
             attachmentButton.setEnabled(true);
             sendButton.setEnabled(true);
@@ -712,17 +671,17 @@ final class LiveChatPetugas {
             messageInput.setEnabled(false);
             attachmentButton.setEnabled(false);
             sendButton.setEnabled(false);
-            setStatus("Petugas atau dokter tersebut sedang offline. Riwayat percakapan tetap tersedia.");
+            setStatus("Pengguna tidak ditemukan.");
         } else if (!users.isEmpty()) {
-            setStatus("Pilih petugas atau dokter online untuk memulai chat.");
+            setStatus("Pilih pengguna untuk memulai chat.");
         } else {
-            setStatus("Belum ada petugas atau dokter lain yang online.");
+            setStatus("Belum ada pengguna lain yang terdaftar.");
         }
         int unread = 0;
         for (ChatUser user : users) {
             unread += user.unreadCount;
         }
-        toggleButton.setText("Chat Petugas (" + users.size()
+        toggleButton.setText("Live Chat (" + users.size()
                 + (unread > 0 ? ", " + unread + " baru" : "") + ")");
     }
 
@@ -742,9 +701,8 @@ final class LiveChatPetugas {
                 + "where ((message.sender_id=? and message.receiver_id=?) "
                 + "or (message.sender_id=? and message.receiver_id=?)) "
                 + "order by message.message_id desc limit " + MESSAGE_HISTORY_LIMIT;
-        try {
-            Connection connection = getConnection();
-            try (PreparedStatement statement = connection.prepareStatement(query)) {
+        try (Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(query)) {
                 statement.setString(1, currentUserId);
                 statement.setString(2, peer.id);
                 statement.setString(3, peer.id);
@@ -764,7 +722,6 @@ final class LiveChatPetugas {
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
                         clearConversation();
-                        lastMessageId = 0;
                         for (ChatMessage message : messages) {
                             appendMessage(message);
                         }
@@ -773,13 +730,12 @@ final class LiveChatPetugas {
                         setStatus("Percakapan dengan " + peer.name);
                     }
                 });
-            }
         } catch (SQLException ex) {
             LOGGER.log(Level.WARNING, "Gagal memuat percakapan live chat.", ex);
             SwingUtilities.invokeLater(() -> {
                 if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
                     setStatus((afterSend
-                            ? "Pesan tersimpan, tetapi tampilan gagal diperbarui: "
+                            ? "Terkirim, tetapi tampilan gagal diperbarui: "
                             : "Gagal memuat percakapan: ") + ex.getMessage());
                 }
             });
@@ -798,14 +754,13 @@ final class LiveChatPetugas {
                 + "left join livechat_attachment attachment on attachment.message_id=message.message_id "
                 + "where ((message.sender_id=? and message.receiver_id=?) "
                 + "or (message.sender_id=? and message.receiver_id=?)) "
-                + "and message.message_id>? order by message.message_id";
-        Connection connection = getConnection();
-        try (PreparedStatement statement = connection.prepareStatement(query)) {
+                + "order by message.message_id desc limit " + MESSAGE_HISTORY_LIMIT;
+        try (Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, currentUserId);
             statement.setString(2, peerId);
             statement.setString(3, peerId);
             statement.setString(4, currentUserId);
-            statement.setLong(5, lastMessageId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     messages.add(new ChatMessage(result.getLong("message_id"),
@@ -814,14 +769,21 @@ final class LiveChatPetugas {
                             result.getString("file_name")));
                 }
             }
-            if (!messages.isEmpty()) {
-                if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
-                    markConversationRead(connection, peerId, currentUserId);
+            Collections.reverse(messages);
+            boolean hasNewMessage = false;
+            for (ChatMessage message : messages) {
+                if (!displayedMessageIds.contains(message.id)) {
+                    hasNewMessage = true;
+                    break;
                 }
+            }
+            if (hasNewMessage && isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
+                markConversationRead(connection, peerId, currentUserId);
                 SwingUtilities.invokeLater(() -> {
                     if (!isCurrentSession(generation) || !peerId.equals(selectedPeerId)) {
                         return;
                     }
+                    clearConversation();
                     for (ChatMessage message : messages) {
                         appendMessage(message);
                     }
@@ -858,16 +820,17 @@ final class LiveChatPetugas {
         try {
             HTMLDocument document = (HTMLDocument) conversation.getDocument();
             document.insertBeforeEnd(document.getElement("body"), html.toString());
+            displayedMessageIds.add(message.id);
         } catch (BadLocationException ex) {
             LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
         } catch (IOException ex) {
             LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
         }
-        lastMessageId = Math.max(lastMessageId, message.id);
     }
 
     private void clearConversation() {
         attachmentNames.clear();
+        displayedMessageIds.clear();
         conversation.setText("<html><body style='font-family:SansSerif;font-size:10pt;"
                 + "background-color:#f8fafa'></body></html>");
     }
@@ -899,6 +862,7 @@ final class LiveChatPetugas {
         String peerId = selectedPeerId;
         long generation = sessionGeneration;
         String currentUserId = userId;
+        String peerName = displayNameForSelectedPeer();
         if (!isCurrentSession(generation) || peerId.isEmpty()) {
             return;
         }
@@ -932,8 +896,13 @@ final class LiveChatPetugas {
                         }
                     }
                 });
-                refreshSelectedConversation(generation);
-                refreshOnlineUsers(generation);
+                loadConversation(new ChatUser(peerId, peerName, 0), generation, true);
+                try {
+                    refreshChatUsers(generation);
+                } catch (SQLException ex) {
+                    LOGGER.log(Level.WARNING,
+                            "Gagal memperbarui daftar pengguna setelah mengirim lampiran.", ex);
+                }
             } catch (IOException | SQLException ex) {
                 LOGGER.log(Level.WARNING, "Gagal mengirim berkas live chat.", ex);
                 SwingUtilities.invokeLater(() -> {
@@ -1057,14 +1026,14 @@ final class LiveChatPetugas {
         File destination = chooser.getSelectedFile();
         worker.execute(() -> {
             try {
-                Connection connection = getConnection();
                 String query = "select attachment.file_name,attachment.file_size,attachment.file_data "
                         + "from livechat_attachment attachment join livechat_message message "
                         + "on message.message_id=attachment.message_id where attachment.attachment_id=? "
                         + "and ((message.sender_id=? and message.receiver_id=?) "
                         + "or (message.sender_id=? and message.receiver_id=?))";
                 byte[] data;
-                try (PreparedStatement statement = connection.prepareStatement(query)) {
+                try (Connection connection = getConnection();
+                        PreparedStatement statement = connection.prepareStatement(query)) {
                     statement.setLong(1, attachmentId);
                     statement.setString(2, currentUserId);
                     statement.setString(3, peerId);
@@ -1105,8 +1074,8 @@ final class LiveChatPetugas {
     }
 
     private String displayNameForSelectedPeer() {
-        ChatUser selected = onlineUsers.getSelectedValue();
-        return selected == null ? "Petugas" : selected.name;
+        ChatUser selected = chatUsers.getSelectedValue();
+        return selected == null ? "Pengguna" : selected.name;
     }
 
     private void sendMessage() {
@@ -1132,8 +1101,8 @@ final class LiveChatPetugas {
                 return;
             }
             try {
-                Connection connection = getConnection();
-                try (PreparedStatement statement = connection.prepareStatement(
+                try (Connection connection = getConnection();
+                        PreparedStatement statement = connection.prepareStatement(
                             "insert into livechat_message (sender_id,receiver_id,message_text) values (?,?,?)")) {
                     statement.setString(1, currentUserId);
                     statement.setString(2, peerId);
@@ -1155,12 +1124,12 @@ final class LiveChatPetugas {
                 });
                 loadConversation(new ChatUser(peerId, peerName, 0), generation, true);
                 try {
-                    refreshOnlineUsers(generation);
+                    refreshChatUsers(generation);
                 } catch (SQLException ex) {
-                    LOGGER.log(Level.WARNING, "Gagal memperbarui daftar petugas setelah mengirim pesan.", ex);
+                    LOGGER.log(Level.WARNING, "Gagal memperbarui daftar pengguna setelah mengirim pesan.", ex);
                     SwingUtilities.invokeLater(() -> {
                         if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
-                            setStatus("Pesan terkirim, tetapi daftar online gagal diperbarui: "
+                            setStatus("Pesan terkirim, tetapi daftar pengguna gagal diperbarui: "
                                     + ex.getMessage());
                         }
                     });
@@ -1187,7 +1156,7 @@ final class LiveChatPetugas {
     }
 
     private Connection getConnection() throws SQLException {
-        Connection connection = koneksiDB.condb();
+        Connection connection = koneksiDB.newConnection();
         if (connection == null || connection.isClosed()) {
             throw new SQLException("Koneksi database live chat tidak tersedia.");
         }

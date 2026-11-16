@@ -8545,19 +8545,8 @@ public class frmUtama extends javax.swing.JFrame {
             return;
         }
         String userId = akses.getkode();
-        String nama = akses.getjml1() > 0 ? "Admin Utama" : "";
-        if (nama.isEmpty()) {
-            try {
-                nama = Sequel.CariDokter(userId);
-                if (nama == null || nama.trim().isEmpty()) {
-                    nama = Sequel.CariPetugas(userId);
-                }
-            } catch (Exception e) {
-                System.out.println("Tidak dapat membaca nama user untuk live chat: " + e);
-            }
-        }
         try {
-            liveChat.start(userId, nama);
+            liveChat.start(userId);
         } catch (java.sql.SQLException e) {
             System.out.println("Tidak dapat memulai live chat: " + e);
             JOptionPane.showMessageDialog(this,
