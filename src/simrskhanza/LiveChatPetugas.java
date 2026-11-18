@@ -14,8 +14,6 @@ import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.ByteArrayOutputStream;
@@ -67,7 +65,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
-import javax.swing.JTextField;
+import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
@@ -75,12 +73,12 @@ import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.BadLocationException;
+import javax.swing.text.Element;
 import javax.swing.text.html.HTMLDocument;
 
 final class LiveChatPetugas {
     private static final Logger LOGGER = Logger.getLogger(LiveChatPetugas.class.getName());
     private static final int MAX_MESSAGE_LENGTH = 2000;
-    private static final int MESSAGE_HISTORY_LIMIT = 50;
     private static final int MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
     private static final Set<String> ALLOWED_ATTACHMENT_EXTENSIONS = new HashSet<>(Arrays.asList(
             "pdf", "jpg", "jpeg", "png", "gif", "bmp", "webp", "doc", "docx", "xls",
@@ -101,7 +99,7 @@ final class LiveChatPetugas {
     private final Map<Long, String> attachmentNames = new HashMap<>();
     private final Set<Long> displayedMessageIds = Collections.synchronizedSet(new HashSet<>());
     private final JEditorPane conversation = new JEditorPane();
-    private final JTextField messageInput = new JTextField();
+    private final JTextArea messageInput = new JTextArea(3, 20);
     private final JButton attachmentButton = new JButton("Lampiran");
     private final JButton sendButton = new JButton("Kirim");
     private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih pengguna untuk memulai chat.");
@@ -211,7 +209,10 @@ final class LiveChatPetugas {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value instanceof ChatUser) {
                     ChatUser user = (ChatUser) value;
-                    setText(user.name + (user.unreadCount > 0 ? " (" + user.unreadCount + ")" : ""));
+                    setText("<html>" + escapeHtml(user.name)
+                            + (user.isOnline ? " <font color='#2e9d55'>&#10003;</font>" : "")
+                            + (user.unreadCount > 0 ? " (" + user.unreadCount + ")" : "")
+                            + "</html>");
                 }
                 setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 8));
                 setBackground(isSelected ? SELECTION : SURFACE);
@@ -277,10 +278,13 @@ final class LiveChatPetugas {
         composePanel.setBackground(SURFACE);
         composePanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         messageInput.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        messageInput.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),
-                BorderFactory.createEmptyBorder(7, 9, 7, 9)));
-        composePanel.add(messageInput, BorderLayout.CENTER);
+        messageInput.setLineWrap(true);
+        messageInput.setWrapStyleWord(true);
+        messageInput.setBorder(BorderFactory.createEmptyBorder(7, 9, 7, 9));
+        JScrollPane messageInputScrollPane = new JScrollPane(messageInput);
+        messageInputScrollPane.setBorder(BorderFactory.createLineBorder(BORDER));
+        messageInputScrollPane.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        composePanel.add(messageInputScrollPane, BorderLayout.CENTER);
         attachmentButton.setFont(new Font("SansSerif", Font.BOLD, 11));
         attachmentButton.setToolTipText("Kirim PDF, foto, dokumen, atau berkas lain yang didukung (maksimal 10 MB)");
         attachmentButton.setEnabled(false);
@@ -296,15 +300,6 @@ final class LiveChatPetugas {
         messageInput.setEnabled(false);
         sendButton.setEnabled(false);
         sendButton.addActionListener(event -> sendMessage());
-        messageInput.addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent event) {
-                if (event.getKeyCode() == KeyEvent.VK_ENTER && !event.isShiftDown()) {
-                    event.consume();
-                    sendMessage();
-                }
-            }
-        });
         chatPanel.add(composePanel, BorderLayout.SOUTH);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, usersPanel, chatPanel);
@@ -504,6 +499,12 @@ final class LiveChatPetugas {
                     + "file_data mediumblob not null,"
                     + "unique key idx_livechat_attachment_message (message_id)"
                     + ") engine=InnoDB default charset=utf8mb4");
+            statement.executeUpdate(
+                    "create table if not exists livechat_presence ("
+                    + "user_id varchar(50) not null primary key,"
+                    + "last_seen timestamp not null default current_timestamp,"
+                    + "key idx_livechat_presence_seen (last_seen)"
+                    + ") engine=InnoDB default charset=utf8mb4");
         }
     }
 
@@ -512,6 +513,7 @@ final class LiveChatPetugas {
             return;
         }
         try {
+            updatePresence(generation);
             notifyForIncomingMessages(generation);
             refreshChatUsers(generation);
             refreshSelectedConversation(generation);
@@ -522,6 +524,19 @@ final class LiveChatPetugas {
                     setStatus("Live chat terputus: " + ex.getMessage());
                 }
             });
+        }
+    }
+
+    private void updatePresence(long generation) throws SQLException {
+        if (!isCurrentSession(generation)) {
+            return;
+        }
+        try (Connection connection = getConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "insert into livechat_presence (user_id,last_seen) values (?,current_timestamp) "
+                        + "on duplicate key update last_seen=current_timestamp")) {
+            statement.setString(1, userId);
+            statement.executeUpdate();
         }
     }
 
@@ -596,7 +611,9 @@ final class LiveChatPetugas {
         String query = "select peers.user_id,coalesce(max(peers.user_name),peers.user_id) as user_name,"
                 + "(select count(*) from livechat_message unread_message "
                 + "where unread_message.sender_id=peers.user_id and unread_message.receiver_id=? "
-                + "and unread_message.read_at is null) as unread_count "
+                + "and unread_message.read_at is null) as unread_count,"
+                + "exists (select 1 from livechat_presence presence where presence.user_id=peers.user_id "
+                + "and presence.last_seen>=current_timestamp-interval 15 second) as is_online "
                 + "from (select convert(dokter.kd_dokter using utf8mb4) collate utf8mb4_unicode_ci as user_id,"
                 + "convert(dokter.nm_dokter using utf8mb4) collate utf8mb4_unicode_ci as user_name "
                 + "from dokter union all "
@@ -619,7 +636,8 @@ final class LiveChatPetugas {
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     users.add(new ChatUser(result.getString("user_id"),
-                            result.getString("user_name"), result.getInt("unread_count")));
+                            result.getString("user_name"), result.getInt("unread_count"),
+                            result.getBoolean("is_online")));
                 }
             }
         }
@@ -654,7 +672,8 @@ final class LiveChatPetugas {
                 chatUsersModel.addElement(user);
             } else {
                 ChatUser current = chatUsersModel.get(i);
-                if (!current.name.equals(user.name) || current.unreadCount != user.unreadCount) {
+                if (!current.name.equals(user.name) || current.unreadCount != user.unreadCount
+                        || current.isOnline != user.isOnline) {
                     chatUsersModel.set(i, user);
                 }
             }
@@ -700,7 +719,7 @@ final class LiveChatPetugas {
                 + "left join livechat_attachment attachment on attachment.message_id=message.message_id "
                 + "where ((message.sender_id=? and message.receiver_id=?) "
                 + "or (message.sender_id=? and message.receiver_id=?)) "
-                + "order by message.message_id desc limit " + MESSAGE_HISTORY_LIMIT;
+                + "order by message.message_id asc";
         try (Connection connection = getConnection();
                 PreparedStatement statement = connection.prepareStatement(query)) {
                 statement.setString(1, currentUserId);
@@ -715,7 +734,6 @@ final class LiveChatPetugas {
                                 result.getString("file_name")));
                     }
                 }
-                Collections.reverse(messages);
                 if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
                     markConversationRead(connection, peer.id, currentUserId);
                 }
@@ -727,7 +745,8 @@ final class LiveChatPetugas {
                         }
                         conversationInitialized = true;
                         conversation.setCaretPosition(conversation.getDocument().getLength());
-                        setStatus("Percakapan dengan " + peer.name);
+                        setStatus(afterSend ? "Pesan berhasil dikirim."
+                                : "Percakapan dengan " + peer.name);
                     }
                 });
         } catch (SQLException ex) {
@@ -754,7 +773,7 @@ final class LiveChatPetugas {
                 + "left join livechat_attachment attachment on attachment.message_id=message.message_id "
                 + "where ((message.sender_id=? and message.receiver_id=?) "
                 + "or (message.sender_id=? and message.receiver_id=?)) "
-                + "order by message.message_id desc limit " + MESSAGE_HISTORY_LIMIT;
+                + "order by message.message_id asc";
         try (Connection connection = getConnection();
                 PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, currentUserId);
@@ -769,7 +788,6 @@ final class LiveChatPetugas {
                             result.getString("file_name")));
                 }
             }
-            Collections.reverse(messages);
             boolean hasNewMessage = false;
             for (ChatMessage message : messages) {
                 if (!displayedMessageIds.contains(message.id)) {
@@ -819,7 +837,20 @@ final class LiveChatPetugas {
         html.append("</div>");
         try {
             HTMLDocument document = (HTMLDocument) conversation.getDocument();
-            document.insertBeforeEnd(document.getElement("body"), html.toString());
+            Element body = null;
+            Element root = document.getDefaultRootElement();
+            for (int i = 0; i < root.getElementCount(); i++) {
+                Element child = root.getElement(i);
+                if ("body".equalsIgnoreCase(child.getName())) {
+                    body = child;
+                    break;
+                }
+            }
+            if (body == null) {
+                LOGGER.log(Level.WARNING, "Elemen body percakapan live chat tidak ditemukan.");
+                return;
+            }
+            document.insertBeforeEnd(body, html.toString());
             displayedMessageIds.add(message.id);
         } catch (BadLocationException ex) {
             LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
@@ -1119,7 +1150,6 @@ final class LiveChatPetugas {
                         messageInput.setEnabled(true);
                         sendButton.setEnabled(true);
                         messageInput.requestFocusInWindow();
-                        setStatus("Pesan berhasil dikirim.");
                     }
                 });
                 loadConversation(new ChatUser(peerId, peerName, 0), generation, true);
@@ -1167,11 +1197,17 @@ final class LiveChatPetugas {
         private final String id;
         private final String name;
         private final int unreadCount;
+        private final boolean isOnline;
 
         private ChatUser(String id, String name, int unreadCount) {
+            this(id, name, unreadCount, false);
+        }
+
+        private ChatUser(String id, String name, int unreadCount, boolean isOnline) {
             this.id = id;
             this.name = name == null || name.trim().isEmpty() ? id : name;
             this.unreadCount = unreadCount;
+            this.isOnline = isOnline;
         }
 
         @Override
