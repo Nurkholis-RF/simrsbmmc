@@ -64,6 +64,7 @@ import java.io.Writer;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -71,6 +72,7 @@ import java.util.HashMap;
 import java.util.Map;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -308,6 +310,7 @@ public final class DlgReg extends javax.swing.JDialog {
     private int currentAntrianId = -1;
     private boolean multipleActiveAntrian;
     private Timer timerAntrianLoket;
+    private final JLabel[] taskStatusLabels;
     private final DefaultTableModel tabMode,tabMode2;
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
@@ -419,6 +422,15 @@ public final class DlgReg extends javax.swing.JDialog {
              }
         };
         tbPetugas.setModel(tabMode);
+        taskStatusLabels = new JLabel[]{
+            lblTask1Title, lblTask2Title, lblTask3Title, lblTask4Title,
+            lblTask5Title, lblTask6Title, lblTask7Title
+        };
+        tbPetugas.getSelectionModel().addListSelectionListener(evt -> {
+            if (!evt.getValueIsAdjusting()) {
+                updateTaskIdDisplay();
+            }
+        });
 
         tbPetugas.setPreferredScrollableViewportSize(new Dimension(800,800));
         tbPetugas.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
@@ -716,6 +728,11 @@ public final class DlgReg extends javax.swing.JDialog {
         timerAntrianLoket.setCoalesce(true);
         timerAntrianLoket.start();
         addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowGainedFocus(WindowEvent evt) {
+                updateTaskIdDisplay();
+            }
+
             @Override
             public void windowClosed(WindowEvent evt) {
                 timerAntrianLoket.stop();
@@ -1210,6 +1227,15 @@ public final class DlgReg extends javax.swing.JDialog {
         jLabel16 = new widget.Label();
         CrPoli = new widget.TextBox();
         BtnSeek4 = new widget.Button();
+        jLabel27 = new widget.Label();
+        panelTaskIds = new javax.swing.JPanel();
+        lblTask1Title = new javax.swing.JLabel();
+        lblTask2Title = new javax.swing.JLabel();
+        lblTask3Title = new javax.swing.JLabel();
+        lblTask4Title = new javax.swing.JLabel();
+        lblTask5Title = new javax.swing.JLabel();
+        lblTask6Title = new javax.swing.JLabel();
+        lblTask7Title = new javax.swing.JLabel();
         PanelInput = new javax.swing.JPanel();
         FormInput = new widget.PanelBiasa();
         jLabel3 = new widget.Label();
@@ -1817,9 +1843,9 @@ public final class DlgReg extends javax.swing.JDialog {
         });
         jPopupMenu2.add(MnBilling1);
 
-        jSeparator12.setBackground(widget.PaletTema.PEMISAH);
-        jSeparator12.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.PEMISAH));
-        jSeparator12.setForeground(widget.PaletTema.PEMISAH);
+        jSeparator12.setBackground(new java.awt.Color(190, 220, 180));
+        jSeparator12.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(190, 220, 180)));
+        jSeparator12.setForeground(new java.awt.Color(190, 220, 180));
         jSeparator12.setName("jSeparator12"); // NOI18N
         jSeparator12.setPreferredSize(new java.awt.Dimension(210, 1));
         jPopupMenu2.add(jSeparator12);
@@ -2342,14 +2368,14 @@ public final class DlgReg extends javax.swing.JDialog {
 
         panelGlass7.setName("panelGlass7"); // NOI18N
         panelGlass7.setPreferredSize(new java.awt.Dimension(44, 44));
-        panelGlass7.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 9));
+        panelGlass7.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 5, 4));
 
         jLabel15.setText("Periode :");
         jLabel15.setName("jLabel15"); // NOI18N
         jLabel15.setPreferredSize(new java.awt.Dimension(60, 23));
         panelGlass7.add(jLabel15);
 
-        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
+        DTPCari1.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026" }));
         DTPCari1.setDisplayFormat("dd-MM-yyyy");
         DTPCari1.setName("DTPCari1"); // NOI18N
         DTPCari1.setPreferredSize(new java.awt.Dimension(95, 23));
@@ -2361,7 +2387,7 @@ public final class DlgReg extends javax.swing.JDialog {
         jLabel17.setPreferredSize(new java.awt.Dimension(24, 23));
         panelGlass7.add(jLabel17);
 
-        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
+        DTPCari2.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026" }));
         DTPCari2.setDisplayFormat("dd-MM-yyyy");
         DTPCari2.setName("DTPCari2"); // NOI18N
         DTPCari2.setPreferredSize(new java.awt.Dimension(95, 23));
@@ -2497,6 +2523,60 @@ public final class DlgReg extends javax.swing.JDialog {
         });
         panelGlass8.add(BtnSeek4);
 
+        jLabel27.setText("TaskID BPJS");
+        jLabel27.setName("jLabel27"); // NOI18N
+        panelGlass8.add(jLabel27);
+
+        panelTaskIds.setBackground(new java.awt.Color(255, 255, 255));
+        panelTaskIds.setName("panelTaskIds"); // NOI18N
+        panelTaskIds.setPreferredSize(new java.awt.Dimension(350, 24));
+        panelTaskIds.setLayout(new java.awt.GridLayout(1, 7, 4, 0));
+
+        lblTask1Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask1Title.setForeground(new java.awt.Color(25, 92, 145));
+        lblTask1Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask1Title.setText("Task1");
+        lblTask1Title.setName("lblTask1Title"); // NOI18N
+        panelTaskIds.add(lblTask1Title);
+
+        lblTask2Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask2Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask2Title.setText("Task2");
+        lblTask2Title.setName("lblTask2Title"); // NOI18N
+        panelTaskIds.add(lblTask2Title);
+
+        lblTask3Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask3Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask3Title.setText("Task3");
+        lblTask3Title.setName("lblTask3Title"); // NOI18N
+        panelTaskIds.add(lblTask3Title);
+
+        lblTask4Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask4Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask4Title.setText("Task4");
+        lblTask4Title.setName("lblTask4Title"); // NOI18N
+        panelTaskIds.add(lblTask4Title);
+
+        lblTask5Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask5Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask5Title.setText("Task5");
+        lblTask5Title.setName("lblTask5Title"); // NOI18N
+        panelTaskIds.add(lblTask5Title);
+
+        lblTask6Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask6Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask6Title.setText("Task6");
+        lblTask6Title.setName("lblTask6Title"); // NOI18N
+        panelTaskIds.add(lblTask6Title);
+
+        lblTask7Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
+        lblTask7Title.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblTask7Title.setText("Task7");
+        lblTask7Title.setName("lblTask7Title"); // NOI18N
+        panelTaskIds.add(lblTask7Title);
+
+        panelGlass8.add(panelTaskIds);
+
         jPanel2.add(panelGlass8, java.awt.BorderLayout.PAGE_START);
 
         internalFrame1.add(jPanel2, java.awt.BorderLayout.PAGE_END);
@@ -2550,7 +2630,7 @@ public final class DlgReg extends javax.swing.JDialog {
         FormInput.add(jLabel9);
         jLabel9.setBounds(165, 72, 36, 23);
 
-        DTPReg.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "19-10-2026" }));
+        DTPReg.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "18-11-2026" }));
         DTPReg.setDisplayFormat("dd-MM-yyyy");
         DTPReg.setName("DTPReg"); // NOI18N
         DTPReg.addItemListener(new java.awt.event.ItemListener() {
@@ -3175,6 +3255,7 @@ public final class DlgReg extends javax.swing.JDialog {
         Scroll.setComponentPopupMenu(jPopupMenu1);
         Scroll.setName("Scroll"); // NOI18N
         Scroll.setOpaque(true);
+
         tbPetugas.setComponentPopupMenu(jPopupMenu1);
         tbPetugas.setToolTipText("Klik data di table, kemudian klik kanan untuk memilih menu yang diinginkan");
         tbPetugas.setName("tbPetugas"); // NOI18N
@@ -3192,6 +3273,7 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         Scroll.setViewportView(tbPetugas);
+
         TabRawat.addTab("Registrasi Awal", Scroll);
 
         Scroll1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255)));
@@ -3199,6 +3281,7 @@ public final class DlgReg extends javax.swing.JDialog {
         Scroll1.setComponentPopupMenu(jPopupMenu2);
         Scroll1.setName("Scroll1"); // NOI18N
         Scroll1.setOpaque(true);
+
         tbPetugas2.setComponentPopupMenu(jPopupMenu2);
         tbPetugas2.setToolTipText("Klik data di table, kemudian klik kanan untuk memilih menu yang diinginkan");
         tbPetugas2.setName("tbPetugas2"); // NOI18N
@@ -3213,6 +3296,7 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         Scroll1.setViewportView(tbPetugas2);
+
         TabRawat.addTab("Rujukan Internal Poli", Scroll1);
 
         internalFrame1.add(TabRawat, java.awt.BorderLayout.CENTER);
@@ -13647,8 +13731,6 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.Button Panggil;
     private widget.ScrollPane Scroll;
     private widget.ScrollPane Scroll1;
-    private widget.Table tbPetugas;
-    private widget.Table tbPetugas2;
     private widget.TextBox TAlmt;
     private widget.TextBox TBiaya;
     private widget.TextBox TCari;
@@ -13692,6 +13774,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.Label jLabel24;
     private widget.Label jLabel25;
     private widget.Label jLabel26;
+    private widget.Label jLabel27;
     private widget.Label jLabel3;
     private widget.Label jLabel30;
     private widget.Label jLabel31;
@@ -13720,6 +13803,13 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.TextBox kdpoli;
     private widget.Label lblLoketPanggilan;
     private javax.swing.JLabel lblNoAntriUlang;
+    private javax.swing.JLabel lblTask1Title;
+    private javax.swing.JLabel lblTask2Title;
+    private javax.swing.JLabel lblTask3Title;
+    private javax.swing.JLabel lblTask4Title;
+    private javax.swing.JLabel lblTask5Title;
+    private javax.swing.JLabel lblTask6Title;
+    private javax.swing.JLabel lblTask7Title;
     private javax.swing.JComboBox<String> loket_antrian;
     private javax.swing.JComboBox<String> loket_panggilan;
     private widget.TextBox nmpnj;
@@ -13729,6 +13819,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.panelisi panelGlass6;
     private widget.panelisi panelGlass7;
     private widget.panelisi panelGlass8;
+    private javax.swing.JPanel panelTaskIds;
     private javax.swing.JMenuItem ppAsuhanGizi;
     private javax.swing.JMenuItem ppBerkas;
     private javax.swing.JMenuItem ppBerkasDigital;
@@ -13767,6 +13858,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private javax.swing.JMenuItem ppSuratKontrol;
     private javax.swing.JMenuItem ppSuratPRI;
     private widget.Label sisa_antrian;
+    private widget.Table tbPetugas;
+    private widget.Table tbPetugas2;
     private widget.TextBox txtNoAntriUlang;
     // End of variables declaration//GEN-END:variables
     
@@ -20091,6 +20184,45 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         } catch (Exception e) {
             System.out.println("Gagal memanggil nama pasien: " + e);
             JOptionPane.showMessageDialog(this, "Gagal mengirim panggilan nama pasien: " + e.getMessage());
+        }
+    }
+
+    private void updateTaskIdDisplay() {
+        for (int i = 0; i < taskStatusLabels.length; i++) {
+            taskStatusLabels[i].setText("Task" + (i + 1));
+            taskStatusLabels[i].setToolTipText(null);
+        }
+
+        int selectedRow = tbPetugas.getSelectedRow();
+        if (selectedRow == -1) {
+            return;
+        }
+
+        Object noRawatValue = tbPetugas.getValueAt(selectedRow, 2);
+        String noRawat = noRawatValue == null ? "" : noRawatValue.toString().trim();
+        if (noRawat.isEmpty() || "null".equalsIgnoreCase(noRawat)) {
+            return;
+        }
+
+        try (PreparedStatement ps = koneksi.prepareStatement(
+                "select taskid from referensi_mobilejkn_bpjs_taskid where no_rawat=?")) {
+            ps.setString(1, noRawat);
+            try (ResultSet rsTaskId = ps.executeQuery()) {
+                while (rsTaskId.next()) {
+                    int taskId = Integer.parseInt(rsTaskId.getString("taskid"));
+                    if (taskId >= 1 && taskId <= taskStatusLabels.length) {
+                        taskStatusLabels[taskId - 1].setText(
+                                "<html>Task" + taskId + " <font color='#008000'>&#10003;</font></html>");
+                    }
+                }
+            }
+        } catch (SQLException | NumberFormatException e) {
+            System.err.println("Gagal memuat Task ID BPJS untuk " + noRawat + ": " + e);
+            for (int i = 0; i < taskStatusLabels.length; i++) {
+                JLabel taskStatusLabel = taskStatusLabels[i];
+                taskStatusLabel.setText("Task" + (i + 1));
+                taskStatusLabel.setToolTipText("Gagal memuat Task ID dari database lokal.");
+            }
         }
     }
 

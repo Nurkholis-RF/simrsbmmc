@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -112,12 +114,14 @@ final class LiveChatPetugas {
     private final JDialog dialog;
     private ScheduledFuture<?> pollingTask;
     private volatile String userId = "";
+    private volatile String chatSessionId = "";
     private volatile String selectedPeerId = "";
     private volatile long lastIncomingMessageId;
     private volatile boolean conversationInitialized;
     private volatile boolean active;
     private volatile boolean closed;
     private volatile long sessionGeneration;
+    private volatile boolean presenceHasSessionId;
 
     LiveChatPetugas(JFrame owner, JPanel footer, JToggleButton toggleButton) {
         this.owner = owner;
@@ -149,6 +153,7 @@ final class LiveChatPetugas {
         }
         stop();
         userId = id.trim();
+        chatSessionId = UUID.randomUUID().toString();
         initializeTables();
         final long generation = ++sessionGeneration;
         lastIncomingMessageId = getLatestIncomingMessageId(userId);
@@ -168,6 +173,8 @@ final class LiveChatPetugas {
             pollingTask = null;
         }
         userId = "";
+        chatSessionId = "";
+        presenceHasSessionId = false;
         selectedPeerId = "";
         lastIncomingMessageId = 0;
         conversationInitialized = false;
@@ -505,7 +512,28 @@ final class LiveChatPetugas {
                     + "last_seen timestamp not null default current_timestamp,"
                     + "key idx_livechat_presence_seen (last_seen)"
                     + ") engine=InnoDB default charset=utf8mb4");
+            presenceHasSessionId = hasColumn(connection, "livechat_presence", "session_id");
         }
+    }
+
+    private boolean hasColumn(Connection connection, String tableName, String columnName) throws SQLException {
+        DatabaseMetaData metadata = connection.getMetaData();
+        String catalog = connection.getCatalog();
+        try (ResultSet columns = metadata.getColumns(catalog, null, tableName, null)) {
+            while (columns.next()) {
+                if (columnName.equalsIgnoreCase(columns.getString("COLUMN_NAME"))) {
+                    return true;
+                }
+            }
+        }
+        try (ResultSet columns = metadata.getColumns(catalog, null, tableName.toUpperCase(Locale.ROOT), null)) {
+            while (columns.next()) {
+                if (columnName.equalsIgnoreCase(columns.getString("COLUMN_NAME"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void poll(long generation) {
@@ -531,11 +559,17 @@ final class LiveChatPetugas {
         if (!isCurrentSession(generation)) {
             return;
         }
+        String query = presenceHasSessionId
+                ? "insert into livechat_presence (user_id,session_id,last_seen) values (?,?,current_timestamp) "
+                + "on duplicate key update session_id=values(session_id),last_seen=current_timestamp"
+                : "insert into livechat_presence (user_id,last_seen) values (?,current_timestamp) "
+                + "on duplicate key update last_seen=current_timestamp";
         try (Connection connection = getConnection();
-                PreparedStatement statement = connection.prepareStatement(
-                        "insert into livechat_presence (user_id,last_seen) values (?,current_timestamp) "
-                        + "on duplicate key update last_seen=current_timestamp")) {
+                PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, userId);
+            if (presenceHasSessionId) {
+                statement.setString(2, chatSessionId);
+            }
             statement.executeUpdate();
         }
     }
