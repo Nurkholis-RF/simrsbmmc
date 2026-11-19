@@ -307,6 +307,34 @@ public final class DlgReg extends javax.swing.JDialog {
     private static final String TIPE_ANTREAN_PENDAFTARAN = "Loket Pendaftaran";
     private static final String TIPE_ANTREAN_KASIR = "Loket Kasir";
     private static final String TIPE_ANTREAN_INFORMASI = "Loket Informasi";
+    private static final javax.swing.Icon TASK_ID_CHECK_ICON = new javax.swing.Icon() {
+        @Override
+        public int getIconWidth() {
+            return 12;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 12;
+        }
+
+        @Override
+        public void paintIcon(java.awt.Component component, java.awt.Graphics graphics, int x, int y) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) graphics.create();
+            try {
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new java.awt.Color(0, 128, 0));
+                g2.setStroke(new java.awt.BasicStroke(2f, java.awt.BasicStroke.CAP_ROUND,
+                        java.awt.BasicStroke.JOIN_ROUND));
+                g2.translate(x, y);
+                g2.drawLine(1, 6, 4, 9);
+                g2.drawLine(4, 9, 11, 2);
+            } finally {
+                g2.dispose();
+            }
+        }
+    };
     private int currentAntrianId = -1;
     private boolean multipleActiveAntrian;
     private Timer timerAntrianLoket;
@@ -426,6 +454,10 @@ public final class DlgReg extends javax.swing.JDialog {
             lblTask1Title, lblTask2Title, lblTask3Title, lblTask4Title,
             lblTask5Title, lblTask6Title, lblTask7Title
         };
+        for (JLabel taskStatusLabel : taskStatusLabels) {
+            taskStatusLabel.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+            taskStatusLabel.setIconTextGap(2);
+        }
         tbPetugas.getSelectionModel().addListSelectionListener(evt -> {
             if (!evt.getValueIsAdjusting()) {
                 updateTaskIdDisplay();
@@ -2529,7 +2561,7 @@ public final class DlgReg extends javax.swing.JDialog {
 
         panelTaskIds.setBackground(new java.awt.Color(255, 255, 255));
         panelTaskIds.setName("panelTaskIds"); // NOI18N
-        panelTaskIds.setPreferredSize(new java.awt.Dimension(350, 24));
+        panelTaskIds.setPreferredSize(new java.awt.Dimension(420, 24));
         panelTaskIds.setLayout(new java.awt.GridLayout(1, 7, 4, 0));
 
         lblTask1Title.setFont(new java.awt.Font("Tahoma", 1, 10)); // NOI18N
@@ -20190,6 +20222,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private void updateTaskIdDisplay() {
         for (int i = 0; i < taskStatusLabels.length; i++) {
             taskStatusLabels[i].setText("Task" + (i + 1));
+            taskStatusLabels[i].setIcon(null);
             taskStatusLabels[i].setToolTipText(null);
         }
 
@@ -20211,8 +20244,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
                 while (rsTaskId.next()) {
                     int taskId = Integer.parseInt(rsTaskId.getString("taskid"));
                     if (taskId >= 1 && taskId <= taskStatusLabels.length) {
-                        taskStatusLabels[taskId - 1].setText(
-                                "<html>Task" + taskId + " <font color='#008000'>&#10003;</font></html>");
+                        taskStatusLabels[taskId - 1].setText("Task" + taskId);
+                        taskStatusLabels[taskId - 1].setIcon(TASK_ID_CHECK_ICON);
                     }
                 }
             }
@@ -20221,6 +20254,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             for (int i = 0; i < taskStatusLabels.length; i++) {
                 JLabel taskStatusLabel = taskStatusLabels[i];
                 taskStatusLabel.setText("Task" + (i + 1));
+                taskStatusLabel.setIcon(null);
                 taskStatusLabel.setToolTipText("Gagal memuat Task ID dari database lokal.");
             }
         }

@@ -122,6 +122,7 @@ final class LiveChatPetugas {
     private volatile boolean closed;
     private volatile long sessionGeneration;
     private volatile boolean presenceHasSessionId;
+    private volatile boolean presenceHasUserName;
 
     LiveChatPetugas(JFrame owner, JPanel footer, JToggleButton toggleButton) {
         this.owner = owner;
@@ -513,6 +514,7 @@ final class LiveChatPetugas {
                     + "key idx_livechat_presence_seen (last_seen)"
                     + ") engine=InnoDB default charset=utf8mb4");
             presenceHasSessionId = hasColumn(connection, "livechat_presence", "session_id");
+            presenceHasUserName = hasColumn(connection, "livechat_presence", "user_name");
         }
     }
 
@@ -559,16 +561,32 @@ final class LiveChatPetugas {
         if (!isCurrentSession(generation)) {
             return;
         }
-        String query = presenceHasSessionId
-                ? "insert into livechat_presence (user_id,session_id,last_seen) values (?,?,current_timestamp) "
-                + "on duplicate key update session_id=values(session_id),last_seen=current_timestamp"
-                : "insert into livechat_presence (user_id,last_seen) values (?,current_timestamp) "
-                + "on duplicate key update last_seen=current_timestamp";
+        StringBuilder columns = new StringBuilder("user_id");
+        StringBuilder values = new StringBuilder("?");
+        StringBuilder updates = new StringBuilder("last_seen=current_timestamp");
+        if (presenceHasUserName) {
+            columns.append(",user_name");
+            values.append(",?");
+            updates.append(",user_name=values(user_name)");
+        }
+        if (presenceHasSessionId) {
+            columns.append(",session_id");
+            values.append(",?");
+            updates.append(",session_id=values(session_id)");
+        }
+        columns.append(",last_seen");
+        values.append(",current_timestamp");
+        String query = "insert into livechat_presence (" + columns + ") values (" + values + ") "
+                + "on duplicate key update " + updates;
         try (Connection connection = getConnection();
                 PreparedStatement statement = connection.prepareStatement(query)) {
-            statement.setString(1, userId);
+            int parameterIndex = 1;
+            statement.setString(parameterIndex++, userId);
+            if (presenceHasUserName) {
+                statement.setString(parameterIndex++, userId);
+            }
             if (presenceHasSessionId) {
-                statement.setString(2, chatSessionId);
+                statement.setString(parameterIndex, chatSessionId);
             }
             statement.executeUpdate();
         }
