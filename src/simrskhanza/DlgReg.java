@@ -455,7 +455,7 @@ public final class DlgReg extends javax.swing.JDialog {
             lblTask5Title, lblTask6Title, lblTask7Title
         };
         for (JLabel taskStatusLabel : taskStatusLabels) {
-            taskStatusLabel.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+            taskStatusLabel.setHorizontalTextPosition(javax.swing.SwingConstants.LEFT);
             taskStatusLabel.setIconTextGap(2);
         }
         tbPetugas.getSelectionModel().addListSelectionListener(evt -> {
