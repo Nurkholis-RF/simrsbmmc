@@ -431,7 +431,7 @@ public final class DlgRanapPerRuang extends javax.swing.JDialog {
                     param.put("logo",Sequel.cariGambar("select setting.logo from setting"));  
                     Sequel.queryu("delete from temporary where temp37='"+akses.getalamatip()+"'");
                     for(int r=0;r<tabMode2.getRowCount();r++){ 
-                        if(!tbBangsal.getValueAt(r,0).toString().contains(">>")){
+                        if(!tbBangsal2.getValueAt(r,0).toString().contains(">>")){
                             Sequel.menyimpan("temporary","'"+r+"','"+
                                             tabMode2.getValueAt(r,0).toString()+"','"+
                                             tabMode2.getValueAt(r,1).toString()+"','"+
@@ -707,10 +707,10 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                 while(rs.next()){
                     jmlpasien=0;
                     ps2=koneksi.prepareStatement(
-                        "select count(reg_periksa.no_rawat) from reg_periksa inner join kamar_inap inner join kamar "+
+                        "select count(distinct reg_periksa.no_rawat) from reg_periksa inner join kamar_inap inner join kamar "+
                         "on reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar  "+
                         "where reg_periksa.status_lanjut='Ranap' and reg_periksa.tgl_registrasi between ? and ? "+
-                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ? group by reg_periksa.no_rawat");
+                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ?");
                     try {
                         ps2.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+""));
                         ps2.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+""));
@@ -737,7 +737,7 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                         "select sum(kamar_inap.lama) from reg_periksa inner join kamar_inap inner join kamar "+
                         "on reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar  "+
                         "where reg_periksa.status_lanjut='Ranap' and reg_periksa.tgl_registrasi between ? and ? "+
-                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ? group by reg_periksa.no_rawat");
+                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ?");
                     try {
                         ps2.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+""));
                         ps2.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+""));
@@ -802,10 +802,10 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                 while(rs.next()){
                     jmlpasien=0;
                     ps2=koneksi.prepareStatement(
-                        "select count(reg_periksa.no_rawat) from reg_periksa inner join kamar_inap inner join kamar "+
+                        "select count(distinct reg_periksa.no_rawat) from reg_periksa inner join kamar_inap inner join kamar "+
                         "on reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar  "+
                         "where kamar_inap.stts_pulang<>'Pindah Kamar' and kamar_inap.tgl_keluar between ? and ? "+
-                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ? group by reg_periksa.no_rawat");
+                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ?");
                     try {
                         ps2.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+""));
                         ps2.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+""));
@@ -832,7 +832,7 @@ private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                         "select sum(kamar_inap.lama) from reg_periksa inner join kamar_inap inner join kamar "+
                         "on reg_periksa.no_rawat=kamar_inap.no_rawat and kamar_inap.kd_kamar=kamar.kd_kamar  "+
                         "where kamar_inap.stts_pulang<>'Pindah Kamar' and kamar_inap.tgl_keluar between ? and ? "+
-                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ? group by reg_periksa.no_rawat");
+                        "and kamar.kd_bangsal=? and reg_periksa.kd_pj like ?");
                     try {
                         ps2.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+""));
                         ps2.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+""));
