@@ -1297,7 +1297,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1386,7 +1385,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1475,7 +1473,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1564,7 +1561,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1653,7 +1649,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1742,7 +1737,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1831,7 +1825,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -1920,7 +1913,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
@@ -2009,7 +2001,6 @@ public final class SatuSehatKirimObservationTTV extends javax.swing.JDialog {
                           "</table>"+
                         "</html>"
                     );
-
                     htmlContent=null;
 
                     File g = new File("file2.css");            
