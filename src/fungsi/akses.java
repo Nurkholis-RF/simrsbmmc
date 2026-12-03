@@ -266,7 +266,11 @@ public final class akses {
             satu_sehat_mapping_kptl_tindakan_ranap=false,satu_sehat_mapping_kptl_tindakan_radiologi=false,satu_sehat_mapping_kptl_tindakan_laborat=false,satu_sehat_mapping_kptl_tindakan_operasi=false,
             satu_sehat_mapping_kptl_tarif_kamar=false,checklist_kriteria_keluar_isolasi=false,satu_sehat_tanda_tangan_elektronik=false,satu_sehat_kirim_composition=false,satu_sehat_kirim_klaim=false,
             ringkasan_hutang_vendor_inventaris=false,ringkasan_beban_hutang_lain=false,set_resep_per_cara_bayar=false,skrining_tolac=false,admisi_skoring_tolac=false,
-            monitoring_tolac=false,hasil_persalinan_tolac=false,ssrme_chl=false,ssrme_shl=false;
+            monitoring_tolac=false,hasil_persalinan_tolac=false,laporan_reaksi_transfusi=false,penilaian_grace_scor=false,penilaian_bishop_scor=false,
+            profil_ringkas_rawat_jalan=false,hasil_usg_testis=false,hasil_usg_kepala=false,hasil_usg_mammae=false,hasil_spirometri=false,
+            surat_pernyataan_bersedia_dirujuk=false,surat_kesediaan_menunggu_igd=false,penilaian_awal_medis_gigi_mulut=false,laporan_meso=false,
+            pcra_icra_kelas_kewaspadaan=false,pcra_icra_matriks_kelas_kewaspadaan=false,pcra_icra_pengkajian_risiko_infeksi=false,
+            pcra_icra_item_monitoring=false,pcra_icra_monitoring=false,ssrme_chl=false,ssrme_shl=false;
     
     public static void setData(String user, String pass) {
         try {        
@@ -1514,6 +1518,23 @@ public final class akses {
                         akses.admisi_skoring_tolac=true;
                         akses.monitoring_tolac=true;
                         akses.hasil_persalinan_tolac=true;
+                        akses.laporan_reaksi_transfusi=true;
+                        akses.penilaian_grace_scor=true;
+                        akses.penilaian_bishop_scor=true;
+                        akses.profil_ringkas_rawat_jalan=true;
+                        akses.hasil_usg_testis=true;
+                        akses.hasil_usg_kepala=true;
+                        akses.hasil_usg_mammae=true;
+                        akses.hasil_spirometri=true;
+                        akses.surat_pernyataan_bersedia_dirujuk=true;
+                        akses.surat_kesediaan_menunggu_igd=true;
+                        akses.penilaian_awal_medis_gigi_mulut=true;
+                        akses.laporan_meso=true;
+                        akses.pcra_icra_kelas_kewaspadaan=true;
+                        akses.pcra_icra_matriks_kelas_kewaspadaan=true;
+                        akses.pcra_icra_pengkajian_risiko_infeksi=true;
+                        akses.pcra_icra_item_monitoring=true;
+                        akses.pcra_icra_monitoring=true;
                         akses.ssrme_chl=true;
                         akses.ssrme_shl=true;
                     }else if(rs2.getRow()>=1){   
@@ -2747,6 +2768,23 @@ public final class akses {
                         akses.admisi_skoring_tolac=rs2.getBoolean("admisi_skoring_tolac");
                         akses.monitoring_tolac=rs2.getBoolean("monitoring_tolac");
                         akses.hasil_persalinan_tolac=rs2.getBoolean("hasil_persalinan_tolac");
+                        akses.laporan_reaksi_transfusi=rs2.getBoolean("laporan_reaksi_transfusi");
+                        akses.penilaian_grace_scor=rs2.getBoolean("penilaian_grace_scor");
+                        akses.penilaian_bishop_scor=rs2.getBoolean("penilaian_bishop_scor");
+                        akses.profil_ringkas_rawat_jalan=rs2.getBoolean("profil_ringkas_rawat_jalan");
+                        akses.hasil_usg_testis=rs2.getBoolean("hasil_usg_testis");
+                        akses.hasil_usg_kepala=rs2.getBoolean("hasil_usg_kepala");
+                        akses.hasil_usg_mammae=rs2.getBoolean("hasil_usg_mammae");
+                        akses.hasil_spirometri=rs2.getBoolean("hasil_spirometri");
+                        akses.surat_pernyataan_bersedia_dirujuk=rs2.getBoolean("surat_pernyataan_bersedia_dirujuk");
+                        akses.surat_kesediaan_menunggu_igd=rs2.getBoolean("surat_kesediaan_menunggu_igd");
+                        akses.penilaian_awal_medis_gigi_mulut=rs2.getBoolean("penilaian_awal_medis_gigi_mulut");
+                        akses.laporan_meso=rs2.getBoolean("laporan_meso");
+                        akses.pcra_icra_kelas_kewaspadaan=rs2.getBoolean("pcra_icra_kelas_kewaspadaan");
+                        akses.pcra_icra_matriks_kelas_kewaspadaan=rs2.getBoolean("pcra_icra_matriks_kelas_kewaspadaan");
+                        akses.pcra_icra_pengkajian_risiko_infeksi=rs2.getBoolean("pcra_icra_pengkajian_risiko_infeksi");
+                        akses.pcra_icra_item_monitoring=rs2.getBoolean("pcra_icra_item_monitoring");
+                        akses.pcra_icra_monitoring=rs2.getBoolean("pcra_icra_monitoring");
                         akses.ssrme_chl=rs2.getBoolean("ssrme_chl");
                         akses.ssrme_shl=rs2.getBoolean("ssrme_shl");
                     }else if((rs.getRow()==0)&&(rs2.getRow()==0)){
@@ -4002,6 +4040,23 @@ public final class akses {
         akses.admisi_skoring_tolac=false;
         akses.monitoring_tolac=false;
         akses.hasil_persalinan_tolac=false;
+        akses.laporan_reaksi_transfusi=false;
+        akses.penilaian_grace_scor=false;
+        akses.penilaian_bishop_scor=false;
+        akses.profil_ringkas_rawat_jalan=false;
+        akses.hasil_usg_testis=false;
+        akses.hasil_usg_kepala=false;
+        akses.hasil_usg_mammae=false;
+        akses.hasil_spirometri=false;
+        akses.surat_pernyataan_bersedia_dirujuk=false;
+        akses.surat_kesediaan_menunggu_igd=false;
+        akses.penilaian_awal_medis_gigi_mulut=false;
+        akses.laporan_meso=false;
+        akses.pcra_icra_kelas_kewaspadaan=false;
+        akses.pcra_icra_matriks_kelas_kewaspadaan=false;
+        akses.pcra_icra_pengkajian_risiko_infeksi=false;
+        akses.pcra_icra_item_monitoring=false;
+        akses.pcra_icra_monitoring=false;
         akses.ssrme_chl=false;
         akses.ssrme_shl=false;
     }
@@ -5274,6 +5329,23 @@ public final class akses {
     public static boolean getadmisi_skoring_tolac(){return akses.admisi_skoring_tolac;}
     public static boolean getmonitoring_tolac(){return akses.monitoring_tolac;}
     public static boolean gethasil_persalinan_tolac(){return akses.hasil_persalinan_tolac;}
+    public static boolean getlaporan_reaksi_transfusi(){return akses.laporan_reaksi_transfusi;}
+    public static boolean getpenilaian_grace_scor(){return akses.penilaian_grace_scor;}
+    public static boolean getpenilaian_bishop_scor(){return akses.penilaian_bishop_scor;}
+    public static boolean getprofil_ringkas_rawat_jalan(){return akses.profil_ringkas_rawat_jalan;}
+    public static boolean gethasil_usg_testis(){return akses.hasil_usg_testis;}
+    public static boolean gethasil_usg_kepala(){return akses.hasil_usg_kepala;}
+    public static boolean gethasil_usg_mammae(){return akses.hasil_usg_mammae;}
+    public static boolean gethasil_spirometri(){return akses.hasil_spirometri;}
+    public static boolean getsurat_pernyataan_bersedia_dirujuk(){return akses.surat_pernyataan_bersedia_dirujuk;}
+    public static boolean getsurat_kesediaan_menunggu_igd(){return akses.surat_kesediaan_menunggu_igd;}
+    public static boolean getpenilaian_awal_medis_gigi_mulut(){return akses.penilaian_awal_medis_gigi_mulut;}
+    public static boolean getlaporan_meso(){return akses.laporan_meso;}
+    public static boolean getpcra_icra_kelas_kewaspadaan(){return akses.pcra_icra_kelas_kewaspadaan;}
+    public static boolean getpcra_icra_matriks_kelas_kewaspadaan(){return akses.pcra_icra_matriks_kelas_kewaspadaan;}
+    public static boolean getpcra_icra_pengkajian_risiko_infeksi(){return akses.pcra_icra_pengkajian_risiko_infeksi;}
+    public static boolean getpcra_icra_item_monitoring(){return akses.pcra_icra_item_monitoring;}
+    public static boolean getpcra_icra_monitoring(){return akses.pcra_icra_monitoring;}
     public static boolean getssrme_chl(){return akses.ssrme_chl;}
     public static boolean getssrme_shl(){return akses.ssrme_shl;}
 }   

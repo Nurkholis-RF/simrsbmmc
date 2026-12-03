@@ -298,7 +298,10 @@ public class DlgUser extends javax.swing.JDialog {
                 "[L]Mapping Tindakan Laborat KPTL Satu Sehat","[L]Mapping Tindakan Operasi KPTL Satu Sehat","[L]Mapping Tarif Kamar KPTL Satu Sehat","[M]Check List Kriteria Keluar Isolasi",
                 "[L]Bridging TTE Satu Sehat","[L]Kirim Composition Satu Sehat","[K]Ringkasan Hutang Vendor Aset/Inventaris","[K]Ringkasan Beban Hutang Lain","[U]Set Resep Per Cara Bayar",
                 "[M]Skrining TOLAC","[M]Admisi & Skoring TOLAC","[M]Monitoring Selama TOLAC","[L]INADRG","[M]Resume Hasil Persalinan TOLAC",
-                "[L]Kirim Satu Sehat Klaim"
+                "[M]Laporan Reaksi Tranfusi","[M]Penilaian GRACE Score","[M]Penilaian BISHOP Score","[M]Profil Ringkas Rawat Jalan","[M]Hasil USG Testis",
+                "[M]Hasil USG Kepala","[M]Hasil USG Mammae","[M]Hasil Pemeriksaan Spirometri","[P]Surat Pernyataan Bersedia Dirujuk","[P]Surat Pernyataan Bersedia Menunggu Di IGD/UGD",
+                "[M]Pengkajian Awal Medis Ralan Gigi","Laporan Monitoring Efek Samping Obat","[R]Kelas Kewaspadaan ICRA","[R]Matriks Kelas Kewaspadaan ICRA",
+                "[R]Pengkajian Risiko Pengendalian Infeksi/ICRA","[R]Item Monitoring ICRA","[R]Monitoring Pengendalian Infeksi/ICRA","[L]Kirim Satu Sehat Klaim"
         };
         
         tabMode=new DefaultTableModel(null,row){
@@ -4166,7 +4169,7 @@ public class DlgUser extends javax.swing.JDialog {
         }else if(TPass.getText().trim().equals("")){
             Valid.textKosong(TPass,"Password");
         }else{
-            if(Sequel.menyimpantf("user","AES_ENCRYPT('"+TKd.getText()+"','nur'),AES_ENCRYPT('"+TPass.getText()+"','windi'),'false','false','false','false','false','false','false','false',"+
+            if(Sequel.menyimpantf("user","AES_ENCRYPT('"+TKd.getText()+"','nur'),AES_ENCRYPT('"+TPass.getText()+"','windi'),'false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
@@ -4195,7 +4198,7 @@ public class DlgUser extends javax.swing.JDialog {
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
-                    "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false'","User")==true){
+                    "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false'","User")==true){
                 tabMode.addRow(new Object[]{
                     TKd.getText(),TNmUser.getText(),Jabatan.getText(),TPass.getText(),false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
@@ -4226,7 +4229,7 @@ public class DlgUser extends javax.swing.JDialog {
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
-                    false,false,false,false,false,false,false,false,false,false,false,false,false,false
+                    false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -5499,10 +5502,27 @@ public class DlgUser extends javax.swing.JDialog {
                     "monitoring_tolac='"+tbUser.getValueAt(i,1222).toString()+"',"+
                     "inadrg_klaim='"+tbUser.getValueAt(i,1223).toString()+"',"+
                     "hasil_persalinan_tolac='"+tbUser.getValueAt(i,1224).toString()+"',"+
-                    "satu_sehat_kirim_klaim='"+tbUser.getValueAt(i,1225).toString()+"',"+
-                    "ssrme_chl='"+tbUser.getValueAt(i,1226).toString()+"',"+
-                    "ssrme_shl='"+tbUser.getValueAt(i,1227).toString()+"',"+
-                    "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1228).toString()+"'")==true){
+                    "laporan_reaksi_transfusi='"+tbUser.getValueAt(i,1225).toString()+"',"+
+                    "penilaian_grace_scor='"+tbUser.getValueAt(i,1226).toString()+"',"+
+                    "penilaian_bishop_scor='"+tbUser.getValueAt(i,1227).toString()+"',"+
+                    "profil_ringkas_rawat_jalan='"+tbUser.getValueAt(i,1228).toString()+"',"+
+                    "hasil_usg_testis='"+tbUser.getValueAt(i,1229).toString()+"',"+
+                    "hasil_usg_kepala='"+tbUser.getValueAt(i,1230).toString()+"',"+
+                    "hasil_usg_mammae='"+tbUser.getValueAt(i,1231).toString()+"',"+
+                    "hasil_spirometri='"+tbUser.getValueAt(i,1232).toString()+"',"+
+                    "surat_pernyataan_bersedia_dirujuk='"+tbUser.getValueAt(i,1233).toString()+"',"+
+                    "surat_kesediaan_menunggu_igd='"+tbUser.getValueAt(i,1234).toString()+"',"+
+                    "penilaian_awal_medis_gigi_mulut='"+tbUser.getValueAt(i,1235).toString()+"',"+
+                    "laporan_meso='"+tbUser.getValueAt(i,1236).toString()+"',"+
+                    "pcra_icra_kelas_kewaspadaan='"+tbUser.getValueAt(i,1237).toString()+"',"+
+                    "pcra_icra_matriks_kelas_kewaspadaan='"+tbUser.getValueAt(i,1238).toString()+"',"+
+                    "pcra_icra_pengkajian_risiko_infeksi='"+tbUser.getValueAt(i,1239).toString()+"',"+
+                    "pcra_icra_item_monitoring='"+tbUser.getValueAt(i,1240).toString()+"',"+
+                    "pcra_icra_monitoring='"+tbUser.getValueAt(i,1241).toString()+"',"+
+                    "satu_sehat_kirim_klaim='"+tbUser.getValueAt(i,1242).toString()+"',"+
+                    "ssrme_chl='"+tbUser.getValueAt(i,1243).toString()+"',"+
+                    "ssrme_shl='"+tbUser.getValueAt(i,1244).toString()+"',"+
+                    "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1245).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -7177,10 +7197,27 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "monitoring_tolac='"+tbUser.getValueAt(barisdicopy,1222).toString()+"',"+
                                         "inadrg_klaim='"+tbUser.getValueAt(barisdicopy,1223).toString()+"',"+
                                         "hasil_persalinan_tolac='"+tbUser.getValueAt(barisdicopy,1224).toString()+"',"+
-                                        "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1225).toString()+"',"+
-                                        "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1226).toString()+"',"+
-                                        "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1227).toString()+"',"+
-                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1228).toString()+"'")) {
+                                        "laporan_reaksi_transfusi='"+tbUser.getValueAt(barisdicopy,1225).toString()+"',"+
+                                        "penilaian_grace_scor='"+tbUser.getValueAt(barisdicopy,1226).toString()+"',"+
+                                        "penilaian_bishop_scor='"+tbUser.getValueAt(barisdicopy,1227).toString()+"',"+
+                                        "profil_ringkas_rawat_jalan='"+tbUser.getValueAt(barisdicopy,1228).toString()+"',"+
+                                        "hasil_usg_testis='"+tbUser.getValueAt(barisdicopy,1229).toString()+"',"+
+                                        "hasil_usg_kepala='"+tbUser.getValueAt(barisdicopy,1230).toString()+"',"+
+                                        "hasil_usg_mammae='"+tbUser.getValueAt(barisdicopy,1231).toString()+"',"+
+                                        "hasil_spirometri='"+tbUser.getValueAt(barisdicopy,1232).toString()+"',"+
+                                        "surat_pernyataan_bersedia_dirujuk='"+tbUser.getValueAt(barisdicopy,1233).toString()+"',"+
+                                        "surat_kesediaan_menunggu_igd='"+tbUser.getValueAt(barisdicopy,1234).toString()+"',"+
+                                        "penilaian_awal_medis_gigi_mulut='"+tbUser.getValueAt(barisdicopy,1235).toString()+"',"+
+                                        "laporan_meso='"+tbUser.getValueAt(barisdicopy,1236).toString()+"',"+
+                                        "pcra_icra_kelas_kewaspadaan='"+tbUser.getValueAt(barisdicopy,1237).toString()+"',"+
+                                        "pcra_icra_matriks_kelas_kewaspadaan='"+tbUser.getValueAt(barisdicopy,1238).toString()+"',"+
+                                        "pcra_icra_pengkajian_risiko_infeksi='"+tbUser.getValueAt(barisdicopy,1239).toString()+"',"+
+                                        "pcra_icra_item_monitoring='"+tbUser.getValueAt(barisdicopy,1240).toString()+"',"+
+                                        "pcra_icra_monitoring='"+tbUser.getValueAt(barisdicopy,1241).toString()+"',"+
+                                        "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1242).toString()+"',"+
+                                        "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1243).toString()+"',"+
+                                        "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1244).toString()+"',"+
+                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1245).toString()+"'")) {
                                     copiedCount++;
                                 }
                             }
@@ -7527,7 +7564,10 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.satu_sehat_mapping_kptl_tindakan_ranap,user.satu_sehat_mapping_kptl_tindakan_radiologi,user.satu_sehat_mapping_kptl_tindakan_laborat,user.satu_sehat_mapping_kptl_tindakan_operasi,"+
                             "user.satu_sehat_mapping_kptl_tarif_kamar,user.checklist_kriteria_keluar_isolasi,user.satu_sehat_tanda_tangan_elektronik,user.satu_sehat_kirim_composition,"+
                             "user.ringkasan_hutang_vendor_inventaris,user.ringkasan_beban_hutang_lain,user.set_resep_per_cara_bayar,user.skrining_tolac,user.admisi_skoring_tolac,user.monitoring_tolac,user.inadrg_klaim,"+
-                            "user.hasil_persalinan_tolac,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.hasil_persalinan_tolac,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor,user.profil_ringkas_rawat_jalan,user.hasil_usg_testis,"+
+                            "user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_pernyataan_bersedia_dirujuk,user.surat_kesediaan_menunggu_igd,user.penilaian_awal_medis_gigi_mulut,"+
+                            "user.laporan_meso,user.pcra_icra_kelas_kewaspadaan,user.pcra_icra_matriks_kelas_kewaspadaan,user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,"+
+                            "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8767,6 +8807,23 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("monitoring_tolac"),
                                            rs.getBoolean("inadrg_klaim"),
                                            rs.getBoolean("hasil_persalinan_tolac"),
+                                           rs.getBoolean("laporan_reaksi_transfusi"),
+                                           rs.getBoolean("penilaian_grace_scor"),
+                                           rs.getBoolean("penilaian_bishop_scor"),
+                                           rs.getBoolean("profil_ringkas_rawat_jalan"),
+                                           rs.getBoolean("hasil_usg_testis"),
+                                           rs.getBoolean("hasil_usg_kepala"),
+                                           rs.getBoolean("hasil_usg_mammae"),
+                                           rs.getBoolean("hasil_spirometri"),
+                                           rs.getBoolean("surat_pernyataan_bersedia_dirujuk"),
+                                           rs.getBoolean("surat_kesediaan_menunggu_igd"),
+                                           rs.getBoolean("penilaian_awal_medis_gigi_mulut"),
+                                           rs.getBoolean("laporan_meso"),
+                                           rs.getBoolean("pcra_icra_kelas_kewaspadaan"),
+                                           rs.getBoolean("pcra_icra_matriks_kelas_kewaspadaan"),
+                                           rs.getBoolean("pcra_icra_pengkajian_risiko_infeksi"),
+                                           rs.getBoolean("pcra_icra_item_monitoring"),
+                                           rs.getBoolean("pcra_icra_monitoring"),
                                            rs.getBoolean("satu_sehat_kirim_klaim"),
                                            rs.getBoolean("ssrme_chl"),
                                            rs.getBoolean("ssrme_shl"),
@@ -9998,6 +10055,23 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("monitoring_tolac"),
                                        rs.getBoolean("inadrg_klaim"),
                                        rs.getBoolean("hasil_persalinan_tolac"),
+                                       rs.getBoolean("laporan_reaksi_transfusi"),
+                                       rs.getBoolean("penilaian_grace_scor"),
+                                       rs.getBoolean("penilaian_bishop_scor"),
+                                       rs.getBoolean("profil_ringkas_rawat_jalan"),
+                                       rs.getBoolean("hasil_usg_testis"),
+                                       rs.getBoolean("hasil_usg_kepala"),
+                                       rs.getBoolean("hasil_usg_mammae"),
+                                       rs.getBoolean("hasil_spirometri"),
+                                       rs.getBoolean("surat_pernyataan_bersedia_dirujuk"),
+                                       rs.getBoolean("surat_kesediaan_menunggu_igd"),
+                                       rs.getBoolean("penilaian_awal_medis_gigi_mulut"),
+                                       rs.getBoolean("laporan_meso"),
+                                       rs.getBoolean("pcra_icra_kelas_kewaspadaan"),
+                                       rs.getBoolean("pcra_icra_matriks_kelas_kewaspadaan"),
+                                       rs.getBoolean("pcra_icra_pengkajian_risiko_infeksi"),
+                                       rs.getBoolean("pcra_icra_item_monitoring"),
+                                       rs.getBoolean("pcra_icra_monitoring"),
                                        rs.getBoolean("satu_sehat_kirim_klaim"),
                                        rs.getBoolean("ssrme_chl"),
                                        rs.getBoolean("ssrme_shl"),

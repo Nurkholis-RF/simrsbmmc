@@ -106,19 +106,27 @@ import rekammedis.RMHasilPemeriksaanEKG;
 import rekammedis.RMHasilPemeriksaanEcho;
 import rekammedis.RMHasilPemeriksaanEchoPediatrik;
 import rekammedis.RMHasilPemeriksaanOCT;
+import rekammedis.RMHasilPemeriksaanSpirometri;
 import rekammedis.RMHasilPemeriksaanSlitLamp;
 import rekammedis.RMHasilPemeriksaanTreadmill;
 import rekammedis.RMHasilPemeriksaanUSG;
 import rekammedis.RMHasilPemeriksaanUSGGynecologi;
+import rekammedis.RMHasilPemeriksaanUSGKepala;
+import rekammedis.RMHasilPemeriksaanUSGMammae;
 import rekammedis.RMHasilPemeriksaanUSGNeonatus;
+import rekammedis.RMHasilPemeriksaanUSGTestis;
 import rekammedis.RMHasilPemeriksaanUSGUrologi;
+import rekammedis.RMHasilPersalinanTOLAC;
 import rekammedis.RMHasilTindakanESWL;
 import rekammedis.RMKonselingFarmasi;
 import rekammedis.RMLaporanTindakan;
+import rekammedis.RMLaporanMESO;
 import rekammedis.RMMonitoringAldrettePascaAnestesi;
 import rekammedis.RMMonitoringBromagePascaAnestesi;
 import rekammedis.RMMonitoringStewardPascaAnestesi;
+import rekammedis.RMPenilaianBishop;
 import rekammedis.RMPelaksanaanInformasiEdukasi;
+import rekammedis.RMReaksiTransfusi;
 import rekammedis.RMPemantauanMEOWS;
 import rekammedis.RMPemantauanPEWS;
 import rekammedis.RMPemantauanEWSD;
@@ -215,6 +223,7 @@ public final class DlgRawatInap extends javax.swing.JDialog {
     public DlgRawatInap(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        initUpdatedClinicalFormButtons();
         initRawatInap();
         tambahMenuSatuSehat();
         tambahPencarianMenu();
@@ -9053,6 +9062,184 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         }
     }
     
+    private widget.Button buatTombolFormKlinisBaru(String name, String text, ActionListener action) {
+        widget.Button button = new widget.Button();
+        button.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        button.setText(text);
+        button.setFocusPainted(false);
+        button.setFont(new java.awt.Font("Tahoma", 0, 11));
+        button.setGlassColor(java.awt.Color.WHITE);
+        button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        button.setMargin(new java.awt.Insets(1, 1, 1, 1));
+        button.setName(name);
+        button.setPreferredSize(new Dimension(190, 23));
+        button.setRoundRect(false);
+        button.setVisible(false);
+        button.addActionListener(action);
+        FormMenu.add(button);
+        return button;
+    }
+
+    private int setUpdatedClinicalButtonVisibility(widget.Button button, boolean visible) {
+        button.setVisible(visible);
+        return visible ? 24 : 0;
+    }
+
+    private void initUpdatedClinicalFormButtons() {
+        BtnHasilPersalinanTOLAC = buatTombolFormKlinisBaru(
+                "BtnHasilPersalinanTOLAC", "Hasil Persalinan TOLAC", this::BtnHasilPersalinanTOLACActionPerformed);
+        BtnLaporanReaksiTranfusi = buatTombolFormKlinisBaru(
+                "BtnLaporanReaksiTranfusi", "Laporan Reaksi Tranfusi", this::BtnLaporanReaksiTranfusiActionPerformed);
+        BtnPenilaianBISHOPScore = buatTombolFormKlinisBaru(
+                "BtnPenilaianBISHOPScore", "Penilaian BISHOP Score", this::BtnPenilaianBISHOPScoreActionPerformed);
+        BtnHasilPemeriksaanUSGTestis = buatTombolFormKlinisBaru(
+                "BtnHasilPemeriksaanUSGTestis", "Hasil Pemeriksaan USG Testis", this::BtnHasilPemeriksaanUSGTestisActionPerformed);
+        BtnHasilPemeriksaanUSGKepala = buatTombolFormKlinisBaru(
+                "BtnHasilPemeriksaanUSGKepala", "Hasil Pemeriksaan USG Kepala", this::BtnHasilPemeriksaanUSGKepalaActionPerformed);
+        BtnHasilPemeriksaanUSGMammae = buatTombolFormKlinisBaru(
+                "BtnHasilPemeriksaanUSGMammae", "Hasil Pemeriksaan USG Mammae", this::BtnHasilPemeriksaanUSGMammaeActionPerformed);
+        BtnHasilPemeriksaanSpirometri = buatTombolFormKlinisBaru(
+                "BtnHasilPemeriksaanSpirometri", "Hasil Pemeriksaan Spirometri", this::BtnHasilPemeriksaanSpirometriActionPerformed);
+        BtnLaporanMESO = buatTombolFormKlinisBaru(
+                "BtnLaporanMESO", "Laporan MESO", this::BtnLaporanMESOActionPerformed);
+    }
+
+    private void BtnHasilPersalinanTOLACActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPersalinanTOLAC form = new RMHasilPersalinanTOLAC(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnLaporanReaksiTranfusiActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMReaksiTransfusi form = new RMReaksiTransfusi(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnPenilaianBISHOPScoreActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMPenilaianBishop form = new RMPenilaianBishop(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnHasilPemeriksaanUSGTestisActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGTestis form = new RMHasilPemeriksaanUSGTestis(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnHasilPemeriksaanUSGKepalaActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGKepala form = new RMHasilPemeriksaanUSGKepala(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnHasilPemeriksaanUSGMammaeActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanUSGMammae form = new RMHasilPemeriksaanUSGMammae(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnHasilPemeriksaanSpirometriActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TPasien.getText().trim().isEmpty() || TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMHasilPemeriksaanSpirometri form = new RMHasilPemeriksaanSpirometri(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void BtnLaporanMESOActionPerformed(java.awt.event.ActionEvent evt) {
+        if (TNoRw.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(null, "Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            TCari.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        RMLaporanMESO form = new RMLaporanMESO(null, false);
+        form.isCek();
+        form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        form.setLocationRelativeTo(internalFrame1);
+        form.setVisible(true);
+        form.emptTeks();
+        form.setNoRm(TNoRw.getText(), DTPCari2.getDate());
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
     /**
     * @param args the command line arguments
     */
@@ -9145,6 +9332,14 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
     private widget.Button BtnPermintaanStok;
     private widget.Button BtnPrint;
     private widget.Button BtnRekonsiliasiObat;
+    private widget.Button BtnHasilPersalinanTOLAC;
+    private widget.Button BtnLaporanReaksiTranfusi;
+    private widget.Button BtnPenilaianBISHOPScore;
+    private widget.Button BtnHasilPemeriksaanUSGTestis;
+    private widget.Button BtnHasilPemeriksaanUSGKepala;
+    private widget.Button BtnHasilPemeriksaanUSGMammae;
+    private widget.Button BtnHasilPemeriksaanSpirometri;
+    private widget.Button BtnLaporanMESO;
     private widget.Button BtnResepObat;
     private widget.Button BtnResume;
     private widget.Button BtnRiwayat;
@@ -10295,6 +10490,14 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         if(akses.getchecklist_kesiapan_anestesi()==true){
             tinggi=tinggi+24;
         }
+        tinggi += setUpdatedClinicalButtonVisibility(BtnHasilPersalinanTOLAC, akses.gethasil_persalinan_tolac());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnLaporanReaksiTranfusi, akses.getlaporan_reaksi_transfusi());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnPenilaianBISHOPScore, akses.getpenilaian_bishop_scor());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnHasilPemeriksaanUSGTestis, akses.gethasil_usg_testis());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnHasilPemeriksaanUSGKepala, akses.gethasil_usg_kepala());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnHasilPemeriksaanUSGMammae, akses.gethasil_usg_mammae());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnHasilPemeriksaanSpirometri, akses.gethasil_spirometri());
+        tinggi += setUpdatedClinicalButtonVisibility(BtnLaporanMESO, akses.getlaporan_meso());
         FormMenu.setPreferredSize(new Dimension(195,(tinggi+10)));
         
         if(akses.getjml2()>=1){
