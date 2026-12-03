@@ -13,6 +13,9 @@ package rekammedis;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import bridging.ApiSatuSehat;
+import bridging.SatuSehatCekNIK;
 import fungsi.WarnaTable;
 import fungsi.akses;
 import fungsi.batasInput;
@@ -20,6 +23,7 @@ import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.Dimension;
@@ -33,6 +37,7 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.JButton;
@@ -72,6 +77,16 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import javax.swing.SwingUtilities;
 import org.apache.hc.core5.http.io.entity.StringEntity;
+import javafx.application.Platform;
+import javafx.embed.swing.JFXPanel;
+import javafx.scene.Scene;
+import javafx.scene.web.WebEngine;
+import javafx.scene.web.WebView;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 
 
@@ -97,6 +112,13 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
     private JsonNode root;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private String bodySatuSehat = "";
+    private volatile String NoRMSatuSehat = "";
+    private JPanel PanelWebSatuSehat;
+    private volatile JFXPanel PanelRMESatuSehat;
+    private volatile WebEngine webRMESatuSehat;
+    private volatile boolean satuSehatDitutup;
+    private volatile Thread cekSatuSehat;
 
     /** Creates new form DlgLhtBiaya
      * @param parent
@@ -104,7 +126,7 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
     public RMRiwayatPerawatan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-        initSsrmeShlTab();
+        initSatuSehatTab();
         this.setLocation(8,1);
         setSize(885,674);
         WindowPhrase.setSize(320,100);
@@ -234,18 +256,201 @@ public final class RMRiwayatPerawatan extends javax.swing.JDialog {
         isMenu();
     }    
 
-    private void initSsrmeShlTab() {
-        JPanel shlPanel = new JPanel(new BorderLayout());
-        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        JButton btnSsrme = new JButton("SSRME Riwayat Perawatan");
-        btnSsrme.setEnabled(akses.getadmin()
-                || (akses.getssrme_shl() && akses.getdokter()));
-        btnSsrme.setToolTipText("Buka riwayat perawatan nasional SATUSEHAT");
-        btnSsrme.addActionListener(evt ->
-                satusehatrme.SSRMEAccess.buka(this, "shl", NoRawat.getText().trim()));
-        actionPanel.add(btnSsrme);
-        shlPanel.add(actionPanel, BorderLayout.NORTH);
-        TabRawat.addTab("SHL", shlPanel);
+    private void initSatuSehatTab() {
+        PanelWebSatuSehat = new JPanel(new BorderLayout(1, 1));
+        TabRawat.addTab("RME Satu Sehat", PanelWebSatuSehat);
+    }
+
+    private void tampilSatuSehat() {
+        String norm = NoRM.getText();
+        if (norm.equals(NoRMSatuSehat)) {
+            return;
+        }
+        try {
+            SatuSehatCekNIK cekID = new SatuSehatCekNIK();
+            String idPasien = cekID.tampilIDPasien(
+                    Sequel.cariIsi("select pasien.no_ktp from pasien where pasien.no_rkm_medis=?", norm));
+            if (idPasien.equals("")) {
+                JOptionPane.showMessageDialog(this,
+                        "Pasien belum terdaftar di SATUSEHAT atau NIK pasien belum diisi");
+                return;
+            }
+            String nikPraktisi = Sequel.cariIsi(
+                    "select pegawai.no_ktp from pegawai where pegawai.nik=?", akses.getkode());
+            String idPraktisi = cekID.tampilIDParktisi(nikPraktisi);
+            if (idPraktisi.equals("")) {
+                JOptionPane.showMessageDialog(this,
+                        "Praktisi belum terdaftar di SATUSEHAT atau NIK praktisi belum diisi");
+                return;
+            }
+            ObjectNode payload = mapper.createObjectNode();
+            payload.put("patient_id", idPasien);
+            payload.put("patient_name", NmPasien.getText());
+            payload.put("practitioner_id", idPraktisi);
+            payload.put("practitioner_name",
+                    Sequel.cariIsi("select pegawai.nama from pegawai where pegawai.nik=?", akses.getkode()));
+            payload.put("organization_id", koneksiDB.IDSATUSEHAT());
+            payload.put("organization_name", akses.getnamars());
+            bodySatuSehat = mapper.writeValueAsString(payload);
+            NoRMSatuSehat = norm;
+            try {
+                loadURLSatuSehat(ambilLinkSatuSehat("shl"));
+            } catch (Exception shlError) {
+                System.out.println("Notifikasi SHL : " + shlError.getMessage());
+                loadURLSatuSehat(ambilLinkSatuSehat("chl"));
+                if (cekSatuSehat != null) {
+                    cekSatuSehat.interrupt();
+                }
+                Thread cek = new Thread(() -> {
+                    for (int attempt = 0; attempt < 120; attempt++) {
+                        try {
+                            Thread.sleep(5000);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        if (!isDisplayable() || !norm.equals(NoRMSatuSehat)) {
+                            return;
+                        }
+                        try {
+                            loadURLSatuSehat(ambilLinkSatuSehat("shl"));
+                            return;
+                        } catch (Exception retryError) {
+                            System.out.println("Menunggu persetujuan akses SATUSEHAT : "
+                                    + retryError.getMessage());
+                        }
+                    }
+                    NoRMSatuSehat = "";
+                });
+                cek.setDaemon(true);
+                cekSatuSehat = cek;
+                cek.start();
+                JOptionPane.showMessageDialog(this,
+                        "Minta pasien membagikan Kode Akses dari SATUSEHAT Mobile, lalu masukkan di halaman persetujuan.\n"
+                        + "RME Nasional akan terbuka otomatis setelah kode diterima");
+            }
+        } catch (Exception ex) {
+            NoRMSatuSehat = "";
+            System.out.println("Notifikasi Bridging : " + ex);
+            JOptionPane.showMessageDialog(this, "Gagal : " + ex.getMessage());
+            if (ex.getMessage() != null && ex.getMessage().contains("belum dibagikan")) {
+                JOptionPane.showMessageDialog(this,
+                        "Pasien belum mengaktifkan berbagi resume medis.\n\nMinta pasien:\n"
+                        + "1. Membuka aplikasi SATUSEHAT Mobile\n"
+                        + "2. Melakukan verifikasi identitas (KYC)\n"
+                        + "3. Mengaktifkan 'Bagikan Resume Medis' di pengaturan aplikasi");
+            }
+        }
+    }
+
+    private String ambilLinkSatuSehat(String endpoint) throws Exception {
+        ApiSatuSehat api = new ApiSatuSehat();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+        String hasil;
+        try {
+            hasil = api.getRest().exchange(
+                    koneksiDB.URLRMESATUSEHAT() + "/" + endpoint,
+                    HttpMethod.POST,
+                    new org.springframework.http.HttpEntity<String>(bodySatuSehat, headers),
+                    String.class).getBody();
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            hasil = ex.getResponseBodyAsString();
+        }
+        JsonNode data = mapper.readTree(hasil);
+        String tautan = data.path("data")
+                .path(endpoint.equals("chl") ? "verificationUrl" : "shlinkUrl")
+                .asText();
+        if (tautan.equals("")) {
+            throw new Exception(data.path("message").asText());
+        }
+        return tautan;
+    }
+
+    private void loadURLSatuSehat(String url) {
+        SwingUtilities.invokeLater(() -> {
+            if (satuSehatDitutup) {
+                return;
+            }
+            if (PanelRMESatuSehat == null) {
+                PanelRMESatuSehat = new JFXPanel();
+                PanelWebSatuSehat.add(PanelRMESatuSehat, BorderLayout.CENTER);
+                PanelWebSatuSehat.revalidate();
+            }
+            Platform.setImplicitExit(false);
+            createSceneSatuSehat();
+            Platform.runLater(() -> {
+                WebEngine engine = webRMESatuSehat;
+                if (!satuSehatDitutup && engine != null) {
+                    engine.load(url);
+                }
+            });
+        });
+    }
+
+    private void createSceneSatuSehat() {
+        Platform.runLater(() -> {
+            if (satuSehatDitutup || webRMESatuSehat != null || PanelRMESatuSehat == null) {
+                return;
+            }
+            WebView view = new WebView();
+            view.setContextMenuEnabled(true);
+            WebEngine engine = view.getEngine();
+            webRMESatuSehat = engine;
+            engine.setJavaScriptEnabled(true);
+            engine.setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15");
+            engine.setCreatePopupHandler(features -> engine);
+            engine.documentProperty().addListener((observable, oldDocument, newDocument) -> {
+                if (newDocument != null && !satuSehatDitutup) {
+                    try {
+                        satusehatrme.SatuSehatWebCrypto.install(engine);
+                    } catch (Exception ex) {
+                        System.out.println("Notifikasi WebCrypto SSRME : " + ex);
+                    }
+                }
+            });
+            engine.getLoadWorker().exceptionProperty().addListener((observable, oldError, error) -> {
+                if (!satuSehatDitutup
+                        && engine.getLoadWorker().getState() == javafx.concurrent.Worker.State.FAILED) {
+                    String lokasi = engine.getLocation();
+                    SwingUtilities.invokeLater(() -> {
+                        if (isDisplayable()) {
+                            JOptionPane.showMessageDialog(PanelWebSatuSehat,
+                                    lokasi + "\n" + (error == null ? "Gagal memuat halaman RME." : error.getMessage()),
+                                    "RME Satu Sehat", JOptionPane.ERROR_MESSAGE);
+                        }
+                    });
+                }
+            });
+            PanelRMESatuSehat.setScene(new Scene(view));
+        });
+    }
+
+    private void bersihkanSatuSehat() {
+        JFXPanel panel = PanelRMESatuSehat;
+        if (panel == null) {
+            return;
+        }
+        PanelRMESatuSehat = null;
+        Runnable lepasPanel = () -> {
+            PanelWebSatuSehat.remove(panel);
+            PanelWebSatuSehat.revalidate();
+        };
+        if (SwingUtilities.isEventDispatchThread()) {
+            lepasPanel.run();
+        } else {
+            SwingUtilities.invokeLater(lepasPanel);
+        }
+        Platform.runLater(() -> {
+            WebEngine engine = webRMESatuSehat;
+            webRMESatuSehat = null;
+            if (engine != null) {
+                engine.load(null);
+            }
+            panel.setScene(null);
+        });
     }
 
     /** This method is called from within the constructor to
@@ -2872,6 +3077,9 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             case 6:
                 runBackground(() -> tampilWearable());
                 break;
+            case 7:
+                runBackground(() -> tampilSatuSehat());
+                break;
             default:
                 break;
         }
@@ -4156,6 +4364,66 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         TabRawat.setSelectedIndex(2);
         NoRawat.setText(norawat);
         R4.setSelected(true);
+    }
+
+    public boolean setNoRawatSatuSehat(String norawat) {
+        String norm = "";
+        String nama = "";
+        try (PreparedStatement statement = koneksi.prepareStatement(
+                "select reg_periksa.no_rkm_medis,pasien.nm_pasien "
+                + "from reg_periksa inner join pasien "
+                + "on reg_periksa.no_rkm_medis=pasien.no_rkm_medis "
+                + "where reg_periksa.no_rawat=?")) {
+            statement.setString(1, norawat == null ? "" : norawat.trim());
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    norm = result.getString("no_rkm_medis");
+                    nama = result.getString("nm_pasien");
+                }
+            }
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Data kunjungan tidak dapat dibaca: " + ex.getMessage(),
+                    "RME Satu Sehat", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+        if (norm == null || norm.trim().isEmpty() || nama == null || nama.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Data pasien untuk kunjungan tersebut tidak ditemukan.",
+                    "RME Satu Sehat", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        setNoRm(norm, nama);
+        setNoRawat(norawat.trim());
+        TabRawat.setSelectedComponent(PanelWebSatuSehat);
+        SwingUtilities.invokeLater(() -> {
+            if (isDisplayable() && TabRawat.getSelectedComponent() == PanelWebSatuSehat) {
+                BtnCari1ActionPerformed(null);
+            }
+        });
+        return true;
+    }
+
+    public static void bukaSatuSehat(Component parent, String noRawat) {
+        if (noRawat == null || noRawat.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(parent,
+                    "Pilih kunjungan pasien terlebih dahulu.",
+                    "RME Satu Sehat", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (!akses.getadmin() && (!akses.getssrme_shl() || !akses.getdokter())) {
+            JOptionPane.showMessageDialog(parent,
+                    "Akun SIMRS yang sedang digunakan tidak memiliki hak akses SSRME.",
+                    "RME Satu Sehat", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        RMRiwayatPerawatan dialog = new RMRiwayatPerawatan(null, true);
+        if (!dialog.setNoRawatSatuSehat(noRawat)) {
+            dialog.dispose();
+            return;
+        }
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
     }
 
     private void isPasien() {
@@ -37901,7 +38169,12 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
     
     @Override
     public void dispose() {
+        satuSehatDitutup = true;
+        if (cekSatuSehat != null) {
+            cekSatuSehat.interrupt();
+        }
         executor.shutdownNow();
+        bersihkanSatuSehat();
         super.dispose();
     }
 }

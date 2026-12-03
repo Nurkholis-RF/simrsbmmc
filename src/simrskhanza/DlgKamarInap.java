@@ -20161,7 +20161,7 @@ public class DlgKamarInap extends javax.swing.JDialog {
             int modelRow = tbKamIn.convertRowIndexToModel(selectedRow);
             Object value = tbKamIn.getModel().getValueAt(modelRow, 0);
             if (value != null) {
-                satusehatrme.SSRMEAccess.buka(this, "shl", value.toString().trim());
+                RMRiwayatPerawatan.bukaSatuSehat(this, value.toString().trim());
             }
         });
         menuSatuSehat.add(itemRiwayat);

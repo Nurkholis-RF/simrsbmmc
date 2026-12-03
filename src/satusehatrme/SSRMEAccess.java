@@ -134,7 +134,8 @@ public final class SSRMEAccess {
                 }
                 int modelRow = table.convertRowIndexToModel(selectedRow);
                 Object value = table.getModel().getValueAt(modelRow, noRawatColumn);
-                buka(parent, "shl", value == null ? "" : value.toString().trim());
+                rekammedis.RMRiwayatPerawatan.bukaSatuSehat(
+                        parent, value == null ? "" : value.toString().trim());
             });
             menuSatuSehat.add(itemRiwayat);
         }

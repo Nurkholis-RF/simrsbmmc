@@ -11005,7 +11005,8 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         itemRiwayat.setText("SSRME Riwayat Perawatan");
         itemRiwayat.setEnabled(akses.getadmin()
                 || (akses.getssrme_shl() && akses.getdokter()));
-        itemRiwayat.addActionListener(evt -> satusehatrme.SSRMEAccess.buka(this, "shl", TNoRw.getText()));
+        itemRiwayat.addActionListener(evt ->
+                RMRiwayatPerawatan.bukaSatuSehat(this, TNoRw.getText()));
         menuSatuSehat.add(itemRiwayat);
         return menuSatuSehat;
     }

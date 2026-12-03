@@ -275,6 +275,7 @@ import surat.SuratPersetujuanPenolakanTindakan;
 import surat.SuratPersetujuanPenundaanPelayanan;
 import surat.SuratPersetujuanRawatInap;
 import surat.SuratPersetujuanUmum;
+import surat.SuratPernyataanBersediaDirujuk;
 import surat.SuratKesediaanMenungguIGD;
 import surat.SuratPulangAtasPermintaanSendiri;
 import surat.SuratSakit;
@@ -417,7 +418,7 @@ public final class DlgReg extends javax.swing.JDialog {
     public DlgReg(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-        bindSSRMEConsentAction();
+        bindSatuSehatMenu();
         pasangMenuAntrian();
         bindSupplementaryActions();
         initRegistrasi();
@@ -10126,6 +10127,26 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         }
     }//GEN-LAST:event_MnPersetujuanUmumActionPerformed
 
+    private void MnSuratPernyataanBersediaDirujukActionPerformed(java.awt.event.ActionEvent evt) {
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, data registrasi sudah habis...!!!!");
+            TNoRM.requestFocus();
+        }else if(TPasien.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu data pasien dengan menklik data pada table...!!!");
+            tbPetugas.requestFocus();
+        }else if(tbPetugas.getSelectedRow()!=-1){
+            this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+            SuratPernyataanBersediaDirujuk form=new SuratPernyataanBersediaDirujuk(null,false);
+            form.isCek();
+            form.setSize(internalFrame1.getWidth()-20,internalFrame1.getHeight()-20);
+            form.setLocationRelativeTo(internalFrame1);
+            form.setVisible(true);
+            form.emptTeks();
+            form.setNoRm(TNoRw.getText(),DTPCari2.getDate());
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+    }
+
     private void MnSuratPernyataanBersediaMenungguDiIGDActionPerformed(java.awt.event.ActionEvent evt) {
         if(tabMode.getRowCount()==0){
             JOptionPane.showMessageDialog(null,"Maaf, data registrasi sudah habis...!!!!");
@@ -13646,6 +13667,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private javax.swing.JMenuItem MnPermintaanRanap1;
     private javax.swing.JMenuItem MnPernyataanMemilihDPJP;
     private javax.swing.JMenuItem MnPernyataanPasienUmum;
+    private javax.swing.JMenuItem MnSuratPernyataanBersediaDirujuk;
     private javax.swing.JMenuItem MnSuratPernyataanBersediaMenungguDiIGD;
     private javax.swing.JMenuItem MnPersetujuanBimbinganRohani;
     private javax.swing.JMenuItem MnPersetujuanPemeriksaanHIV;
@@ -14120,7 +14142,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         nmpnj.setText("");
     }
 
-    private void bindSSRMEConsentAction() {
+    private void bindSatuSehatMenu() {
         javax.swing.JMenu menuSatuSehat = new javax.swing.JMenu();
         menuSatuSehat.setBackground(new java.awt.Color(255, 255, 254));
         menuSatuSehat.setForeground(new java.awt.Color(50, 50, 50));
@@ -14155,34 +14177,6 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             satusehatrme.SSRMEAccess.cekIhsPasien(this, value.toString().trim());
         });
         menuSatuSehat.add(itemCekIhs);
-
-        widget.MenuItem itemPersetujuan = new widget.MenuItem();
-        itemPersetujuan.setBackground(new java.awt.Color(255, 255, 254));
-        itemPersetujuan.setForeground(new java.awt.Color(50, 50, 50));
-        itemPersetujuan.setFont(new java.awt.Font("Tahoma", 0, 11));
-        itemPersetujuan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
-        itemPersetujuan.setText("Persetujuan RME");
-        itemPersetujuan.setPreferredSize(new java.awt.Dimension(260, 26));
-        itemPersetujuan.setEnabled(akses.getssrme_chl() && akses.getpetugas() && akses.getregistrasi());
-        itemPersetujuan.addActionListener(evt -> {
-            int selectedRow = tbPetugas.getSelectedRow();
-            if (selectedRow < 0) {
-                javax.swing.JOptionPane.showMessageDialog(this,
-                        "Pilih kunjungan pasien pada daftar registrasi terlebih dahulu.",
-                        "CHLink SATUSEHAT", javax.swing.JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            int modelRow = tbPetugas.convertRowIndexToModel(selectedRow);
-            Object value = tbPetugas.getModel().getValueAt(modelRow, 2);
-            if (value == null || value.toString().trim().isEmpty()) {
-                javax.swing.JOptionPane.showMessageDialog(this,
-                        "Nomor rawat kunjungan tidak tersedia.",
-                        "CHLink SATUSEHAT", javax.swing.JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            satusehatrme.SSRMEAccess.buka(this, "chl", value.toString().trim());
-        });
-        menuSatuSehat.add(itemPersetujuan);
 
         widget.MenuItem itemEncounter = new widget.MenuItem();
         itemEncounter.setBackground(new java.awt.Color(255, 255, 254));
@@ -18475,6 +18469,23 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         });
         MnSuratPersetujuan.add(MnPersetujuanUmum);
 
+        MnSuratPernyataanBersediaDirujuk = new javax.swing.JMenuItem();
+        MnSuratPernyataanBersediaDirujuk.setBackground(new java.awt.Color(255, 255, 254));
+        MnSuratPernyataanBersediaDirujuk.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnSuratPernyataanBersediaDirujuk.setForeground(new java.awt.Color(50, 50, 50));
+        MnSuratPernyataanBersediaDirujuk.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnSuratPernyataanBersediaDirujuk.setText("Pernyataan Bersedia Dirujuk");
+        MnSuratPernyataanBersediaDirujuk.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnSuratPernyataanBersediaDirujuk.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnSuratPernyataanBersediaDirujuk.setName("MnSuratPernyataanBersediaDirujuk"); // NOI18N
+        MnSuratPernyataanBersediaDirujuk.setPreferredSize(new java.awt.Dimension(260, 26));
+        MnSuratPernyataanBersediaDirujuk.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnSuratPernyataanBersediaDirujukActionPerformed(evt);
+            }
+        });
+        MnSuratPersetujuan.add(MnSuratPernyataanBersediaDirujuk);
+
         MnSuratPernyataanBersediaMenungguDiIGD.setBackground(new java.awt.Color(255, 255, 254));
         MnSuratPernyataanBersediaMenungguDiIGD.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnSuratPernyataanBersediaMenungguDiIGD.setForeground(new java.awt.Color(50, 50, 50));
@@ -21342,6 +21353,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         ppAsuhanGizi.setEnabled(akses.getasuhan_gizi());
         MnPernyataanPasienUmum.setEnabled(akses.getsurat_pernyataan_pasien_umum());
         MnPersetujuanUmum.setEnabled(akses.getsurat_persetujuan_umum());
+        MnSuratPernyataanBersediaDirujuk.setEnabled(akses.getsurat_pernyataan_bersedia_dirujuk());
         MnSuratPernyataanBersediaMenungguDiIGD.setEnabled(akses.getsurat_kesediaan_menunggu_igd());
         MnKonselingFarmasi.setEnabled(akses.getkonseling_farmasi());
         MnPermintaanInformasiObat.setEnabled(akses.getpelayanan_informasi_obat());
