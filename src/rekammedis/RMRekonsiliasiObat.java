@@ -259,7 +259,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
         panelBiasa2.add(jLabel108);
         jLabel108.setBounds(367, 70, 150, 23);
 
-        TindakLanjut.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Stop", "Lanjut" }));
+        TindakLanjut.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Stop", "Lanjut aturan pakai sama", "Lanjut aturan pakai berubah", "Obat baru" }));
         TindakLanjut.setName("TindakLanjut"); // NOI18N
         TindakLanjut.addKeyListener(new java.awt.event.KeyAdapter() {
             public void keyPressed(java.awt.event.KeyEvent evt) {
@@ -267,7 +267,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
             }
         });
         panelBiasa2.add(TindakLanjut);
-        TindakLanjut.setBounds(521, 70, 100, 23);
+        TindakLanjut.setBounds(521, 70, 260, 23);
 
         jLabel109.setText("Frekuensi :");
         jLabel109.setName("jLabel109"); // NOI18N
@@ -603,7 +603,7 @@ public final class RMRekonsiliasiObat extends javax.swing.JDialog {
         PanelInput.add(jLabel5);
         jLabel5.setBounds(346, 150, 120, 23);
 
-        RekonsiliasiSaat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Admisi", "Transfer Antar Ruang", "Pindah Faskes Lain", "Pulang" }));
+        RekonsiliasiSaat.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Pasien masuk", "Pasien dirawat", "Pasien pulang" }));
         RekonsiliasiSaat.setName("RekonsiliasiSaat"); // NOI18N
         RekonsiliasiSaat.setPreferredSize(new java.awt.Dimension(45, 23));
         RekonsiliasiSaat.addKeyListener(new java.awt.event.KeyAdapter() {
