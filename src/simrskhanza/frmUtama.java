@@ -1865,6 +1865,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator9 = new javax.swing.JSeparator();
         BtnToolKamnap = new widget.ButtonBig();
         BtnToolKasir = new widget.ButtonBig();
+        BtnToolIBS = new widget.ButtonBig();
         jSeparator7 = new javax.swing.JSeparator();
         BtnLog = new widget.ButtonBig();
         BtnClose = new widget.ButtonBig();
@@ -7408,6 +7409,24 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnToolKasir);
 
+        BtnToolIBS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
+        BtnToolIBS.setMnemonic('I');
+        BtnToolIBS.setText("IBS");
+        BtnToolIBS.setToolTipText("Alt+I");
+        BtnToolIBS.setEnabled(false);
+        BtnToolIBS.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        BtnToolIBS.setIconTextGap(2);
+        BtnToolIBS.setMargin(new java.awt.Insets(0, 0, 0, 0));
+        BtnToolIBS.setName("BtnToolIBS"); // NOI18N
+        BtnToolIBS.setPreferredSize(new java.awt.Dimension(60, 38));
+        BtnToolIBS.setVerticalTextPosition(javax.swing.SwingConstants.CENTER);
+        BtnToolIBS.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                BtnToolIBSActionPerformed(evt);
+            }
+        });
+        internalFrame1.add(BtnToolIBS);
+
         jSeparator7.setBackground(widget.PaletTema.PEMISAH);
         jSeparator7.setForeground(widget.PaletTema.PEMISAH);
         jSeparator7.setOrientation(javax.swing.SwingConstants.VERTICAL);
@@ -8356,6 +8375,7 @@ public class frmUtama extends javax.swing.JFrame {
                 BtnToolReg.setEnabled(false);
                 BtnToolKamnap.setEnabled(false);
                 BtnToolKasir.setEnabled(false);
+                BtnToolIBS.setEnabled(false);
                 btnToolIGD.setEnabled(false);
                 MnGantiPassword.setEnabled(false);
                 MnPengajuanCutiPegawai.setEnabled(false);        
@@ -8425,6 +8445,7 @@ public class frmUtama extends javax.swing.JFrame {
                     BtnToolReg.setEnabled(true);
                     BtnToolKamnap.setEnabled(true);
                     BtnToolKasir.setEnabled(true); 
+                    BtnToolIBS.setEnabled(true);
                     btnToolIGD.setEnabled(true);
                     btnPermintaanLab.setEnabled(true);
                     btnPermintaanLabPA.setEnabled(true);
@@ -8476,6 +8497,7 @@ public class frmUtama extends javax.swing.JFrame {
                     }else{
                         BtnToolKasir.setEnabled(akses.getkasir_ralan());
                     }
+                    BtnToolIBS.setEnabled(akses.getbooking_operasi());
                         
                     if((akses.getpermintaan_radiologi()==true)||(akses.getperiksa_radiologi()==true)){
                         btnPermintaanRadiologi.setEnabled(true);
@@ -8525,6 +8547,7 @@ public class frmUtama extends javax.swing.JFrame {
                     BtnToolReg.setEnabled(false);
                     BtnToolKamnap.setEnabled(false);
                     BtnToolKasir.setEnabled(false);
+                    BtnToolIBS.setEnabled(false);
                     MnGantiPassword.setEnabled(false);  
                     MnPengajuanCutiPegawai.setEnabled(false);
                     btnToolIGD.setEnabled(false);
@@ -8722,6 +8745,10 @@ private void BtnToolKasirActionPerformed(java.awt.event.ActionEvent evt) {//GEN-
         DlgHome.dispose();
         this.setCursor(Cursor.getDefaultCursor());
 }//GEN-LAST:event_BtnToolKasirActionPerformed
+
+private void BtnToolIBSActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnToolIBSActionPerformed
+        btnJadwalOperasiActionPerformed(evt);
+}//GEN-LAST:event_BtnToolIBSActionPerformed
 
 private void BtnToolRegActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnToolRegActionPerformed
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
@@ -24019,6 +24046,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private widget.ButtonBig BtnToolJualObat;
     private widget.ButtonBig BtnToolKamnap;
     private widget.ButtonBig BtnToolKasir;
+    private widget.ButtonBig BtnToolIBS;
     private widget.ButtonBig BtnToolReg;
     private widget.CekBox ChkInput;
     private javax.swing.JDialog DlgHome;
@@ -24780,7 +24808,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private void setToolbar(){
         if(internalFrame1.getWidth()<(BtnMenu.getWidth()+BtnToolReg.getWidth()+btnToolIGD.getWidth()+
                 btnToolLab.getWidth()+btnToolRad.getWidth()+BtnToolJualObat.getWidth()+BtnToolKamnap.getWidth()+
-                BtnToolKasir.getWidth()+BtnLog.getWidth()+BtnClose.getWidth()+8)){
+                BtnToolKasir.getWidth()+BtnToolIBS.getWidth()+BtnLog.getWidth()+BtnClose.getWidth()+8)){
             internalFrame1.setSize(new Dimension(PanelUtama.getWidth(),90));
         }else{
             internalFrame1.setSize(new Dimension(PanelUtama.getWidth(),44));

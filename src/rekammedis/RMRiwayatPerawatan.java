@@ -4385,6 +4385,20 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
     }
 
     public boolean setNoRawatSatuSehat(String norawat) {
+        if (!setNoRmDariNoRawat(norawat)) {
+            return false;
+        }
+        setNoRawat(norawat.trim());
+        TabRawat.setSelectedComponent(PanelWebSatuSehat);
+        SwingUtilities.invokeLater(() -> {
+            if (isDisplayable() && TabRawat.getSelectedComponent() == PanelWebSatuSehat) {
+                BtnCari1ActionPerformed(null);
+            }
+        });
+        return true;
+    }
+
+    private boolean setNoRmDariNoRawat(String norawat) {
         String norm = "";
         String nama = "";
         try (PreparedStatement statement = koneksi.prepareStatement(
@@ -4412,13 +4426,6 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
             return false;
         }
         setNoRm(norm, nama);
-        setNoRawat(norawat.trim());
-        TabRawat.setSelectedComponent(PanelWebSatuSehat);
-        SwingUtilities.invokeLater(() -> {
-            if (isDisplayable() && TabRawat.getSelectedComponent() == PanelWebSatuSehat) {
-                BtnCari1ActionPerformed(null);
-            }
-        });
         return true;
     }
 
@@ -4435,13 +4442,12 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
                     "RME Satu Sehat", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        RMRiwayatPerawatan dialog = new RMRiwayatPerawatan(null, false);
+        RMRiwayatPerawatan dialog = new RMRiwayatPerawatan(null, true);
         if (!dialog.setNoRawatSatuSehat(noRawat)) {
             dialog.dispose();
             return;
         }
-        dialog.setSize(885, 674);
-        dialog.setLocationRelativeTo(parent);
+        dialog.setUkuranDialogAdaptif(parent);
         dialog.setVisible(true);
     }
 
