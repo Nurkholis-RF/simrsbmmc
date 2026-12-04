@@ -24,7 +24,7 @@ public class MenuBar extends JMenuBar {
     public enum Tema {
         EXCEL(new Color(69, 122, 85), new Color(59, 114, 75), new Color(47, 95, 62), Color.WHITE, 10),
         HIJAU(new Color(0x1CB06C), new Color(0x0B8A4F), new Color(0x077242), Color.WHITE, 45),
-        BIRU (PaletTema.BIRU_ATAS, PaletTema.BIRU_BAWAH, PaletTema.BIRU_GARIS, Color.WHITE, 45),
+        BIRU (PaletTema.MENU_ATAS, PaletTema.MENU_BAWAH, PaletTema.MENU_GARIS, Color.WHITE, 45),
         UNGU (new Color(0x8C5FF6), new Color(0x6A40DA), new Color(0x5530B8), Color.WHITE, 45),
         GELAP(new Color(0x2D323A), new Color(0x1E2127), new Color(0x3DDC84), new Color(0xE8ECF1), 20);
 
