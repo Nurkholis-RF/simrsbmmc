@@ -301,7 +301,8 @@ public class DlgUser extends javax.swing.JDialog {
                 "[M]Laporan Reaksi Tranfusi","[M]Penilaian GRACE Score","[M]Penilaian BISHOP Score","[M]Profil Ringkas Rawat Jalan","[M]Hasil USG Testis",
                 "[M]Hasil USG Kepala","[M]Hasil USG Mammae","[M]Hasil Pemeriksaan Spirometri","[P]Surat Pernyataan Bersedia Dirujuk","[P]Surat Pernyataan Bersedia Menunggu Di IGD/UGD",
                 "[M]Pengkajian Awal Medis Ralan Gigi","Laporan Monitoring Efek Samping Obat","[R]Kelas Kewaspadaan ICRA","[R]Matriks Kelas Kewaspadaan ICRA",
-                "[R]Pengkajian Risiko Pengendalian Infeksi/ICRA","[R]Item Monitoring ICRA","[R]Monitoring Pengendalian Infeksi/ICRA","[L]Kirim Satu Sehat Klaim"
+                "[R]Pengkajian Risiko Pengendalian Infeksi/ICRA","[R]Item Monitoring ICRA","[R]Monitoring Pengendalian Infeksi/ICRA","[L]Kirim Satu Sehat Klaim",
+                "[L]SSRME CHLink (Persetujuan RME Satu Sehat)","[L]SSRME SHLink (Riwayat Perawatan Satu Sehat)","[L]Mapping Practitioner Satu Sehat","[L]Klaim IDRG"
         };
         
         tabMode=new DefaultTableModel(null,row){
@@ -4229,7 +4230,8 @@ public class DlgUser extends javax.swing.JDialog {
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
-                    false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false
+                    false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
+                    false,false,false,false
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -5522,7 +5524,8 @@ public class DlgUser extends javax.swing.JDialog {
                     "satu_sehat_kirim_klaim='"+tbUser.getValueAt(i,1242).toString()+"',"+
                     "ssrme_chl='"+tbUser.getValueAt(i,1243).toString()+"',"+
                     "ssrme_shl='"+tbUser.getValueAt(i,1244).toString()+"',"+
-                    "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1245).toString()+"'")==true){
+                    "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1245).toString()+"',"+
+                    "idrg_klaim='"+tbUser.getValueAt(i,1246).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -5857,8 +5860,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                 while (result.next()) {
                     String type = result.getString("Type");
                     String field = result.getString("Field");
-                    if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("enum(")
-                            && !"idrg_klaim".equalsIgnoreCase(field)) {
+                    if (type != null && type.toLowerCase(java.util.Locale.ROOT).startsWith("enum(")) {
                         permissionColumns.add("`"
                                 + field.replace("`", "``") + "`");
                     }
@@ -7217,7 +7219,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "satu_sehat_kirim_klaim='"+tbUser.getValueAt(barisdicopy,1242).toString()+"',"+
                                         "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1243).toString()+"',"+
                                         "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1244).toString()+"',"+
-                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1245).toString()+"'")) {
+                                        "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1245).toString()+"',"+
+                                        "idrg_klaim='"+tbUser.getValueAt(barisdicopy,1246).toString()+"'")) {
                                     copiedCount++;
                                 }
                             }
@@ -7567,7 +7570,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.hasil_persalinan_tolac,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor,user.profil_ringkas_rawat_jalan,user.hasil_usg_testis,"+
                             "user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_pernyataan_bersedia_dirujuk,user.surat_kesediaan_menunggu_igd,user.penilaian_awal_medis_gigi_mulut,"+
                             "user.laporan_meso,user.pcra_icra_kelas_kewaspadaan,user.pcra_icra_matriks_kelas_kewaspadaan,user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,"+
-                            "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner,user.idrg_klaim from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8827,7 +8830,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("satu_sehat_kirim_klaim"),
                                            rs.getBoolean("ssrme_chl"),
                                            rs.getBoolean("ssrme_shl"),
-                                           rs.getBoolean("satu_sehat_mapping_practitioner")
+                                           rs.getBoolean("satu_sehat_mapping_practitioner"),
+                                           rs.getBoolean("idrg_klaim")
                                         });
                                     }   
                                 } catch (Exception e) {
@@ -10075,7 +10079,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("satu_sehat_kirim_klaim"),
                                        rs.getBoolean("ssrme_chl"),
                                        rs.getBoolean("ssrme_shl"),
-                                       rs.getBoolean("satu_sehat_mapping_practitioner")
+                                       rs.getBoolean("satu_sehat_mapping_practitioner"),
+                                       rs.getBoolean("idrg_klaim")
                                     });
                                 }                                             
                              }

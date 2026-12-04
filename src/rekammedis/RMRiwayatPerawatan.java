@@ -29,6 +29,7 @@ import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.WindowEvent;
@@ -4360,6 +4361,22 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
         isPasien();
         BtnCari1ActionPerformed(null);
     }
+
+    public void setUkuranDialogAdaptif(Component parent) {
+        Rectangle availableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int maxWidth = Math.max(1, (int) (availableBounds.width * 0.9));
+        int maxHeight = Math.max(1, (int) (availableBounds.height * 0.9));
+        int preferredWidth = 885;
+        int preferredHeight = 674;
+        int requestedWidth = parent == null ? preferredWidth : parent.getWidth() - 20;
+        int requestedHeight = parent == null ? preferredHeight : parent.getHeight() - 20;
+
+        setSize(
+            Math.min(Math.max(preferredWidth, requestedWidth), maxWidth),
+            Math.min(Math.max(preferredHeight, requestedHeight), maxHeight)
+        );
+        setLocationRelativeTo(parent);
+    }
     
     public void setNoRawat(String norawat) {
         TabRawat.setSelectedIndex(2);
@@ -4418,12 +4435,13 @@ private void BtnPasienKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event
                     "RME Satu Sehat", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        RMRiwayatPerawatan dialog = new RMRiwayatPerawatan(null, true);
+        RMRiwayatPerawatan dialog = new RMRiwayatPerawatan(null, false);
         if (!dialog.setNoRawatSatuSehat(noRawat)) {
             dialog.dispose();
             return;
         }
-        dialog.setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds());
+        dialog.setSize(885, 674);
+        dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
     }
 
