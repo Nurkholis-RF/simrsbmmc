@@ -10,6 +10,7 @@
 *.sql
 !setting/add_mapping_practitioner_satusehat.sql
 !setting/pemberian_vaksin_satusehat.sql
+!database/upgrade_7931d33.sql
 
 # ==========================================
 # Folder & File Settings IDE
