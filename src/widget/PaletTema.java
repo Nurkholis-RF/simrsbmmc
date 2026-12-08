@@ -24,7 +24,16 @@ public final class PaletTema {
     public static final Color HOVER_BARIS = new Color(0, 184, 255, 30);
     public static final Color HOVER_KONTROL = HOVER_BARIS;
     public static final Color RING_KONTROL = new Color(0, 184, 255, 80);
-    public static final Color HOVER_PASSWORD = new Color(90, 200, 250, 40);
+    public static final Color HOVER_PASSWORD = new Color(129, 118, 181, 55);
+
+    public static final Color LOGIN_NAVY_ATAS = new Color(0x004B87);
+    public static final Color LOGIN_NAVY_BAWAH = new Color(0x002D55);
+    public static final Color LOGIN_PANEL_ATAS = new Color(0x312D52);
+    public static final Color LOGIN_PANEL_BAWAH = new Color(0x24203F);
+    public static final Color LOGIN_ISI = new Color(0x28243F);
+    public static final Color LOGIN_GARIS = new Color(0x8176B5);
+    public static final Color LOGIN_TOMBOL = new Color(0x7256C9);
+    public static final Color LOGIN_TOMBOL_BATAL = new Color(0x47415F);
 
     public static final Color NAVIGASI_ATAS = TOPBAR_ATAS;
     public static final Color NAVIGASI_BAWAH = TOPBAR_BAWAH;

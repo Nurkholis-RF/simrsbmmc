@@ -1965,26 +1965,26 @@ public class frmUtama extends javax.swing.JFrame {
 
         internalFrame2.setBorder(null);
         internalFrame2.setName("internalFrame2"); // NOI18N
-        internalFrame2.setWarnaAtas(new java.awt.Color(32, 148, 200));
-        internalFrame2.setWarnaBawah(new java.awt.Color(18, 108, 156));
+        internalFrame2.setWarnaAtas(widget.PaletTema.LOGIN_NAVY_ATAS);
+        internalFrame2.setWarnaBawah(widget.PaletTema.LOGIN_NAVY_BAWAH);
         internalFrame2.setLayout(null);
 
-        internalFrame3.setBorder(javax.swing.BorderFactory.createTitledBorder(new javax.swing.border.LineBorder(new java.awt.Color(100, 125, 90), 1, true), ":: Silahkan Anda Login ::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 2, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame3.setBorder(javax.swing.BorderFactory.createTitledBorder(new javax.swing.border.LineBorder(widget.PaletTema.LOGIN_GARIS, 1, true), ":: Silahkan Anda Login ::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 2, 11), java.awt.Color.WHITE)); // NOI18N
         internalFrame3.setName("internalFrame3"); // NOI18N
         internalFrame3.setRequestFocusEnabled(false);
-        internalFrame3.setWarnaAtas(new java.awt.Color(205, 231, 245));
-        internalFrame3.setWarnaBawah(new java.awt.Color(235, 246, 252));
+        internalFrame3.setWarnaAtas(widget.PaletTema.LOGIN_PANEL_ATAS);
+        internalFrame3.setWarnaBawah(widget.PaletTema.LOGIN_PANEL_BAWAH);
         internalFrame3.setLayout(null);
 
-        panelGlass1.setBackground(java.awt.Color.red);
-        panelGlass1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(175, 175, 100)));
+        panelGlass1.setBackground(widget.PaletTema.LOGIN_ISI);
+        panelGlass1.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.LOGIN_GARIS));
         panelGlass1.setOpaqueImage(false);
         panelGlass1.setRound(false);
-        panelGlass1.setWarna(new java.awt.Color(255, 255, 210));
+        panelGlass1.setWarna(widget.PaletTema.LOGIN_ISI);
         panelGlass1.setLayout(null);
 
         jLabel4.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        jLabel4.setForeground(new java.awt.Color(50, 50, 50));
+        jLabel4.setForeground(java.awt.Color.WHITE);
         jLabel4.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabel4.setText("ID Admin :");
         jLabel4.setName("jLabel4"); // NOI18N
@@ -1992,14 +1992,14 @@ public class frmUtama extends javax.swing.JFrame {
         jLabel4.setBounds(2, 12, 75, 23);
 
         jLabel5.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        jLabel5.setForeground(new java.awt.Color(50, 50, 50));
+        jLabel5.setForeground(java.awt.Color.WHITE);
         jLabel5.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabel5.setText("Password :");
         jLabel5.setName("jLabel5"); // NOI18N
         panelGlass1.add(jLabel5);
         jLabel5.setBounds(2, 40, 75, 23);
 
-        edAdmin.setForeground(new java.awt.Color(50, 50, 50));
+        edAdmin.setForeground(java.awt.Color.WHITE);
         edAdmin.setToolTipText("Silahkan masukkan ID Admin");
         edAdmin.setFont(new java.awt.Font("Tahoma", 1, 14)); // NOI18N
         edAdmin.setName("edAdmin"); // NOI18N
@@ -2011,7 +2011,7 @@ public class frmUtama extends javax.swing.JFrame {
         panelGlass1.add(edAdmin);
         edAdmin.setBounds(80, 12, 193, 23);
 
-        edPwd.setForeground(new java.awt.Color(50, 50, 50));
+        edPwd.setForeground(java.awt.Color.WHITE);
         edPwd.setToolTipText("Silahkan masukkan password");
         edPwd.setFont(new java.awt.Font("Tahoma", 1, 14)); // NOI18N
         edPwd.setName("edPwd"); // NOI18N
@@ -2031,6 +2031,8 @@ public class frmUtama extends javax.swing.JFrame {
         BtnLogin.setText("Log-in");
         BtnLogin.setToolTipText("Alt+Z");
         BtnLogin.setName("BtnLogin"); // NOI18N
+        BtnLogin.setForeground(java.awt.Color.WHITE);
+        BtnLogin.setGlassColor(widget.PaletTema.LOGIN_TOMBOL);
         BtnLogin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BtnLoginActionPerformed(evt);
@@ -2044,6 +2046,8 @@ public class frmUtama extends javax.swing.JFrame {
         BtnCancel.setText("Batal");
         BtnCancel.setToolTipText("Alt+Y");
         BtnCancel.setName("BtnCancel"); // NOI18N
+        BtnCancel.setForeground(java.awt.Color.WHITE);
+        BtnCancel.setGlassColor(widget.PaletTema.LOGIN_TOMBOL_BATAL);
         BtnCancel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BtnCancelActionPerformed(evt);
