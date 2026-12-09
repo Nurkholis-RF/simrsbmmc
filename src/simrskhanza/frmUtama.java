@@ -1361,7 +1361,7 @@ public class frmUtama extends javax.swing.JFrame {
             BtnToolJualObat, BtnToolKamnap, BtnToolKasir, BtnToolIBS, BtnLog, BtnClose
         };
         for (widget.ButtonBig tombol : tombolToolbar) {
-            tombol.setForeground(java.awt.Color.WHITE);
+            tombol.setForeground(new java.awt.Color(51, 51, 51));
         }
     }
     
@@ -1899,19 +1899,19 @@ public class frmUtama extends javax.swing.JFrame {
         jLabel8 = new javax.swing.JLabel();
         FlayMenu = new usu.widget.glass.PanelGlass();
         MenuBar = new widget.MenuBar();
-        jMenu1 = new javax.swing.JMenu();
+        jMenu1 = new widget.Menu();
         MnLogin = new widget.MenuItem();
         MnGantiPassword = new widget.MenuItem();
         jSeparator14 = new javax.swing.JPopupMenu.Separator();
         MenuKeluar = new widget.MenuItem();
-        jMenu5 = new javax.swing.JMenu();
+        jMenu5 = new widget.Menu();
         MnBelumDatang1 = new widget.MenuItem();
         MnBelumDatang = new widget.MenuItem();
         MnSudahPulang = new widget.MenuItem();
         MnRekapBulanan = new widget.MenuItem();
         MnRekapHadir = new widget.MenuItem();
         MnPengajuanCutiPegawai = new widget.MenuItem();
-        jMenu6 = new javax.swing.JMenu();
+        jMenu6 = new widget.Menu();
         MnRekapBulanan1 = new widget.MenuItem();
         MnRekapBulanan3 = new widget.MenuItem();
         MnRekapBulanan2 = new widget.MenuItem();
@@ -1936,7 +1936,7 @@ public class frmUtama extends javax.swing.JFrame {
         MnKoleksiPenelitian = new widget.MenuItem();
         MnCariEbook = new widget.MenuItem();
         MnCariInventarisPerpustakaan = new widget.MenuItem();
-        jMenu7 = new javax.swing.JMenu();
+        jMenu7 = new widget.Menu();
         MnAnjungan = new widget.MenuItem();
         jSeparator12 = new javax.swing.JPopupMenu.Separator();
         MnRekapHadir9 = new widget.MenuItem();
@@ -1956,7 +1956,8 @@ public class frmUtama extends javax.swing.JFrame {
         MnInfoLaborat2 = new widget.MenuItem();
         jSeparator13 = new javax.swing.JPopupMenu.Separator();
         MnRekapHadir6 = new widget.MenuItem();
-        jMenu4 = new javax.swing.JMenu();
+        jMenu4 = new widget.Menu();
+        MnBookingBPJS = new widget.Menu();
 
         DlgLogin.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         DlgLogin.setName("DlgLogin"); // NOI18N
@@ -1965,26 +1966,24 @@ public class frmUtama extends javax.swing.JFrame {
 
         internalFrame2.setBorder(null);
         internalFrame2.setName("internalFrame2"); // NOI18N
-        internalFrame2.setWarnaAtas(widget.PaletTema.LOGIN_NAVY_ATAS);
-        internalFrame2.setWarnaBawah(widget.PaletTema.LOGIN_NAVY_BAWAH);
+        internalFrame2.setWarnaAtas(new java.awt.Color(0, 75, 135));
+        internalFrame2.setWarnaBawah(new java.awt.Color(0, 45, 85));
         internalFrame2.setLayout(null);
 
-        internalFrame3.setBorder(javax.swing.BorderFactory.createTitledBorder(new javax.swing.border.LineBorder(widget.PaletTema.LOGIN_GARIS, 1, true), ":: Silahkan Anda Login ::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 2, 11), java.awt.Color.WHITE)); // NOI18N
+        internalFrame3.setBorder(javax.swing.BorderFactory.createTitledBorder(new javax.swing.border.LineBorder(new java.awt.Color(129, 118, 181), 1, true), ":: Silahkan Anda Login ::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 2, 11), new java.awt.Color(255, 255, 255))); // NOI18N
         internalFrame3.setName("internalFrame3"); // NOI18N
         internalFrame3.setRequestFocusEnabled(false);
-        internalFrame3.setWarnaAtas(widget.PaletTema.LOGIN_PANEL_ATAS);
-        internalFrame3.setWarnaBawah(widget.PaletTema.LOGIN_PANEL_BAWAH);
         internalFrame3.setLayout(null);
 
-        panelGlass1.setBackground(widget.PaletTema.LOGIN_ISI);
-        panelGlass1.setBorder(javax.swing.BorderFactory.createLineBorder(widget.PaletTema.LOGIN_GARIS));
+        panelGlass1.setBackground(new java.awt.Color(40, 36, 63));
+        panelGlass1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(129, 118, 181)));
         panelGlass1.setOpaqueImage(false);
         panelGlass1.setRound(false);
-        panelGlass1.setWarna(widget.PaletTema.LOGIN_ISI);
+        panelGlass1.setWarna(new java.awt.Color(40, 36, 63));
         panelGlass1.setLayout(null);
 
         jLabel4.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        jLabel4.setForeground(java.awt.Color.WHITE);
+        jLabel4.setForeground(new java.awt.Color(51, 51, 51));
         jLabel4.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabel4.setText("ID Admin :");
         jLabel4.setName("jLabel4"); // NOI18N
@@ -1992,14 +1991,14 @@ public class frmUtama extends javax.swing.JFrame {
         jLabel4.setBounds(2, 12, 75, 23);
 
         jLabel5.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        jLabel5.setForeground(java.awt.Color.WHITE);
+        jLabel5.setForeground(new java.awt.Color(51, 51, 51));
         jLabel5.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabel5.setText("Password :");
         jLabel5.setName("jLabel5"); // NOI18N
         panelGlass1.add(jLabel5);
         jLabel5.setBounds(2, 40, 75, 23);
 
-        edAdmin.setForeground(java.awt.Color.WHITE);
+        edAdmin.setForeground(new java.awt.Color(50, 50, 50));
         edAdmin.setToolTipText("Silahkan masukkan ID Admin");
         edAdmin.setFont(new java.awt.Font("Tahoma", 1, 14)); // NOI18N
         edAdmin.setName("edAdmin"); // NOI18N
@@ -2011,7 +2010,7 @@ public class frmUtama extends javax.swing.JFrame {
         panelGlass1.add(edAdmin);
         edAdmin.setBounds(80, 12, 193, 23);
 
-        edPwd.setForeground(java.awt.Color.WHITE);
+        edPwd.setForeground(new java.awt.Color(50, 50, 50));
         edPwd.setToolTipText("Silahkan masukkan password");
         edPwd.setFont(new java.awt.Font("Tahoma", 1, 14)); // NOI18N
         edPwd.setName("edPwd"); // NOI18N
@@ -2026,13 +2025,13 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame3.add(panelGlass1);
         panelGlass1.setBounds(-1, 25, 342, 76);
 
+        BtnLogin.setForeground(new java.awt.Color(51, 51, 51));
         BtnLogin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/lock.png"))); // NOI18N
         BtnLogin.setMnemonic('Z');
         BtnLogin.setText("Log-in");
         BtnLogin.setToolTipText("Alt+Z");
+        BtnLogin.setGlassColor(new java.awt.Color(51, 51, 51));
         BtnLogin.setName("BtnLogin"); // NOI18N
-        BtnLogin.setForeground(java.awt.Color.WHITE);
-        BtnLogin.setGlassColor(widget.PaletTema.LOGIN_TOMBOL);
         BtnLogin.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BtnLoginActionPerformed(evt);
@@ -2041,13 +2040,13 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame3.add(BtnLogin);
         BtnLogin.setBounds(12, 110, 105, 32);
 
+        BtnCancel.setForeground(new java.awt.Color(51, 51, 51));
         BtnCancel.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/exit.png"))); // NOI18N
         BtnCancel.setMnemonic('Y');
         BtnCancel.setText("Batal");
         BtnCancel.setToolTipText("Alt+Y");
+        BtnCancel.setGlassColor(new java.awt.Color(71, 65, 95));
         BtnCancel.setName("BtnCancel"); // NOI18N
-        BtnCancel.setForeground(java.awt.Color.WHITE);
-        BtnCancel.setGlassColor(widget.PaletTema.LOGIN_TOMBOL_BATAL);
         BtnCancel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 BtnCancelActionPerformed(evt);
@@ -2161,7 +2160,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         tanggal.setEditable(false);
         tanggal.setForeground(new java.awt.Color(50, 70, 50));
-        tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "13/11/2026" }));
+        tanggal.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "09/12/2026" }));
         tanggal.setDisplayFormat("dd/MM/yyyy");
         tanggal.setName("tanggal"); // NOI18N
 
@@ -7252,10 +7251,11 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setPreferredSize(new java.awt.Dimension(40, 42));
         internalFrame1.setVerifyInputWhenFocusTarget(false);
-        internalFrame1.setWarnaAtas(new java.awt.Color(156, 195, 235));
-        internalFrame1.setWarnaBawah(new java.awt.Color(56, 115, 183));
+        internalFrame1.setWarnaAtas(new java.awt.Color(206, 225, 245));
+        internalFrame1.setWarnaBawah(new java.awt.Color(206, 225, 245));
         internalFrame1.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 2));
 
+        BtnMenu.setForeground(new java.awt.Color(51, 51, 51));
         BtnMenu.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/menu.png"))); // NOI18N
         BtnMenu.setMnemonic('M');
         BtnMenu.setText("Menu");
@@ -7283,6 +7283,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator4.setPreferredSize(new java.awt.Dimension(1, 36));
         internalFrame1.add(jSeparator4);
 
+        BtnToolReg.setForeground(new java.awt.Color(51, 51, 51));
         BtnToolReg.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/PatientFile.png"))); // NOI18N
         BtnToolReg.setMnemonic('R');
         BtnToolReg.setText("Registrasi");
@@ -7301,6 +7302,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnToolReg);
 
+        btnToolIGD.setForeground(new java.awt.Color(51, 51, 51));
         btnToolIGD.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Doctor.png"))); // NOI18N
         btnToolIGD.setMnemonic('D');
         btnToolIGD.setText("IGD/UGD");
@@ -7328,6 +7330,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator5.setPreferredSize(new java.awt.Dimension(1, 36));
         internalFrame1.add(jSeparator5);
 
+        btnToolLab.setForeground(new java.awt.Color(51, 51, 51));
         btnToolLab.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/addressbook-search24.png"))); // NOI18N
         btnToolLab.setMnemonic('O');
         btnToolLab.setText("Laborat");
@@ -7345,6 +7348,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(btnToolLab);
 
+        btnToolRad.setForeground(new java.awt.Color(51, 51, 51));
         btnToolRad.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Surgeon.png"))); // NOI18N
         btnToolRad.setMnemonic('A');
         btnToolRad.setText("Radiologi");
@@ -7362,6 +7366,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(btnToolRad);
 
+        BtnToolJualObat.setForeground(new java.awt.Color(51, 51, 51));
         BtnToolJualObat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/shopping-cart-insert24.png"))); // NOI18N
         BtnToolJualObat.setMnemonic('j');
         BtnToolJualObat.setText("Farmasi");
@@ -7388,6 +7393,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator9.setPreferredSize(new java.awt.Dimension(1, 36));
         internalFrame1.add(jSeparator9);
 
+        BtnToolKamnap.setForeground(new java.awt.Color(51, 51, 51));
         BtnToolKamnap.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/home24.png"))); // NOI18N
         BtnToolKamnap.setMnemonic('K');
         BtnToolKamnap.setText("Rawat Inap");
@@ -7406,6 +7412,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnToolKamnap);
 
+        BtnToolKasir.setForeground(new java.awt.Color(51, 51, 51));
         BtnToolKasir.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/addressbook-edit24.png"))); // NOI18N
         BtnToolKasir.setMnemonic('S');
         BtnToolKasir.setText("Rawat Jalan");
@@ -7424,6 +7431,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnToolKasir);
 
+        BtnToolIBS.setForeground(new java.awt.Color(51, 51, 51));
         BtnToolIBS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         BtnToolIBS.setMnemonic('I');
         BtnToolIBS.setText("IBS");
@@ -7451,6 +7459,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator7.setPreferredSize(new java.awt.Dimension(1, 36));
         internalFrame1.add(jSeparator7);
 
+        BtnLog.setForeground(new java.awt.Color(51, 51, 51));
         BtnLog.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/login2.png"))); // NOI18N
         BtnLog.setMnemonic('L');
         BtnLog.setText("Log In");
@@ -7468,6 +7477,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         internalFrame1.add(BtnLog);
 
+        BtnClose.setForeground(new java.awt.Color(51, 51, 51));
         BtnClose.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Delete.png"))); // NOI18N
         BtnClose.setMnemonic('U');
         BtnClose.setText("Keluar");
@@ -7491,12 +7501,12 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame4.setBorder(null);
         internalFrame4.setName("internalFrame4"); // NOI18N
         internalFrame4.setPreferredSize(new java.awt.Dimension(330, 25));
-        internalFrame4.setWarnaAtas(new java.awt.Color(56, 115, 183));
-        internalFrame4.setWarnaBawah(new java.awt.Color(156, 195, 235));
+        internalFrame4.setWarnaAtas(new java.awt.Color(172, 198, 226));
+        internalFrame4.setWarnaBawah(new java.awt.Color(88, 141, 196));
         internalFrame4.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 1));
 
         lblStts.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        lblStts.setForeground(new java.awt.Color(255, 255, 255));
+        lblStts.setForeground(new java.awt.Color(0, 0, 0));
         lblStts.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblStts.setText("Status Admin :");
         lblStts.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -7514,7 +7524,7 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame4.add(jSeparator1);
 
         lblUser.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        lblUser.setForeground(new java.awt.Color(255, 255, 255));
+        lblUser.setForeground(new java.awt.Color(0, 0, 0));
         lblUser.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblUser.setText("Log Out");
         lblUser.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -7532,7 +7542,7 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame4.add(jSeparator2);
 
         lblTgl.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        lblTgl.setForeground(new java.awt.Color(255, 255, 255));
+        lblTgl.setForeground(new java.awt.Color(0, 0, 0));
         lblTgl.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblTgl.setText("Tanggal");
         lblTgl.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -7550,7 +7560,7 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame4.add(jSeparator3);
 
         LblIP.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        LblIP.setForeground(new java.awt.Color(255, 255, 255));
+        LblIP.setForeground(new java.awt.Color(0, 0, 0));
         LblIP.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         LblIP.setText("Alamat IP");
         LblIP.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -7568,7 +7578,7 @@ public class frmUtama extends javax.swing.JFrame {
         internalFrame4.add(jSeparator6);
 
         jLabel7.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        jLabel7.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel7.setForeground(new java.awt.Color(0, 0, 0));
         jLabel7.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel7.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/file-edit-16x16.png"))); // NOI18N
         jLabel7.setText("Desain dan Customisasi By IT BMMC");
@@ -7655,7 +7665,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         MenuBar.setBackground(new java.awt.Color(50, 122, 165));
         MenuBar.setBorder(javax.swing.BorderFactory.createEmptyBorder(1, 1, 1, 1));
-        MenuBar.setForeground(new java.awt.Color(255, 255, 253));
+        MenuBar.setForeground(new java.awt.Color(255, 255, 255));
         MenuBar.setToolTipText("");
         MenuBar.setName("MenuBar"); // NOI18N
         MenuBar.setPreferredSize(new java.awt.Dimension(227, 25));
@@ -7670,12 +7680,11 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu1.setMnemonic('A');
         jMenu1.setText("Program");
         jMenu1.setToolTipText("Alt+A");
-        jMenu1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jMenu1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jMenu1.setName("jMenu1"); // NOI18N
         jMenu1.setPreferredSize(new java.awt.Dimension(80, 26));
 
-        MnLogin.setForeground(new java.awt.Color(50, 90, 40));
+        MnLogin.setForeground(new java.awt.Color(0, 0, 0));
         MnLogin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/login2.png"))); // NOI18N
         MnLogin.setText("Log In");
         MnLogin.setName("MnLogin"); // NOI18N
@@ -7687,7 +7696,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu1.add(MnLogin);
 
-        MnGantiPassword.setForeground(new java.awt.Color(50, 90, 40));
+        MnGantiPassword.setForeground(new java.awt.Color(0, 0, 0));
         MnGantiPassword.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/unlock.png"))); // NOI18N
         MnGantiPassword.setText("Ubah Password");
         MnGantiPassword.setEnabled(false);
@@ -7707,7 +7716,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator14.setPreferredSize(new java.awt.Dimension(0, 1));
         jMenu1.add(jSeparator14);
 
-        MenuKeluar.setForeground(new java.awt.Color(50, 90, 40));
+        MenuKeluar.setForeground(new java.awt.Color(0, 0, 0));
         MenuKeluar.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Delete.png"))); // NOI18N
         MenuKeluar.setText("Keluar");
         MenuKeluar.setName("MenuKeluar"); // NOI18N
@@ -7728,13 +7737,12 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu5.setMnemonic('P');
         jMenu5.setText("Presensi Pegawai");
         jMenu5.setToolTipText("Alt+P");
-        jMenu5.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jMenu5.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jMenu5.setIconTextGap(3);
         jMenu5.setName("jMenu5"); // NOI18N
         jMenu5.setPreferredSize(new java.awt.Dimension(126, 26));
 
-        MnBelumDatang1.setForeground(new java.awt.Color(50, 90, 40));
+        MnBelumDatang1.setForeground(new java.awt.Color(0, 0, 0));
         MnBelumDatang1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/female-user-search24.png"))); // NOI18N
         MnBelumDatang1.setText("Presensi Pegawai");
         MnBelumDatang1.setName("MnBelumDatang1"); // NOI18N
@@ -7746,7 +7754,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu5.add(MnBelumDatang1);
 
-        MnBelumDatang.setForeground(new java.awt.Color(50, 90, 40));
+        MnBelumDatang.setForeground(new java.awt.Color(0, 0, 0));
         MnBelumDatang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/couple24.png"))); // NOI18N
         MnBelumDatang.setText("Belum Datang");
         MnBelumDatang.setName("MnBelumDatang"); // NOI18N
@@ -7758,7 +7766,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu5.add(MnBelumDatang);
 
-        MnSudahPulang.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/addressbook-remove24.png"))); // NOI18N
         MnSudahPulang.setText("Sudah Pulang");
         MnSudahPulang.setName("MnSudahPulang"); // NOI18N
@@ -7770,7 +7778,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu5.add(MnSudahPulang);
 
-        MnRekapBulanan.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapBulanan.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapBulanan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Doctor.png"))); // NOI18N
         MnRekapBulanan.setText("Rekap Bulanan");
         MnRekapBulanan.setName("MnRekapBulanan"); // NOI18N
@@ -7782,7 +7790,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu5.add(MnRekapBulanan);
 
-        MnRekapHadir.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/addressbook-search24.png"))); // NOI18N
         MnRekapHadir.setText("Rekap Kehadiran");
         MnRekapHadir.setName("MnRekapHadir"); // NOI18N
@@ -7794,7 +7802,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu5.add(MnRekapHadir);
 
-        MnPengajuanCutiPegawai.setForeground(new java.awt.Color(50, 90, 40));
+        MnPengajuanCutiPegawai.setForeground(new java.awt.Color(0, 0, 0));
         MnPengajuanCutiPegawai.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/addressbook-edit24.png"))); // NOI18N
         MnPengajuanCutiPegawai.setText("Pengajuan Cuti");
         MnPengajuanCutiPegawai.setEnabled(false);
@@ -7816,12 +7824,11 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu6.setMnemonic('I');
         jMenu6.setText("Informasi");
         jMenu6.setToolTipText("Alt+I");
-        jMenu6.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jMenu6.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jMenu6.setName("jMenu6"); // NOI18N
         jMenu6.setPreferredSize(new java.awt.Dimension(88, 26));
 
-        MnRekapBulanan1.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapBulanan1.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapBulanan1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnRekapBulanan1.setText("Pasien Kamar Inap");
         MnRekapBulanan1.setName("MnRekapBulanan1"); // NOI18N
@@ -7833,7 +7840,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu6.add(MnRekapBulanan1);
 
-        MnRekapBulanan3.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapBulanan3.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapBulanan3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnRekapBulanan3.setText("Telusur Kunjungan Pasien");
         MnRekapBulanan3.setName("MnRekapBulanan3"); // NOI18N
@@ -7845,7 +7852,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu6.add(MnRekapBulanan3);
 
-        MnRekapBulanan2.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapBulanan2.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapBulanan2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnRekapBulanan2.setText("Penggunaan Kamar Inap");
         MnRekapBulanan2.setName("MnRekapBulanan2"); // NOI18N
@@ -7857,7 +7864,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu6.add(MnRekapBulanan2);
 
-        MnRekapBulanan4.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapBulanan4.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapBulanan4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnRekapBulanan4.setText("Ketersediaan Stok Darah UTD");
         MnRekapBulanan4.setName("MnRekapBulanan4"); // NOI18N
@@ -7877,7 +7884,7 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu6.add(jSeparator10);
 
         MnTarif.setBackground(new java.awt.Color(255, 255, 254));
-        MnTarif.setForeground(new java.awt.Color(50, 90, 40));
+        MnTarif.setForeground(new java.awt.Color(0, 0, 0));
         MnTarif.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnTarif.setText("Tarif");
         MnTarif.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -7886,7 +7893,7 @@ public class frmUtama extends javax.swing.JFrame {
         MnTarif.setName("MnTarif"); // NOI18N
         MnTarif.setPreferredSize(new java.awt.Dimension(220, 30));
 
-        MnSudahPulang1.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang1.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang1.setText("Kamar");
         MnSudahPulang1.setName("MnSudahPulang1"); // NOI18N
@@ -7898,7 +7905,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif.add(MnSudahPulang1);
 
-        MnSudahPulang3.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang3.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang3.setText("Laboratorium");
         MnSudahPulang3.setName("MnSudahPulang3"); // NOI18N
@@ -7910,7 +7917,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif.add(MnSudahPulang3);
 
-        MnSudahPulang6.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang6.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang6.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang6.setText("Radiologi");
         MnSudahPulang6.setName("MnSudahPulang6"); // NOI18N
@@ -7922,7 +7929,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif.add(MnSudahPulang6);
 
-        MnSudahPulang4.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang4.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang4.setText("Operasi & VK");
         MnSudahPulang4.setName("MnSudahPulang4"); // NOI18N
@@ -7934,7 +7941,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif.add(MnSudahPulang4);
 
-        MnSudahPulang2.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang2.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang2.setText("Rawat Jalan");
         MnSudahPulang2.setName("MnSudahPulang2"); // NOI18N
@@ -7946,7 +7953,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif.add(MnSudahPulang2);
 
-        MnSudahPulang5.setForeground(new java.awt.Color(50, 90, 40));
+        MnSudahPulang5.setForeground(new java.awt.Color(0, 0, 0));
         MnSudahPulang5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnSudahPulang5.setText("Rawat Inap");
         MnSudahPulang5.setName("MnSudahPulang5"); // NOI18N
@@ -7961,7 +7968,7 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu6.add(MnTarif);
 
         MnTarif1.setBackground(new java.awt.Color(255, 255, 254));
-        MnTarif1.setForeground(new java.awt.Color(50, 90, 40));
+        MnTarif1.setForeground(new java.awt.Color(0, 0, 0));
         MnTarif1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnTarif1.setText("Dashboard");
         MnTarif1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -7970,7 +7977,7 @@ public class frmUtama extends javax.swing.JFrame {
         MnTarif1.setName("MnTarif1"); // NOI18N
         MnTarif1.setPreferredSize(new java.awt.Dimension(220, 30));
 
-        MnRekapHadir1.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir1.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnRekapHadir1.setText("Jadwal Praktek Dokter");
         MnRekapHadir1.setName("MnRekapHadir1"); // NOI18N
@@ -7982,7 +7989,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnRekapHadir1);
 
-        MnInfoBed.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoBed.setText("Info Bed 1");
         MnInfoBed.setName("MnInfoBed"); // NOI18N
@@ -7994,7 +8001,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnInfoBed);
 
-        MnInfoBed2.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed2.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoBed2.setText("Info Bed 2");
         MnInfoBed2.setName("MnInfoBed2"); // NOI18N
@@ -8006,7 +8013,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnInfoBed2);
 
-        MnInfoBed1.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed1.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoBed1.setText("Info Jadwal Dokter");
         MnInfoBed1.setName("MnInfoBed1"); // NOI18N
@@ -8018,7 +8025,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnInfoBed1);
 
-        MnInfoBed3.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed3.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoBed3.setText("Info Bed & Jadwal Dokter");
         MnInfoBed3.setName("MnInfoBed3"); // NOI18N
@@ -8030,7 +8037,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnInfoBed3);
 
-        MnInfoBed5.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed5.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoBed5.setText("Jadwal Operasi");
         MnInfoBed5.setName("MnInfoBed5"); // NOI18N
@@ -8042,7 +8049,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnTarif1.add(MnInfoBed5);
 
-        MnInfoMobileJKN.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoMobileJKN.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoMobileJKN.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnInfoMobileJKN.setText("Info Pasien Mobile JKN");
         MnInfoMobileJKN.setName("MnInfoMobileJKN"); // NOI18N
@@ -8063,7 +8070,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator15.setPreferredSize(new java.awt.Dimension(0, 1));
         jMenu6.add(jSeparator15);
 
-        MnKoleksiPenelitian.setForeground(new java.awt.Color(50, 90, 40));
+        MnKoleksiPenelitian.setForeground(new java.awt.Color(0, 0, 0));
         MnKoleksiPenelitian.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnKoleksiPenelitian.setText("Koleksi Penelitian");
         MnKoleksiPenelitian.setName("MnKoleksiPenelitian"); // NOI18N
@@ -8075,7 +8082,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu6.add(MnKoleksiPenelitian);
 
-        MnCariEbook.setForeground(new java.awt.Color(50, 90, 40));
+        MnCariEbook.setForeground(new java.awt.Color(0, 0, 0));
         MnCariEbook.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnCariEbook.setText("Cari Koleksi Ebook");
         MnCariEbook.setName("MnCariEbook"); // NOI18N
@@ -8087,7 +8094,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu6.add(MnCariEbook);
 
-        MnCariInventarisPerpustakaan.setForeground(new java.awt.Color(50, 90, 40));
+        MnCariInventarisPerpustakaan.setForeground(new java.awt.Color(0, 0, 0));
         MnCariInventarisPerpustakaan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Preview.png"))); // NOI18N
         MnCariInventarisPerpustakaan.setText("Cari Inventaris Perpustakaan");
         MnCariInventarisPerpustakaan.setName("MnCariInventarisPerpustakaan"); // NOI18N
@@ -8108,12 +8115,11 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu7.setMnemonic('N');
         jMenu7.setText("Anjungan & Antrian");
         jMenu7.setToolTipText("Alt+N");
-        jMenu7.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jMenu7.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jMenu7.setName("jMenu7"); // NOI18N
         jMenu7.setPreferredSize(new java.awt.Dimension(137, 26));
 
-        MnAnjungan.setForeground(new java.awt.Color(50, 90, 40));
+        MnAnjungan.setForeground(new java.awt.Color(0, 0, 0));
         MnAnjungan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/family24.png"))); // NOI18N
         MnAnjungan.setText("Anjungan Registrasi Mandiri");
         MnAnjungan.setName("MnAnjungan"); // NOI18N
@@ -8132,7 +8138,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator12.setPreferredSize(new java.awt.Dimension(0, 1));
         jMenu7.add(jSeparator12);
 
-        MnRekapHadir9.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir9.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir9.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir9.setText("Cetak Antrian Loket");
         MnRekapHadir9.setName("MnRekapHadir9"); // NOI18N
@@ -8144,7 +8150,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu7.add(MnRekapHadir9);
 
-        MnRekapHadir3.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir3.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir3.setText("Antrian Loket");
         MnRekapHadir3.setName("MnRekapHadir3"); // NOI18N
@@ -8156,7 +8162,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu7.add(MnRekapHadir3);
 
-        MnRekapHadir10.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir10.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir10.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir10.setText("Antrian Loket 2");
         MnRekapHadir10.setName("MnRekapHadir10"); // NOI18N
@@ -8168,7 +8174,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu7.add(MnRekapHadir10);
 
-        MnRekapHadir4.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir4.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir4.setText("Antrian Unit/Poliklinik");
         MnRekapHadir4.setName("MnRekapHadir4"); // NOI18N
@@ -8180,7 +8186,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         jMenu7.add(MnRekapHadir4);
 
-        MnInfoBed4.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoBed4.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoBed4.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnInfoBed4.setText("Antrian Unit/Poliklinik 2");
         MnInfoBed4.setName("MnInfoBed4"); // NOI18N
@@ -8193,7 +8199,7 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu7.add(MnInfoBed4);
 
         MnAntrianFarmasi.setBackground(new java.awt.Color(255, 255, 254));
-        MnAntrianFarmasi.setForeground(new java.awt.Color(50, 90, 40));
+        MnAntrianFarmasi.setForeground(new java.awt.Color(0, 0, 0));
         MnAntrianFarmasi.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnAntrianFarmasi.setText("Antrian Apotek");
         MnAntrianFarmasi.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -8202,7 +8208,7 @@ public class frmUtama extends javax.swing.JFrame {
         MnAntrianFarmasi.setName("MnAntrianFarmasi"); // NOI18N
         MnAntrianFarmasi.setPreferredSize(new java.awt.Dimension(205, 30));
 
-        MnRekapHadir5.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir5.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir5.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir5.setText("Apotek 1");
         MnRekapHadir5.setName("MnRekapHadir5"); // NOI18N
@@ -8214,7 +8220,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnAntrianFarmasi.add(MnRekapHadir5);
 
-        MnRekapHadir7.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir7.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir7.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir7.setText("Apotek 2");
         MnRekapHadir7.setName("MnRekapHadir7"); // NOI18N
@@ -8226,7 +8232,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnAntrianFarmasi.add(MnRekapHadir7);
 
-        MnRekapHadir8.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir8.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir8.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir8.setText("Apotek 2 Racikan");
         MnRekapHadir8.setName("MnRekapHadir8"); // NOI18N
@@ -8238,7 +8244,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnAntrianFarmasi.add(MnRekapHadir8);
 
-        MnRekapHadir11.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir11.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir11.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnRekapHadir11.setText("Apotek 2 Non Racikan");
         MnRekapHadir11.setName("MnRekapHadir11"); // NOI18N
@@ -8253,7 +8259,7 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu7.add(MnAntrianFarmasi);
 
         MnAntrianLaborat.setBackground(new java.awt.Color(255, 255, 254));
-        MnAntrianLaborat.setForeground(new java.awt.Color(50, 90, 40));
+        MnAntrianLaborat.setForeground(new java.awt.Color(0, 0, 0));
         MnAntrianLaborat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnAntrianLaborat.setText("Antrian Laborat");
         MnAntrianLaborat.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -8262,7 +8268,7 @@ public class frmUtama extends javax.swing.JFrame {
         MnAntrianLaborat.setName("MnAntrianLaborat"); // NOI18N
         MnAntrianLaborat.setPreferredSize(new java.awt.Dimension(205, 30));
 
-        MnInfoLaborat.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoLaborat.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoLaborat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnInfoLaborat.setText("Laborat Patologi Klinis");
         MnInfoLaborat.setName("MnInfoLaborat"); // NOI18N
@@ -8274,7 +8280,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnAntrianLaborat.add(MnInfoLaborat);
 
-        MnInfoLaborat1.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoLaborat1.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoLaborat1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnInfoLaborat1.setText("Laborat Patologi Anatomi");
         MnInfoLaborat1.setName("MnInfoLaborat1"); // NOI18N
@@ -8286,7 +8292,7 @@ public class frmUtama extends javax.swing.JFrame {
         });
         MnAntrianLaborat.add(MnInfoLaborat1);
 
-        MnInfoLaborat3.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoLaborat3.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoLaborat3.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnInfoLaborat3.setText("Laborat Mikrobiologi & Bio Molekuler");
         MnInfoLaborat3.setName("MnInfoLaborat3"); // NOI18N
@@ -8300,7 +8306,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         jMenu7.add(MnAntrianLaborat);
 
-        MnInfoLaborat2.setForeground(new java.awt.Color(50, 90, 40));
+        MnInfoLaborat2.setForeground(new java.awt.Color(0, 0, 0));
         MnInfoLaborat2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/Create-Ticket24.png"))); // NOI18N
         MnInfoLaborat2.setText("Antrian Radiologi");
         MnInfoLaborat2.setName("MnInfoLaborat2"); // NOI18N
@@ -8319,7 +8325,7 @@ public class frmUtama extends javax.swing.JFrame {
         jSeparator13.setPreferredSize(new java.awt.Dimension(0, 1));
         jMenu7.add(jSeparator13);
 
-        MnRekapHadir6.setForeground(new java.awt.Color(50, 90, 40));
+        MnRekapHadir6.setForeground(new java.awt.Color(0, 0, 0));
         MnRekapHadir6.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/PatientFile.png"))); // NOI18N
         MnRekapHadir6.setText("Verifikasi Digital Klaim");
         MnRekapHadir6.setName("MnRekapHadir6"); // NOI18N
@@ -8340,7 +8346,6 @@ public class frmUtama extends javax.swing.JFrame {
         jMenu4.setMnemonic('G');
         jMenu4.setText("Tentang Program");
         jMenu4.setToolTipText("Alt+G");
-        jMenu4.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         jMenu4.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         jMenu4.setName("jMenu4"); // NOI18N
         jMenu4.setPreferredSize(new java.awt.Dimension(121, 26));
@@ -8350,6 +8355,21 @@ public class frmUtama extends javax.swing.JFrame {
             }
         });
         MenuBar.add(jMenu4);
+
+        MnBookingBPJS.setBackground(new java.awt.Color(20, 0, 20));
+        MnBookingBPJS.setBorder(null);
+        MnBookingBPJS.setForeground(new java.awt.Color(255, 255, 255));
+        MnBookingBPJS.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/icon bpjs.png"))); // NOI18N
+        MnBookingBPJS.setText("Booking BPJS");
+        MnBookingBPJS.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnBookingBPJS.setName("MnBookingBPJS"); // NOI18N
+        MnBookingBPJS.setPreferredSize(new java.awt.Dimension(121, 26));
+        MnBookingBPJS.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                MnBookingBPJSMouseClicked(evt);
+            }
+        });
+        MenuBar.add(MnBookingBPJS);
 
         setJMenuBar(MenuBar);
 
@@ -8639,7 +8659,7 @@ public class frmUtama extends javax.swing.JFrame {
         }
         nama = nama.trim();
 
-        Color biruGelap = widget.PaletTema.BIRU_BAWAH;
+        Color biruGelap = widget.PaletTema.LOGIN_NAVY_BAWAH;
         Color latar = new Color(235, 246, 252);
         JDialog dialogSambutan = new JDialog(this, "Selamat Datang", true);
         dialogSambutan.setUndecorated(true);
@@ -8665,7 +8685,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         JLabel sapaan = new JLabel("Selamat datang,");
         sapaan.setFont(new Font("Tahoma", Font.PLAIN, 14));
-        sapaan.setForeground(new Color(70, 92, 105));
+        sapaan.setForeground(widget.PaletTema.TEKS_AKSEN);
 
         JLabel namaUser = new JLabel(nama);
         namaUser.setFont(new Font("Tahoma", Font.BOLD, 25));
@@ -8673,7 +8693,7 @@ public class frmUtama extends javax.swing.JFrame {
 
         JLabel keterangan = new JLabel("Semoga aktivitas Anda hari ini berjalan lancar.");
         keterangan.setFont(new Font("Tahoma", Font.PLAIN, 12));
-        keterangan.setForeground(new Color(83, 101, 112));
+        keterangan.setForeground(widget.PaletTema.TEKS_AKSEN);
 
         isi.add(sapaan);
         isi.add(Box.createVerticalStrut(4));
@@ -14853,6 +14873,17 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         About.setLocationRelativeTo(PanelWall); 
         About.setVisible(true); 
     }//GEN-LAST:event_jMenu4MouseClicked
+
+    private void MnBookingBPJSMouseClicked(java.awt.event.MouseEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        MobileJKNReferensiPendaftaran form = new MobileJKNReferensiPendaftaran(this, false);
+        form.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        form.setLocationRelativeTo(PanelUtama);
+        form.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
 
     private void btnLiveChatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLiveChatActionPerformed
         // TODO add your handling code here:
@@ -24075,6 +24106,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private javax.swing.JMenu MnAntrianLaborat;
     private widget.MenuItem MnBelumDatang;
     private widget.MenuItem MnBelumDatang1;
+    private widget.Menu MnBookingBPJS;
     private widget.MenuItem MnCariEbook;
     private widget.MenuItem MnCariInventarisPerpustakaan;
     private widget.MenuItem MnGantiPassword;
@@ -24597,11 +24629,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel7;
     private javax.swing.JLabel jLabel8;
-    private javax.swing.JMenu jMenu1;
-    private javax.swing.JMenu jMenu4;
-    private javax.swing.JMenu jMenu5;
-    private javax.swing.JMenu jMenu6;
-    private javax.swing.JMenu jMenu7;
+    private widget.Menu jMenu1;
+    private widget.Menu jMenu4;
+    private widget.Menu jMenu5;
+    private widget.Menu jMenu6;
+    private widget.Menu jMenu7;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JPopupMenu.Separator jSeparator10;
     private javax.swing.JPopupMenu.Separator jSeparator12;

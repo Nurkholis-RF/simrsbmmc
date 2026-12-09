@@ -16,18 +16,18 @@ public final class PaletTema {
     public static final Color FOOTER_BAWAH = new Color(5, 40, 54);      // #052836
     public static final Color FOOTER_GARIS = new Color(90, 200, 250);   // #5AC8FA
 
-    public static final Color AKSEN = new Color(0, 184, 255);           // #00B8FF
-    public static final Color AKSEN_RINGAN = new Color(225, 245, 254);  // #E1F5FE
-    public static final Color TEKS_AKSEN = new Color(5, 40, 54);        // #052836
-    public static final Color PEMISAH = new Color(138, 218, 249);       // #8ADAF9
+    public static final Color AKSEN = new Color(0x145B91);
+    public static final Color AKSEN_RINGAN = new Color(0xE8F1F8);
+    public static final Color TEKS_AKSEN = new Color(0x145B91);
+    public static final Color PEMISAH = new Color(0x8EB7D3);
 
-    public static final Color HOVER_BARIS = new Color(0, 184, 255, 30);
+    public static final Color HOVER_BARIS = new Color(20, 91, 145, 30);
     public static final Color HOVER_KONTROL = HOVER_BARIS;
-    public static final Color RING_KONTROL = new Color(0, 184, 255, 80);
+    public static final Color RING_KONTROL = new Color(20, 91, 145, 80);
     public static final Color HOVER_PASSWORD = new Color(129, 118, 181, 55);
 
     public static final Color LOGIN_NAVY_ATAS = new Color(0x004B87);
-    public static final Color LOGIN_NAVY_BAWAH = new Color(0x002D55);
+    public static final Color LOGIN_NAVY_BAWAH = AKSEN;
     public static final Color LOGIN_PANEL_ATAS = new Color(0x312D52);
     public static final Color LOGIN_PANEL_BAWAH = new Color(0x24203F);
     public static final Color LOGIN_ISI = new Color(0x28243F);
