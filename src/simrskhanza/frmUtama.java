@@ -7588,8 +7588,8 @@ public class frmUtama extends javax.swing.JFrame {
         jLabel7.setPreferredSize(new java.awt.Dimension(287, 23));
         internalFrame4.add(jLabel7);
 
-        btnLiveChat.setText("Live Chat");
-        btnLiveChat.setToolTipText("Tampilkan atau sembunyikan live chat petugas");
+        btnLiveChat.setText("Obrolan");
+        btnLiveChat.setToolTipText("Tampilkan atau sembunyikan obrolan petugas");
         btnLiveChat.setFocusable(false);
         btnLiveChat.setName("btnLiveChat"); // NOI18N
         btnLiveChat.setPreferredSize(new java.awt.Dimension(150, 23));
@@ -8624,12 +8624,12 @@ public class frmUtama extends javax.swing.JFrame {
         try {
             liveChat.start(userId);
         } catch (java.sql.SQLException e) {
-            System.out.println("Tidak dapat memulai live chat: " + e);
+            System.out.println("Tidak dapat memulai obrolan: " + e);
             JOptionPane.showMessageDialog(this,
-                    "Live chat tidak dapat diaktifkan. Pastikan koneksi database aktif dan akun database "
+                    "Obrolan tidak dapat diaktifkan. Pastikan koneksi database aktif dan akun database "
                     + "memiliki izin membuat tabel chat.\n"
                     + e.getMessage(),
-                    "Live Chat Tidak Tersedia",
+                    "Obrolan Tidak Tersedia",
                     JOptionPane.WARNING_MESSAGE);
         }
     }

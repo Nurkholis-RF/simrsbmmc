@@ -14,6 +14,7 @@ import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.ByteArrayOutputStream;
@@ -97,14 +98,25 @@ final class LiveChatPetugas {
     private final JPanel footer;
     private final JToggleButton toggleButton;
     private final DefaultListModel<ChatUser> chatUsersModel = new DefaultListModel<>();
-    private final JList<ChatUser> chatUsers = new JList<>(chatUsersModel);
+    private final JList<ChatUser> chatUsers = new JList<ChatUser>(chatUsersModel) {
+        @Override
+        public String getToolTipText(MouseEvent event) {
+            int index = locationToIndex(event.getPoint());
+            Rectangle cellBounds = index < 0 ? null : getCellBounds(index, index);
+            if (cellBounds == null || !cellBounds.contains(event.getPoint())) {
+                return null;
+            }
+            return getModel().getElementAt(index).name;
+        }
+    };
     private final Map<Long, String> attachmentNames = new HashMap<>();
     private final Set<Long> displayedMessageIds = Collections.synchronizedSet(new HashSet<>());
     private final JEditorPane conversation = new JEditorPane();
     private final JTextArea messageInput = new JTextArea(3, 20);
     private final JButton attachmentButton = new JButton("Lampiran");
     private final JButton sendButton = new JButton("Kirim");
-    private final javax.swing.JLabel statusLabel = new javax.swing.JLabel("Pilih pengguna untuk memulai chat.");
+    private final javax.swing.JLabel statusLabel = new javax.swing.JLabel(
+            "Pilih pengguna untuk memulai obrolan.");
     private final JPanel dialogHeader = new JPanel(new BorderLayout());
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "LiveChatPetugas");
@@ -128,7 +140,7 @@ final class LiveChatPetugas {
         this.owner = owner;
         this.footer = footer;
         this.toggleButton = toggleButton;
-        dialog = new JDialog(owner, "Live Chat", false) {
+        dialog = new JDialog(owner, "Obrolan", false) {
             @Override
             public void setLocationRelativeTo(Component component) {
                 // frmUtama centers every visible JDialog on mouse movement.
@@ -142,15 +154,15 @@ final class LiveChatPetugas {
         dialog.setLocationByPlatform(false);
         dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
         dialog.setContentPane(createContent());
-        dialog.setSize(500, 500);
-        dialog.setMinimumSize(new Dimension(440, 380));
+        dialog.setSize(720, 500);
+        dialog.setMinimumSize(new Dimension(620, 380));
         installToggleButton();
         installWindowListeners();
     }
 
     void start(String id) throws SQLException {
         if (id == null || id.trim().isEmpty()) {
-            throw new SQLException("ID login tidak tersedia untuk memulai live chat.");
+            throw new SQLException("ID login tidak tersedia untuk memulai obrolan.");
         }
         stop();
         userId = id.trim();
@@ -181,14 +193,14 @@ final class LiveChatPetugas {
         conversationInitialized = false;
         toggleButton.setSelected(false);
         toggleButton.setEnabled(false);
-        toggleButton.setText("Live Chat");
+        toggleButton.setText("Obrolan");
         dialog.setVisible(false);
         chatUsersModel.clear();
         clearConversation();
         messageInput.setEnabled(false);
         attachmentButton.setEnabled(false);
         sendButton.setEnabled(false);
-        setStatus("Login untuk menggunakan live chat.");
+        setStatus("Login untuk menggunakan obrolan.");
     }
 
     void close() {
@@ -206,6 +218,7 @@ final class LiveChatPetugas {
         content.add(dialogHeader, BorderLayout.NORTH);
 
         chatUsers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        chatUsers.setToolTipText("");
         chatUsers.setBackground(SURFACE);
         chatUsers.setFont(new Font("SansSerif", Font.PLAIN, 12));
         chatUsers.setFixedCellHeight(42);
@@ -248,7 +261,7 @@ final class LiveChatPetugas {
         JPanel usersPanel = new JPanel(new BorderLayout());
         usersPanel.setBackground(SURFACE);
         usersPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, BORDER));
-        JLabel usersTitle = new JLabel("PENGGUNA CHAT");
+        JLabel usersTitle = new JLabel("PENGGUNA OBROLAN");
         usersTitle.setFont(new Font("SansSerif", Font.BOLD, 10));
         usersTitle.setForeground(MUTED);
         usersTitle.setBorder(BorderFactory.createEmptyBorder(14, 12, 10, 8));
@@ -311,8 +324,8 @@ final class LiveChatPetugas {
         chatPanel.add(composePanel, BorderLayout.SOUTH);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, usersPanel, chatPanel);
-        splitPane.setResizeWeight(0.30);
-        splitPane.setDividerLocation(150);
+        splitPane.setResizeWeight(0.36);
+        splitPane.setDividerLocation(260);
         splitPane.setDividerSize(1);
         splitPane.setBorder(BorderFactory.createEmptyBorder());
         splitPane.setBackground(SURFACE);
@@ -331,7 +344,7 @@ final class LiveChatPetugas {
         dialogHeader.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 10));
         JPanel titles = new JPanel(new BorderLayout(0, 3));
         titles.setOpaque(false);
-        JLabel title = new JLabel("Live Chat");
+        JLabel title = new JLabel("Obrolan");
         title.setFont(new Font("SansSerif", Font.BOLD, 15));
         title.setForeground(Color.WHITE);
         JLabel subtitle = new JLabel("Kirim dan terima pesan serta lampiran");
@@ -345,7 +358,7 @@ final class LiveChatPetugas {
         closeButton.setContentAreaFilled(false);
         closeButton.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
         closeButton.setFocusPainted(false);
-        closeButton.setToolTipText("Tutup live chat");
+        closeButton.setToolTipText("Tutup obrolan");
         closeButton.addActionListener(event -> hideDialog());
         dialogHeader.add(titles, BorderLayout.CENTER);
         dialogHeader.add(closeButton, BorderLayout.EAST);
@@ -364,14 +377,14 @@ final class LiveChatPetugas {
 
         toggleButton.setEnabled(false);
         toggleButton.setFocusable(false);
-        toggleButton.setToolTipText("Tampilkan atau sembunyikan live chat");
+        toggleButton.setToolTipText("Tampilkan atau sembunyikan obrolan");
         toggleButton.setFont(new Font("SansSerif", Font.BOLD, 11));
         toggleButton.setForeground(Color.WHITE);
         toggleButton.setBackground(PRIMARY);
         toggleButton.setOpaque(true);
         toggleButton.setFocusPainted(false);
         toggleButton.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12));
-        toggleButton.setPreferredSize(new Dimension(160, 30));
+        toggleButton.setPreferredSize(new Dimension(175, 30));
         toggleButton.setRolloverEnabled(true);
         toggleButton.addActionListener(event -> {
             if (toggleButton.isSelected()) {
@@ -428,7 +441,7 @@ final class LiveChatPetugas {
             try {
                 refreshChatUsers(generation);
             } catch (SQLException ex) {
-                LOGGER.log(Level.WARNING, "Gagal memperbarui daftar pengguna live chat.", ex);
+                LOGGER.log(Level.WARNING, "Gagal memperbarui daftar pengguna obrolan.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation)) {
                         setStatus("Gagal memuat daftar pengguna: " + ex.getMessage());
@@ -548,10 +561,10 @@ final class LiveChatPetugas {
             refreshChatUsers(generation);
             refreshSelectedConversation(generation);
         } catch (SQLException ex) {
-            LOGGER.log(Level.WARNING, "Gagal memperbarui live chat.", ex);
+            LOGGER.log(Level.WARNING, "Gagal memperbarui obrolan.", ex);
             SwingUtilities.invokeLater(() -> {
                 if (isCurrentSession(generation)) {
-                    setStatus("Live chat terputus: " + ex.getMessage());
+                    setStatus("Obrolan terputus: " + ex.getMessage());
                 }
             });
         }
@@ -649,7 +662,7 @@ final class LiveChatPetugas {
                 clip.close();
             }
             LOGGER.log(Level.WARNING,
-                    "Tidak dapat memutar suara notifikasi live chat dari "
+                    "Tidak dapat memutar suara notifikasi obrolan dari "
                     + (soundUrl == null ? soundFile.getAbsolutePath() : soundUrl), ex);
         }
     }
@@ -661,6 +674,9 @@ final class LiveChatPetugas {
         String currentUserId = userId;
         List<ChatUser> users = new ArrayList<>();
         String query = "select peers.user_id,coalesce(max(peers.user_name),peers.user_id) as user_name,"
+                + "(select max(recent.message_id) from livechat_message recent "
+                + "where (recent.sender_id=peers.user_id and recent.receiver_id=?) "
+                + "or (recent.sender_id=? and recent.receiver_id=peers.user_id)) as latest_message_id,"
                 + "(select count(*) from livechat_message unread_message "
                 + "where unread_message.sender_id=peers.user_id and unread_message.receiver_id=? "
                 + "and unread_message.read_at is null) as unread_count,"
@@ -678,13 +694,15 @@ final class LiveChatPetugas {
                 + "convert(receiver_id using utf8mb4) collate utf8mb4_unicode_ci "
                 + "from livechat_message where sender_id=?) peers "
                 + "where peers.user_id is not null and peers.user_id<>? "
-                + "group by peers.user_id order by user_name";
+                + "group by peers.user_id order by latest_message_id desc,user_name";
         try (Connection connection = getConnection();
                 PreparedStatement statement = connection.prepareStatement(query)) {
             statement.setString(1, currentUserId);
             statement.setString(2, currentUserId);
             statement.setString(3, currentUserId);
             statement.setString(4, currentUserId);
+            statement.setString(5, currentUserId);
+            statement.setString(6, currentUserId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     users.add(new ChatUser(result.getString("user_id"),
@@ -744,7 +762,7 @@ final class LiveChatPetugas {
             sendButton.setEnabled(false);
             setStatus("Pengguna tidak ditemukan.");
         } else if (!users.isEmpty()) {
-            setStatus("Pilih pengguna untuk memulai chat.");
+            setStatus("Pilih pengguna untuk memulai obrolan.");
         } else {
             setStatus("Belum ada pengguna lain yang terdaftar.");
         }
@@ -752,7 +770,7 @@ final class LiveChatPetugas {
         for (ChatUser user : users) {
             unread += user.unreadCount;
         }
-        toggleButton.setText("Live Chat (" + users.size()
+        toggleButton.setText("Obrolan (" + users.size()
                 + (unread > 0 ? ", " + unread + " baru" : "") + ")");
     }
 
@@ -802,7 +820,7 @@ final class LiveChatPetugas {
                     }
                 });
         } catch (SQLException ex) {
-            LOGGER.log(Level.WARNING, "Gagal memuat percakapan live chat.", ex);
+            LOGGER.log(Level.WARNING, "Gagal memuat percakapan obrolan.", ex);
             SwingUtilities.invokeLater(() -> {
                 if (isCurrentSession(generation) && peer.id.equals(selectedPeerId)) {
                     setStatus((afterSend
@@ -899,15 +917,15 @@ final class LiveChatPetugas {
                 }
             }
             if (body == null) {
-                LOGGER.log(Level.WARNING, "Elemen body percakapan live chat tidak ditemukan.");
+                LOGGER.log(Level.WARNING, "Elemen body percakapan obrolan tidak ditemukan.");
                 return;
             }
             document.insertBeforeEnd(body, html.toString());
             displayedMessageIds.add(message.id);
         } catch (BadLocationException ex) {
-            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
+            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan obrolan.", ex);
         } catch (IOException ex) {
-            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan live chat.", ex);
+            LOGGER.log(Level.WARNING, "Gagal menampilkan pesan obrolan.", ex);
         }
     }
 
@@ -987,7 +1005,7 @@ final class LiveChatPetugas {
                             "Gagal memperbarui daftar pengguna setelah mengirim lampiran.", ex);
                 }
             } catch (IOException | SQLException ex) {
-                LOGGER.log(Level.WARNING, "Gagal mengirim berkas live chat.", ex);
+                LOGGER.log(Level.WARNING, "Gagal mengirim berkas obrolan.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
                         attachmentButton.setEnabled(true);
@@ -1146,7 +1164,7 @@ final class LiveChatPetugas {
                     }
                 });
             } catch (IOException | SQLException ex) {
-                LOGGER.log(Level.WARNING, "Gagal mengunduh lampiran live chat.", ex);
+                LOGGER.log(Level.WARNING, "Gagal mengunduh lampiran obrolan.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation)) {
                         setStatus("Lampiran gagal diunduh: " + ex.getMessage());
@@ -1217,7 +1235,7 @@ final class LiveChatPetugas {
                     });
                 }
             } catch (SQLException ex) {
-                LOGGER.log(Level.WARNING, "Gagal mengirim pesan live chat.", ex);
+                LOGGER.log(Level.WARNING, "Gagal mengirim pesan obrolan.", ex);
                 SwingUtilities.invokeLater(() -> {
                     if (isCurrentSession(generation) && peerId.equals(selectedPeerId)) {
                         messageInput.setEnabled(true);
@@ -1240,7 +1258,7 @@ final class LiveChatPetugas {
     private Connection getConnection() throws SQLException {
         Connection connection = koneksiDB.newConnection();
         if (connection == null || connection.isClosed()) {
-            throw new SQLException("Koneksi database live chat tidak tersedia.");
+            throw new SQLException("Koneksi database obrolan tidak tersedia.");
         }
         return connection;
     }
