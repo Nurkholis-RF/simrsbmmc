@@ -838,3 +838,173 @@ ALTER TABLE `penilaian_terapi_wicara`
   ADD COLUMN IF NOT EXISTS `id_observation_td` varchar(40) DEFAULT '',
   ADD COLUMN IF NOT EXISTS `id_observation_tindak_lanjut` varchar(40) DEFAULT '';
 
+-- PCRA/ICRA monitoring schedules and reminder permissions from upstream f118721.
+CREATE TABLE IF NOT EXISTS `pcra_icra_jadwal_monitoring_infeksi` (
+  `kode_kewaspadaan` varchar(3) NOT NULL,
+  `interval_hari` int(11) NOT NULL,
+  PRIMARY KEY (`kode_kewaspadaan`),
+  CONSTRAINT `pcra_icra_jadwal_monitoring_infeksi_ibfk_1`
+    FOREIGN KEY (`kode_kewaspadaan`) REFERENCES `pcra_icra_kelas_kewaspadaan` (`kode_kewaspadaan`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+CREATE TABLE IF NOT EXISTS `pcra_icra_jadwal_monitoring_konstruksi` (
+  `kode_kelas` varchar(3) NOT NULL,
+  `interval_hari` int(11) NOT NULL,
+  PRIMARY KEY (`kode_kelas`),
+  CONSTRAINT `pcra_icra_jadwal_monitoring_konstruksi_ibfk_1`
+    FOREIGN KEY (`kode_kelas`) REFERENCES `pcra_icra_kelas_risiko_pencegahan` (`kode_kelas`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+INSERT IGNORE INTO `pcra_icra_jadwal_monitoring_infeksi` (`kode_kewaspadaan`, `interval_hari`)
+SELECT `kode_kewaspadaan`,
+       CASE `kode_kewaspadaan` WHEN 'K01' THEN 7 WHEN 'K02' THEN 4 END
+FROM `pcra_icra_kelas_kewaspadaan`
+WHERE `kode_kewaspadaan` IN ('K01', 'K02');
+
+INSERT IGNORE INTO `pcra_icra_jadwal_monitoring_konstruksi` (`kode_kelas`, `interval_hari`)
+SELECT `kode_kelas`,
+       CASE `kode_kelas` WHEN 'R02' THEN 7 WHEN 'R03' THEN 5 WHEN 'R04' THEN 3 END
+FROM `pcra_icra_kelas_risiko_pencegahan`
+WHERE `kode_kelas` IN ('R02', 'R03', 'R04');
+
+ALTER TABLE `user`
+  ADD COLUMN IF NOT EXISTS `pcra_icra_jadwal_monitoring_konstruksi` enum('true','false') NOT NULL DEFAULT 'false',
+  ADD COLUMN IF NOT EXISTS `pcra_icra_jadwal_monitoring_infeksi` enum('true','false') NOT NULL DEFAULT 'false',
+  ADD COLUMN IF NOT EXISTS `pcra_icra_pengingat_monitoring_konstruksi` enum('true','false') NOT NULL DEFAULT 'false',
+  ADD COLUMN IF NOT EXISTS `pcra_icra_pengingat_monitoring_infeksi` enum('true','false') NOT NULL DEFAULT 'false';
+
+-- Keep existing FHIR IDs while migrating the medical-record fields to Communication.
+ALTER TABLE `penilaian_medis_ralan_gawat_darurat_psikiatri`
+  ADD COLUMN IF NOT EXISTS `id_communication_edukasi` varchar(40) DEFAULT '';
+
+ALTER TABLE `penilaian_medis_ralan_mata`
+  ADD COLUMN IF NOT EXISTS `id_careplan_terapi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_composition` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosisbdg` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_alergi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_anamnesis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_bb` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_cc` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_coa` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_con` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_cornea` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_fundus` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_keadaan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_keluhan_utama` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_lensa` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_makula` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_mbo` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nadi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nyeri` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_pal` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_papil` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_pemeriksaan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_penunjang` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_permasalahan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_pupil` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_retina` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpd` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpo` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rps` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rr` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_suhu` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_td` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tes` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tindakan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tio` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_visus` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_communication_edukasi` varchar(40) DEFAULT '';
+
+ALTER TABLE `penilaian_medis_ralan_penyakit_dalam`
+  ADD COLUMN IF NOT EXISTS `id_careplan_terapi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_composition` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosis2` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_alergi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_anamnesis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_bb` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_fisik` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_gcs` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_keadaan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_keluhan_utama` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_lainnya` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nadi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nyeri` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_penunjang` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_permasalahan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpd` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpo` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rps` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rr` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_suhu` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_td` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tindakan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_communication_edukasi` varchar(40) DEFAULT '';
+
+ALTER TABLE `penilaian_medis_ralan_tht`
+  ADD COLUMN IF NOT EXISTS `id_careplan_tatalaksana` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_composition` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_condition_diagnosis_banding` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_alergi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_anamnesis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_bb` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_keluhan_utama` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_kondisi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_lab` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_lokalis` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nadi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_nyeri` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_penunjang` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_permasalahan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rad` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpd` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rpo` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rps` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_rr` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_status_nutrisi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_suhu` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tb` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_td` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_terapi` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tes_pendengaran` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_observation_tindakan` varchar(40) DEFAULT '',
+  ADD COLUMN IF NOT EXISTS `id_communication_edukasi` varchar(40) DEFAULT '';
+
+SET @copy_education_id_sql = IF(
+  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penilaian_medis_ralan_gawat_darurat_psikiatri' AND column_name = 'id_observation_edukasi'),
+  'UPDATE `penilaian_medis_ralan_gawat_darurat_psikiatri` SET `id_communication_edukasi` = `id_observation_edukasi` WHERE (`id_communication_edukasi` IS NULL OR LENGTH(`id_communication_edukasi`) = 0) AND `id_observation_edukasi` IS NOT NULL AND LENGTH(`id_observation_edukasi`) > 0',
+  'SET @copy_education_id_noop = 1'
+);
+PREPARE copy_education_id_stmt FROM @copy_education_id_sql;
+EXECUTE copy_education_id_stmt;
+DEALLOCATE PREPARE copy_education_id_stmt;
+
+SET @copy_education_id_sql = IF(
+  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penilaian_medis_ralan_mata' AND column_name = 'id_observation_edukasi'),
+  'UPDATE `penilaian_medis_ralan_mata` SET `id_communication_edukasi` = `id_observation_edukasi` WHERE (`id_communication_edukasi` IS NULL OR LENGTH(`id_communication_edukasi`) = 0) AND `id_observation_edukasi` IS NOT NULL AND LENGTH(`id_observation_edukasi`) > 0',
+  'SET @copy_education_id_noop = 1'
+);
+PREPARE copy_education_id_stmt FROM @copy_education_id_sql;
+EXECUTE copy_education_id_stmt;
+DEALLOCATE PREPARE copy_education_id_stmt;
+
+SET @copy_education_id_sql = IF(
+  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penilaian_medis_ralan_penyakit_dalam' AND column_name = 'id_observation_edukasi'),
+  'UPDATE `penilaian_medis_ralan_penyakit_dalam` SET `id_communication_edukasi` = `id_observation_edukasi` WHERE (`id_communication_edukasi` IS NULL OR LENGTH(`id_communication_edukasi`) = 0) AND `id_observation_edukasi` IS NOT NULL AND LENGTH(`id_observation_edukasi`) > 0',
+  'SET @copy_education_id_noop = 1'
+);
+PREPARE copy_education_id_stmt FROM @copy_education_id_sql;
+EXECUTE copy_education_id_stmt;
+DEALLOCATE PREPARE copy_education_id_stmt;
+
+SET @copy_education_id_sql = IF(
+  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'penilaian_medis_ralan_tht' AND column_name = 'id_observation_edukasi'),
+  'UPDATE `penilaian_medis_ralan_tht` SET `id_communication_edukasi` = `id_observation_edukasi` WHERE (`id_communication_edukasi` IS NULL OR LENGTH(`id_communication_edukasi`) = 0) AND `id_observation_edukasi` IS NOT NULL AND LENGTH(`id_observation_edukasi`) > 0',
+  'SET @copy_education_id_noop = 1'
+);
+PREPARE copy_education_id_stmt FROM @copy_education_id_sql;
+EXECUTE copy_education_id_stmt;
+DEALLOCATE PREPARE copy_education_id_stmt;
+

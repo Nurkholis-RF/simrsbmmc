@@ -270,7 +270,9 @@ public final class akses {
             profil_ringkas_rawat_jalan=false,hasil_usg_testis=false,hasil_usg_kepala=false,hasil_usg_mammae=false,hasil_spirometri=false,
             surat_pernyataan_bersedia_dirujuk=false,surat_kesediaan_menunggu_igd=false,penilaian_awal_medis_gigi_mulut=false,laporan_meso=false,
             pcra_icra_kelas_kewaspadaan=false,pcra_icra_matriks_kelas_kewaspadaan=false,pcra_icra_pengkajian_risiko_infeksi=false,
-            pcra_icra_item_monitoring=false,pcra_icra_monitoring=false,ssrme_chl=false,ssrme_shl=false;
+            pcra_icra_item_monitoring=false,pcra_icra_monitoring=false,pcra_icra_jadwal_monitoring_konstruksi=false,
+            pcra_icra_jadwal_monitoring_infeksi=false,pcra_icra_pengingat_monitoring_konstruksi=false,
+            pcra_icra_pengingat_monitoring_infeksi=false,ssrme_chl=false,ssrme_shl=false;
     
     public static void setData(String user, String pass) {
         try {        
@@ -1535,6 +1537,10 @@ public final class akses {
                         akses.pcra_icra_pengkajian_risiko_infeksi=true;
                         akses.pcra_icra_item_monitoring=true;
                         akses.pcra_icra_monitoring=true;
+                        akses.pcra_icra_jadwal_monitoring_konstruksi=true;
+                        akses.pcra_icra_jadwal_monitoring_infeksi=true;
+                        akses.pcra_icra_pengingat_monitoring_konstruksi=true;
+                        akses.pcra_icra_pengingat_monitoring_infeksi=true;
                         akses.ssrme_chl=true;
                         akses.ssrme_shl=true;
                     }else if(rs2.getRow()>=1){   
@@ -2785,6 +2791,10 @@ public final class akses {
                         akses.pcra_icra_pengkajian_risiko_infeksi=rs2.getBoolean("pcra_icra_pengkajian_risiko_infeksi");
                         akses.pcra_icra_item_monitoring=rs2.getBoolean("pcra_icra_item_monitoring");
                         akses.pcra_icra_monitoring=rs2.getBoolean("pcra_icra_monitoring");
+                        akses.pcra_icra_jadwal_monitoring_konstruksi=rs2.getBoolean("pcra_icra_jadwal_monitoring_konstruksi");
+                        akses.pcra_icra_jadwal_monitoring_infeksi=rs2.getBoolean("pcra_icra_jadwal_monitoring_infeksi");
+                        akses.pcra_icra_pengingat_monitoring_konstruksi=rs2.getBoolean("pcra_icra_pengingat_monitoring_konstruksi");
+                        akses.pcra_icra_pengingat_monitoring_infeksi=rs2.getBoolean("pcra_icra_pengingat_monitoring_infeksi");
                         akses.ssrme_chl=rs2.getBoolean("ssrme_chl");
                         akses.ssrme_shl=rs2.getBoolean("ssrme_shl");
                     }else if((rs.getRow()==0)&&(rs2.getRow()==0)){
@@ -4057,6 +4067,10 @@ public final class akses {
         akses.pcra_icra_pengkajian_risiko_infeksi=false;
         akses.pcra_icra_item_monitoring=false;
         akses.pcra_icra_monitoring=false;
+        akses.pcra_icra_jadwal_monitoring_konstruksi=false;
+        akses.pcra_icra_jadwal_monitoring_infeksi=false;
+        akses.pcra_icra_pengingat_monitoring_konstruksi=false;
+        akses.pcra_icra_pengingat_monitoring_infeksi=false;
         akses.ssrme_chl=false;
         akses.ssrme_shl=false;
     }
@@ -5346,6 +5360,10 @@ public final class akses {
     public static boolean getpcra_icra_pengkajian_risiko_infeksi(){return akses.pcra_icra_pengkajian_risiko_infeksi;}
     public static boolean getpcra_icra_item_monitoring(){return akses.pcra_icra_item_monitoring;}
     public static boolean getpcra_icra_monitoring(){return akses.pcra_icra_monitoring;}
+    public static boolean getpcra_icra_jadwal_monitoring_konstruksi(){return akses.pcra_icra_jadwal_monitoring_konstruksi;}
+    public static boolean getpcra_icra_jadwal_monitoring_infeksi(){return akses.pcra_icra_jadwal_monitoring_infeksi;}
+    public static boolean getpcra_icra_pengingat_monitoring_konstruksi(){return akses.pcra_icra_pengingat_monitoring_konstruksi;}
+    public static boolean getpcra_icra_pengingat_monitoring_infeksi(){return akses.pcra_icra_pengingat_monitoring_infeksi;}
     public static boolean getssrme_chl(){return akses.ssrme_chl;}
     public static boolean getssrme_shl(){return akses.ssrme_shl;}
 }   

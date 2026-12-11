@@ -302,7 +302,8 @@ public class DlgUser extends javax.swing.JDialog {
                 "[M]Hasil USG Kepala","[M]Hasil USG Mammae","[M]Hasil Pemeriksaan Spirometri","[P]Surat Pernyataan Bersedia Dirujuk","[P]Surat Pernyataan Bersedia Menunggu Di IGD/UGD",
                 "[M]Pengkajian Awal Medis Ralan Gigi","Laporan Monitoring Efek Samping Obat","[R]Kelas Kewaspadaan ICRA","[R]Matriks Kelas Kewaspadaan ICRA",
                 "[R]Pengkajian Risiko Pengendalian Infeksi/ICRA","[R]Item Monitoring ICRA","[R]Monitoring Pengendalian Infeksi/ICRA","[L]Kirim Satu Sehat Klaim",
-                "[L]SSRME CHLink (Persetujuan RME Satu Sehat)","[L]SSRME SHLink (Riwayat Perawatan Satu Sehat)","[L]Mapping Practitioner Satu Sehat","[L]Klaim IDRG"
+                "[L]SSRME CHLink (Persetujuan RME Satu Sehat)","[L]SSRME SHLink (Riwayat Perawatan Satu Sehat)","[L]Mapping Practitioner Satu Sehat","[L]Klaim IDRG",
+                "[R]Jadwal Monitoring PCRA","[R]Jadwal Monitoring ICRA","[R]Pengingat Monitoring PCRA","[R]Pengingat Monitoring ICRA"
         };
         
         tabMode=new DefaultTableModel(null,row){
@@ -629,7 +630,8 @@ public class DlgUser extends javax.swing.JDialog {
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, 
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, 
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class,
-                java.lang.Boolean.class
+                java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class,
+                java.lang.Boolean.class, java.lang.Boolean.class
              };
              @Override
              public Class getColumnClass(int columnIndex) {
@@ -4199,7 +4201,7 @@ public class DlgUser extends javax.swing.JDialog {
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
                     "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false',"+
-                    "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false'","User")==true){
+                    "'false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false','false'","User")==true){
                 tabMode.addRow(new Object[]{
                     TKd.getText(),TNmUser.getText(),Jabatan.getText(),TPass.getText(),false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
@@ -4231,7 +4233,7 @@ public class DlgUser extends javax.swing.JDialog {
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
                     false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,
-                    false,false,false,false
+                    false,false,false,false,false,false,false,false
                 });
                 emptTeks();
                 LCount.setText(""+tabMode.getRowCount());
@@ -5525,7 +5527,11 @@ public class DlgUser extends javax.swing.JDialog {
                     "ssrme_chl='"+tbUser.getValueAt(i,1243).toString()+"',"+
                     "ssrme_shl='"+tbUser.getValueAt(i,1244).toString()+"',"+
                     "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(i,1245).toString()+"',"+
-                    "idrg_klaim='"+tbUser.getValueAt(i,1246).toString()+"'")==true){
+                    "idrg_klaim='"+tbUser.getValueAt(i,1246).toString()+"',"+
+                    "pcra_icra_jadwal_monitoring_konstruksi='"+tbUser.getValueAt(i,1247).toString()+"',"+
+                    "pcra_icra_jadwal_monitoring_infeksi='"+tbUser.getValueAt(i,1248).toString()+"',"+
+                    "pcra_icra_pengingat_monitoring_konstruksi='"+tbUser.getValueAt(i,1249).toString()+"',"+
+                    "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(i,1250).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -7220,7 +7226,11 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "ssrme_chl='"+tbUser.getValueAt(barisdicopy,1243).toString()+"',"+
                                         "ssrme_shl='"+tbUser.getValueAt(barisdicopy,1244).toString()+"',"+
                                         "satu_sehat_mapping_practitioner='"+tbUser.getValueAt(barisdicopy,1245).toString()+"',"+
-                                        "idrg_klaim='"+tbUser.getValueAt(barisdicopy,1246).toString()+"'")) {
+                                        "idrg_klaim='"+tbUser.getValueAt(barisdicopy,1246).toString()+"',"+
+                                        "pcra_icra_jadwal_monitoring_konstruksi='"+tbUser.getValueAt(barisdicopy,1247).toString()+"',"+
+                                        "pcra_icra_jadwal_monitoring_infeksi='"+tbUser.getValueAt(barisdicopy,1248).toString()+"',"+
+                                        "pcra_icra_pengingat_monitoring_konstruksi='"+tbUser.getValueAt(barisdicopy,1249).toString()+"',"+
+                                        "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(barisdicopy,1250).toString()+"'")) {
                                     copiedCount++;
                                 }
                             }
@@ -7570,7 +7580,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.hasil_persalinan_tolac,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor,user.profil_ringkas_rawat_jalan,user.hasil_usg_testis,"+
                             "user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_pernyataan_bersedia_dirujuk,user.surat_kesediaan_menunggu_igd,user.penilaian_awal_medis_gigi_mulut,"+
                             "user.laporan_meso,user.pcra_icra_kelas_kewaspadaan,user.pcra_icra_matriks_kelas_kewaspadaan,user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,"+
-                            "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner,user.idrg_klaim from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner,user.idrg_klaim,"+
+                            "user.pcra_icra_jadwal_monitoring_konstruksi,user.pcra_icra_jadwal_monitoring_infeksi,user.pcra_icra_pengingat_monitoring_konstruksi,user.pcra_icra_pengingat_monitoring_infeksi from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8831,7 +8842,11 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("ssrme_chl"),
                                            rs.getBoolean("ssrme_shl"),
                                            rs.getBoolean("satu_sehat_mapping_practitioner"),
-                                           rs.getBoolean("idrg_klaim")
+                                           rs.getBoolean("idrg_klaim"),
+                                           rs.getBoolean("pcra_icra_jadwal_monitoring_konstruksi"),
+                                           rs.getBoolean("pcra_icra_jadwal_monitoring_infeksi"),
+                                           rs.getBoolean("pcra_icra_pengingat_monitoring_konstruksi"),
+                                           rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi")
                                         });
                                     }   
                                 } catch (Exception e) {
@@ -10080,7 +10095,11 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("ssrme_chl"),
                                        rs.getBoolean("ssrme_shl"),
                                        rs.getBoolean("satu_sehat_mapping_practitioner"),
-                                       rs.getBoolean("idrg_klaim")
+                                       rs.getBoolean("idrg_klaim"),
+                                       rs.getBoolean("pcra_icra_jadwal_monitoring_konstruksi"),
+                                       rs.getBoolean("pcra_icra_jadwal_monitoring_infeksi"),
+                                       rs.getBoolean("pcra_icra_pengingat_monitoring_konstruksi"),
+                                       rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi")
                                     });
                                 }                                             
                              }

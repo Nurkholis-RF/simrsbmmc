@@ -838,8 +838,8 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                 "order by pcra_icra_pengkajian_risiko_prakonstruksi.tanggal_pengkajian,pcra_icra_pengkajian_risiko_prakonstruksi.no_pcra"
             );
             try {
-                ps.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+""));
-                ps.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+""));
+                ps.setString(1,Valid.SetTgl(Tgl1.getSelectedItem()+"")+" 00:00:00");
+                ps.setString(2,Valid.SetTgl(Tgl2.getSelectedItem()+"")+" 23:59:59");
                 ps.setString(3,"%"+TCari.getText().trim()+"%");
                 ps.setString(4,"%"+TCari.getText().trim()+"%");
                 ps.setString(5,"%"+TCari.getText().trim()+"%");
@@ -1377,10 +1377,6 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                                 htmlContent.append(
                                     "</table></td></tr>"
                                 );
-                            }else{
-                                htmlContent.append(
-                                    "<tr class='isi'><td valign='top' width='20%'>Monitoring PCRA</td><td valign='top' width='1%' align='center'>:</td><td valign='top' width='79%'>Belum ada data</td></tr>"
-                                );
                             }
                         } catch (Exception e) {
                             System.out.println("Notif : "+e);
@@ -1484,10 +1480,6 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                                 }while(rs3.next());
                                 htmlContent.append(
                                     "</table></td></tr>"
-                                );
-                            }else{
-                                htmlContent.append(
-                                    "<tr class='isi'><td valign='top' width='20%'>Evaluasi PCRA</td><td valign='top' width='1%' align='center'>:</td><td valign='top' width='79%'>Belum ada data</td></tr>"
                                 );
                             }
                         } catch (Exception e) {
@@ -1783,10 +1775,6 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                                             htmlContent.append(
                                                 "</table></td></tr>"
                                             );
-                                        }else{
-                                            htmlContent.append(
-                                                "<tr class='isi'><td valign='top' width='20%'>Monitoring ICRA</td><td valign='top' width='1%' align='center'>:</td><td valign='top' width='79%'>Belum ada data</td></tr>"
-                                            );
                                         }
                                     } catch (Exception e) {
                                         System.out.println("Notif : "+e);
@@ -1900,10 +1888,6 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                                             htmlContent.append(
                                                 "</table></td></tr>"
                                             );
-                                        }else{
-                                            htmlContent.append(
-                                                "<tr class='isi'><td valign='top' width='20%'>Evaluasi ICRA</td><td valign='top' width='1%' align='center'>:</td><td valign='top' width='79%'>Belum ada data</td></tr>"
-                                            );
                                         }
                                     } catch (Exception e) {
                                         System.out.println("Notif : "+e);
@@ -1916,10 +1900,6 @@ public final class PCRAICRARekapStatusProyek extends javax.swing.JDialog {
                                         }
                                     }
                                 }while(rs3.next());
-                            }else{
-                                htmlContent.append(
-                                    "<tr class='isi'><td valign='top' width='20%'>Pengkajian ICRA</td><td valign='top' width='1%' align='center'>:</td><td valign='top' width='79%'>Belum ada data</td></tr>"
-                                );
                             }
                         } catch (Exception e) {
                             System.out.println("Notif : "+e);
