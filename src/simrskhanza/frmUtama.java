@@ -491,7 +491,6 @@ import bridging.SatuSehatKirimCondition;
 import bridging.SatuSehatKirimDiagnosticReportLabMB;
 import bridging.SatuSehatKirimDiagnosticReportLabPK;
 import bridging.SatuSehatKirimDiagnosticReportRadiologi;
-import bridging.SatuSehatKirimDiet;
 import bridging.SatuSehatKirimEncounter;
 import bridging.SatuSehatKirimMedication;
 import bridging.SatuSehatKirimMedicationDispense;
@@ -528,6 +527,8 @@ import bridging.SmartKlaimBPJSKirimFHIR;
 import bridging.SmartKlaimBPJSMappingPenyakit;
 import bridging.SmartKlaimBPJSMappingProsedur;
 import satusehatklaim.SatuSehatBundle;
+import satusehatklaim.SatuSehatKirimNutritionOrder;
+import satusehatklaim.SatuSehatMapingDiet;
 import satusehatrme.SatuSehatMappingPractitioner;
 import satusehatklaim.SatuSehatMappingSegmenPeserta;
 import satusehatklaim.SatuSehatMonitorKlaim;
@@ -21311,7 +21312,19 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         isTutup();
         DlgHome.dispose();
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-        SatuSehatKirimDiet aplikasi=new SatuSehatKirimDiet(this,false);
+        SatuSehatKirimNutritionOrder aplikasi=new SatuSehatKirimNutritionOrder(this,false);
+        aplikasi.isCek();
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
+    private void btnMappingDietSatuSehatActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        SatuSehatMapingDiet aplikasi=new SatuSehatMapingDiet(this,false);
         aplikasi.isCek();
         aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
         aplikasi.setLocationRelativeTo(PanelUtama);
@@ -24164,6 +24177,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private usu.widget.glass.PanelGlass PanelWall;
     private widget.panelGlass Panelmenu;
     private widget.TextBox TCari;
+    private widget.ButtonBig btnMappingDietSatuSehat;
     private widget.ButtonBig btnAdmin;
     private widget.ButtonBig btnAkunPiutang;
     private widget.ButtonBig btnAnalisaKamar;
@@ -28317,6 +28331,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
             
             if(akses.getsatu_sehat_kirim_diet()==true){
                 Panelmenu.add(btnKirimDietSatuSehat);
+                jmlmenu++;
+            }
+
+            if(akses.getsatu_sehat_kirim_diet()==true){
+                Panelmenu.add(btnMappingDietSatuSehat);
                 jmlmenu++;
             }
             
@@ -34405,6 +34424,11 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         
         if(akses.getsatu_sehat_kirim_diet()==true){
             Panelmenu.add(btnKirimDietSatuSehat);
+            jmlmenu++;
+        }
+
+        if(akses.getsatu_sehat_kirim_diet()==true){
+            Panelmenu.add(btnMappingDietSatuSehat);
             jmlmenu++;
         }
         
@@ -41834,6 +41858,13 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 jmlmenu++;
             }                
         }
+
+        if(akses.getsatu_sehat_kirim_diet()==true){
+            if(btnMappingDietSatuSehat.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnMappingDietSatuSehat);
+                jmlmenu++;
+            }
+        }
         
         if(akses.getsatu_sehat_kirim_clinicalimpression()==true){
             if(btnKirimClinicalImpressionSatuSehat.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
@@ -45769,7 +45800,26 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         dialogAktifSebelumnya = null;
     }
 
+    private void initSatuSehatDietButtons() {
+        btnKirimDietSatuSehat = new widget.ButtonBig();
+        btnKirimDietSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
+        btnKirimDietSatuSehat.setText("Kirim NutritionOrder Satu Sehat");
+        btnKirimDietSatuSehat.setIconTextGap(0);
+        btnKirimDietSatuSehat.setName("btnKirimDietSatuSehat");
+        btnKirimDietSatuSehat.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnKirimDietSatuSehat.addActionListener(this::btnKirimDietSatuSehatActionPerformed);
+
+        btnMappingDietSatuSehat = new widget.ButtonBig();
+        btnMappingDietSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
+        btnMappingDietSatuSehat.setText("Mapping Diet Satu Sehat");
+        btnMappingDietSatuSehat.setIconTextGap(0);
+        btnMappingDietSatuSehat.setName("btnMappingDietSatuSehat");
+        btnMappingDietSatuSehat.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnMappingDietSatuSehat.addActionListener(this::btnMappingDietSatuSehatActionPerformed);
+    }
+
     private void initKhanza() {
+        initSatuSehatDietButtons();
         btnKategoriPerpustakaan = new widget.ButtonBig();
         btnKategoriPerpustakaan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/iconfinder_document-open_118911.png")));
         btnKategoriPerpustakaan.setText("Kategori Koleksi");
@@ -50196,14 +50246,6 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnHasilPemeriksaanECHO.setName("btnHasilPemeriksaanECHO"); 
         btnHasilPemeriksaanECHO.setPreferredSize(new java.awt.Dimension(200, 90));
         btnHasilPemeriksaanECHO.addActionListener(this::btnHasilPemeriksaanECHOActionPerformed);
-        
-        btnKirimDietSatuSehat = new widget.ButtonBig();
-        btnKirimDietSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
-        btnKirimDietSatuSehat.setText("Kirim Diet Satu Sehat");
-        btnKirimDietSatuSehat.setIconTextGap(0);
-        btnKirimDietSatuSehat.setName("btnKirimDietSatuSehat"); 
-        btnKirimDietSatuSehat.setPreferredSize(new java.awt.Dimension(200, 90));
-        btnKirimDietSatuSehat.addActionListener(this::btnKirimDietSatuSehatActionPerformed);
         
         btnMappingObatSatuSehat = new widget.ButtonBig();
         btnMappingObatSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));

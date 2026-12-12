@@ -4,7 +4,6 @@
  */
 
 package satusehatklaim;
-import com.fasterxml.jackson.databind.JsonNode;
 import fungsi.WarnaTable;
 import fungsi.batasInput;
 import fungsi.koneksiDB;
@@ -26,7 +25,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JOptionPane;
-import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
@@ -741,7 +739,49 @@ public final class SatuSehatMapingDiet extends javax.swing.JDialog {
     }//GEN-LAST:event_formWindowOpened
 
     private void btnBarang1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBarang1ActionPerformed
-        pilihSnomed();
+        SatuSehatReferensiNutritionOrder referensi =
+                new SatuSehatReferensiNutritionOrder(null, false);
+        referensi.addWindowListener(new WindowListener() {
+            @Override
+            public void windowOpened(WindowEvent e) {}
+            @Override
+            public void windowClosing(WindowEvent e) {}
+            @Override
+            public void windowClosed(WindowEvent e) {
+                if (referensi.getTable().getSelectedRow() != -1) {
+                    int row = referensi.getTable().convertRowIndexToModel(
+                            referensi.getTable().getSelectedRow());
+                    Code.setText(referensi.getTable().getModel().getValueAt(row, 0).toString());
+                    Display.setText(referensi.getTable().getModel().getValueAt(row, 1).toString());
+                    TindakanSystem.setText(
+                            referensi.getTable().getModel().getValueAt(row, 2).toString());
+                }
+                btnBarang.requestFocus();
+            }
+            @Override
+            public void windowIconified(WindowEvent e) {}
+            @Override
+            public void windowDeiconified(WindowEvent e) {}
+            @Override
+            public void windowActivated(WindowEvent e) {}
+            @Override
+            public void windowDeactivated(WindowEvent e) {}
+        });
+        referensi.getTable().addKeyListener(new KeyListener() {
+            @Override
+            public void keyTyped(KeyEvent e) {}
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) {
+                    referensi.dispose();
+                }
+            }
+            @Override
+            public void keyReleased(KeyEvent e) {}
+        });
+        referensi.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+        referensi.setLocationRelativeTo(internalFrame1);
+        referensi.setVisible(true);
     }//GEN-LAST:event_btnBarang1ActionPerformed
 
     private void btnBarang1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnBarang1KeyPressed
@@ -754,65 +794,6 @@ public final class SatuSehatMapingDiet extends javax.swing.JDialog {
     private void CodeKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_CodeKeyPressed
         Valid.pindah(evt, TCari, TindakanSystem);
     }//GEN-LAST:event_CodeKeyPressed
-
-    private void pilihSnomed() {
-        if(ceksukses){
-            JOptionPane.showMessageDialog(this,"Tunggu proses pencarian data selesai terlebih dahulu.");
-            return;
-        }
-        String keyword=JOptionPane.showInputDialog(this,"Masukkan kata kunci konsep SNOMED untuk diet:");
-        if(keyword==null || keyword.trim().isEmpty()){
-            return;
-        }
-        runBackground(() -> {
-            ApiSNOMED_v2.SnomedSearchResult hasil=new ApiSNOMED_v2().searchSnomedConcepts(keyword,50,0);
-            SwingUtilities.invokeLater(() -> {
-                if(!isDisplayable()){
-                    return;
-                }
-                if(!hasil.isSuccess()){
-                    JOptionPane.showMessageDialog(this,"Pencarian SNOMED gagal.\n"+hasil.getErrorMessage());
-                    return;
-                }
-                if(hasil.getConcepts()==null || hasil.getConcepts().size()==0){
-                    JOptionPane.showMessageDialog(this,"Tidak ada konsep SNOMED untuk kata kunci tersebut.");
-                    return;
-                }
-                DefaultTableModel model=new DefaultTableModel(new Object[]{"Code","Display","System"},0){
-                    @Override
-                    public boolean isCellEditable(int rowIndex, int columnIndex){
-                        return false;
-                    }
-                };
-                for(JsonNode konsep:hasil.getConcepts()){
-                    String system=konsep.path("system").asText();
-                    if(system.isEmpty()){
-                        system=SNOMED_SYSTEM;
-                    }
-                    model.addRow(new Object[]{
-                        konsep.path("code").asText(),
-                        konsep.path("display").asText(),
-                        system
-                    });
-                }
-                JTable tabel=new JTable(model);
-                tabel.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-                tabel.setAutoCreateRowSorter(true);
-                tabel.setPreferredScrollableViewportSize(new Dimension(560,280));
-                int pilihan=JOptionPane.showConfirmDialog(this,new JScrollPane(tabel),
-                        "Pilih konsep SNOMED",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
-                int baris=tabel.getSelectedRow();
-                if(pilihan==JOptionPane.OK_OPTION && baris<0){
-                    JOptionPane.showMessageDialog(this,"Pilih salah satu konsep SNOMED terlebih dahulu.");
-                }else if(pilihan==JOptionPane.OK_OPTION){
-                    baris=tabel.convertRowIndexToModel(baris);
-                    Code.setText(model.getValueAt(baris,0).toString());
-                    Display.setText(model.getValueAt(baris,1).toString());
-                    TindakanSystem.setText(SNOMED_SYSTEM);
-                }
-            });
-        });
-    }
 
     /**
     * @param args the command line arguments
@@ -924,10 +905,10 @@ public final class SatuSehatMapingDiet extends javax.swing.JDialog {
     }
     
     public void isCek(){
-        BtnSimpan.setEnabled(akses.getsatu_sehat_mapping_lab());
-        BtnHapus.setEnabled(akses.getsatu_sehat_mapping_lab());
-        BtnEdit.setEnabled(akses.getsatu_sehat_mapping_lab());
-        BtnPrint.setEnabled(akses.getsatu_sehat_mapping_lab());
+        BtnSimpan.setEnabled(akses.getsatu_sehat_kirim_diet());
+        BtnHapus.setEnabled(akses.getsatu_sehat_kirim_diet());
+        BtnEdit.setEnabled(akses.getsatu_sehat_kirim_diet());
+        BtnPrint.setEnabled(akses.getsatu_sehat_kirim_diet());
     }
     
     public JTable getTable(){

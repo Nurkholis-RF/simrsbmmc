@@ -551,7 +551,7 @@ public final class PreviewKartu {
         reg("NutritionOrder", "Pemberian Diet",
                 L(f("DIBUAT OLEH", "orderer.display", "text"),
                   f("TANGGAL DOKUMEN", "dateTime", "dateChip"), f("STATUS", "status", "badge")),
-                L(f("PASIEN", "patient.display", "text"),
+                L(f("PASIEN", "subject.display", "text"),
                   f("JENIS DIET (SNOMED)", "oralDiet.type[0].coding[0].code", "chip"),
                   f("NAMA DIET", "oralDiet.type[0].text", "text"),
                   f("WAKTU MAKAN", "oralDiet.schedule[0].repeat.timeOfDay[0]", "text"),

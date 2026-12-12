@@ -846,8 +846,8 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         panelRail.add(BtnResEkg);
 
         BtnResDiet.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
-        BtnResDiet.setText("Diet");
-        BtnResDiet.setToolTipText("Preview Diet (build lokal, tanpa kirim)");
+        BtnResDiet.setText("NutritionOrder");
+        BtnResDiet.setToolTipText("Preview NutritionOrder (build lokal, tanpa kirim)");
         BtnResDiet.setFocusable(false);
         BtnResDiet.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         BtnResDiet.setName("BtnResDiet"); // NOI18N
@@ -1934,13 +1934,13 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Berkas DICOM : " + e);
         }
 
-        // Diet: NutritionOrder per waktu makan (chunked).
+        // NutritionOrder per waktu makan.
         // Self-skip bila tidak ada detail_beri_diet / belum dipetakan satu_sehat_mapping_diet.
-        logProgres("Diet");
+        logProgres("NutritionOrder");
         try {
             diet.kirim(noRawat, tbObat.getValueAt(row,15).toString());
         } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Diet : " + e);
+            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim NutritionOrder : " + e);
         }
 
         // Prognosis (ClinicalImpression.prognosisCodeableConcept SNOMED).
@@ -3240,7 +3240,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         "Triase IGD", "Resume Medis Ranap", "Resume Medis Rajal", "Laporan Persalinan",
         "Family History", "Laporan Operasi", "Laporan Anestesi", "Pre-Anestesi",
         "Skrining TBC", "Obat", "Lab", "Radiologi", "Laporan Echo", "Laporan ESWL",
-        "Laporan USG", "Laporan EKG", "Diet", "Prognosa", "Telaah Farmasi", "Goal",
+        "Laporan USG", "Laporan EKG", "NutritionOrder", "Prognosa", "Telaah Farmasi", "Goal",
         "Risk Assessment", "Alkes", "Billing", "Obat Kronis", "Rencana Kontrol"
     };
 
@@ -3470,7 +3470,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             case "Laporan ESWL":         return laporanEswl.bangun(k.noRawat, enc);
             case "Laporan USG":          return laporanUsg.bangun(k.noRawat, enc);
             case "Laporan EKG":          return laporanEkg.bangun(k.noRawat, enc);
-            case "Diet":                 return diet.bangun(k.noRawat, enc);
+            case "NutritionOrder":       return diet.bangun(k.noRawat, enc);
             case "Prognosa":             return prognosa.bangun(k.noRawat, enc);
             case "Telaah Farmasi":       return telaahFarmasi.bangun(k.noRawat, enc);
             case "Goal":                 return goal.bangun(k.noRawat, enc);
