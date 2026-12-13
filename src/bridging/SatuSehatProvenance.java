@@ -73,15 +73,12 @@ public class SatuSehatProvenance {
         } catch (Exception e) {
             System.out.println("Notifikasi Provenance : " + e);
         }
-        try {
-            java.sql.PreparedStatement ps = koneksiDB.condb().prepareStatement(
+        try (java.sql.PreparedStatement ps = koneksiDB.condb().prepareStatement(
                     "select nama_instansi from setting");
-            java.sql.ResultSet rs = ps.executeQuery();
+             java.sql.ResultSet rs = ps.executeQuery()) {
             if (rs.next()) {
                 namaOrg = rs.getString(1) == null ? "" : rs.getString(1);
             }
-            rs.close();
-            ps.close();
         } catch (Exception e) {
             System.out.println("Notifikasi Provenance namaOrg : " + e);
         }

@@ -76,11 +76,10 @@ public class grafikresepterbanyak extends JDialog {
           String series2 = "Nilai Barang(Rp)";
           DecimalFormat df2 = new DecimalFormat("###,###,###,###,###,###,###"); 
 
-            try {
-                Statement stat = koneksiDB.condb().createStatement();
+            try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery(
                         "SELECT databarang.nama_brng,sum(detail_pemberian_obat.jml),sum(detail_pemberian_obat.total) from detail_pemberian_obat inner join databarang "+
-                        "on detail_pemberian_obat.kode_brng=databarang.kode_brng where "+symbol+" group by databarang.nama_brng order by sum(detail_pemberian_obat.jml) desc limit 10");
+                        "on detail_pemberian_obat.kode_brng=databarang.kode_brng where "+symbol+" group by databarang.nama_brng order by sum(detail_pemberian_obat.jml) desc limit 10")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+df2.format(rs.getDouble(2))+"; Rp"+df2.format(rs.getDouble(3))+")";
                     double njop=rs.getDouble(2);
@@ -105,11 +104,10 @@ public class grafikresepterbanyak extends JDialog {
              String series2 = "Nilai Barang(Rp)";
              DecimalFormat df2 = new DecimalFormat("###,###,###,###,###,###,###");
 
-             try {
-                Statement stat = koneksiDB.condb().createStatement();
+             try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery(
                         "SELECT databarang.nama_brng,sum(detail_pemberian_obat.jml),sum(detail_pemberian_obat.total) from detail_pemberian_obat inner join databarang "+
-                        "on detail_pemberian_obat.kode_brng=databarang.kode_brng where "+symbol+" group by databarang.nama_brng order by sum(detail_pemberian_obat.jml) desc limit 10");
+                        "on detail_pemberian_obat.kode_brng=databarang.kode_brng where "+symbol+" group by databarang.nama_brng order by sum(detail_pemberian_obat.jml) desc limit 10")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+df2.format(rs.getDouble(2))+"; Rp"+df2.format(rs.getDouble(3))+")";
                     double njop=rs.getDouble(2);

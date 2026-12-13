@@ -9,28 +9,47 @@ import AESsecurity.EnkripsiAES;
 import com.mysql.jdbc.jdbc2.optional.MysqlDataSource;
 import java.io.FileInputStream;
 import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.Properties;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 /**
  *
  * @author khanzasoft
  */
 public class koneksiDB {
-    private static Connection connection=null;
+    private static final int MAX_RECONNECT_ATTEMPTS = 5;
+    private static final int INITIAL_RETRY_DELAY_MS = 1000;
+    private static final int MAX_RETRY_DELAY_MS = 8000;
+    private static final long EDT_RETRY_COOLDOWN_MS = 30000;
+    private static volatile Connection connection=null;
     private static final Properties prop = new Properties();  
     private static final MysqlDataSource dataSource=new MysqlDataSource();
+    private static final AtomicBoolean initialized = new AtomicBoolean(false);
+    private static final AtomicLong nextEdtAttempt = new AtomicLong(0);
+    private static final Object LOCK = new Object();
     private static String var="";
     
     public koneksiDB(){} 
     public static Connection condb(){ 
-        if(connection == null){
-            try{
-                prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
-                dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
-                dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                connection=dataSource.getConnection();       
+        boolean connectionCreated = false;
+        try {
+            ensureInitialized();
+            if (connection == null || connection.isClosed()) {
+                connectionCreated = true;
+                reconnectIfAllowed();
+            } else if (!connection.isValid(3)) {
+                connectionCreated = true;
+                reconnectIfAllowed();
+            }
+            if (connectionCreated && connection != null && !connection.isClosed()) {
                 System.out.println("  Koneksi Berhasil. Sorry bro loading, silahkan baca dulu.... \n\n"+
                         "	Software ini adalah Software Menejemen Rumah Sakit/Klinik/\n" +
                         "  Puskesmas yang  gratis dan boleh digunakan siapa saja tanpa dikenai \n" +
@@ -49,22 +68,132 @@ public class koneksiDB {
                         "  Informasi dan panduan bisa dicek di halaman https://github.com/mas-elkhanza/SIMRS-Khanza/wiki \n"+
                         "  Bagi yang ingin berdonasi untuk pengembangan aplikasi ini bisa ke BSI 1015369872 atas nama Windiarto\n"+
                         "                                                                           ");
-            }catch(Exception e){
-                System.out.println("Notif : "+e);
-                try {
-                    if(connection.isClosed()){
-                        prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                        dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&amp;autoReconnect=true&amp;cachePrepStmts=true");
-                        dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
-                        dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
-                        connection=dataSource.getConnection();  
+            }
+        } catch (Exception e) {
+            Logger.getLogger(koneksiDB.class.getName()).log(Level.SEVERE, null, e);
+        }
+        return connection;
+    }
+
+    private static void ensureInitialized() throws Exception {
+        if (!initialized.get()) {
+            synchronized (LOCK) {
+                if (!initialized.get()) {
+                    try (FileInputStream fis = new FileInputStream("setting/database.xml")) {
+                        prop.loadFromXML(fis);
                     }
-                } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(null,"Koneksi Putus : "+e);
+                    dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOST"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORT"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASE"))+"?zeroDateTimeBehavior=convertToNull&tcpKeepAlive=true&connectTimeout=10000&socketTimeout=600000&maintainTimeStats=false&useSSL=false&useUnicode=true&characterEncoding=utf8");
+                    dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USER")));
+                    dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PAS")));
+                    dataSource.setCachePreparedStatements(true);
+                    dataSource.setUseCompression(true);
+                    initialized.set(true);
                 }
             }
         }
-        return connection;        
+    }
+
+    private static void reconnectIfAllowed() throws SQLException {
+        if (SwingUtilities.isEventDispatchThread()) {
+            long now = System.currentTimeMillis();
+            if (now < nextEdtAttempt.get()) {
+                return;
+            }
+            nextEdtAttempt.set(now + EDT_RETRY_COOLDOWN_MS);
+            reconnect(false);
+        } else {
+            reconnect(true);
+        }
+    }
+
+    private static void reconnect(boolean useBackoff) throws SQLException {
+        synchronized (LOCK) {
+            if (connection != null && !connection.isClosed() && isConnectionAlive()) {
+                return;
+            }
+            closeConnection();
+            int attempts = useBackoff ? MAX_RECONNECT_ATTEMPTS : 1;
+            int delay = INITIAL_RETRY_DELAY_MS;
+            SQLException lastError = null;
+            for (int attempt = 1; attempt <= attempts; attempt++) {
+                Connection candidate = null;
+                try {
+                    candidate = dataSource.getConnection();
+                    candidate.setAutoCommit(true);
+                    candidate.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+                    connection = candidate;
+                    return;
+                } catch (SQLException e) {
+                    lastError = e;
+                    closeQuietly(candidate);
+                    if (attempt < attempts) {
+                        sleepBeforeRetry(delay);
+                        delay = Math.min(delay * 2, MAX_RETRY_DELAY_MS);
+                    }
+                }
+            }
+            SQLException failure = new SQLException(
+                    "Gagal koneksi ke database setelah " + attempts + " percobaan.", lastError);
+            Logger.getLogger(koneksiDB.class.getName()).log(Level.SEVERE, null, failure);
+            showConnectionFailure();
+            throw failure;
+        }
+    }
+
+    private static boolean isConnectionAlive() {
+        try {
+            if (connection == null || connection.isClosed() || !connection.isValid(3)) {
+                return false;
+            }
+            try (Statement statement = connection.createStatement();
+                    ResultSet resultSet = statement.executeQuery("SELECT 1")) {
+                return resultSet.next();
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void sleepBeforeRetry(int delay) throws SQLException {
+        try {
+            Thread.sleep(delay);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new SQLException("Thread terinterupsi saat mencoba koneksi.", e);
+        }
+    }
+
+    private static void closeQuietly(Connection target) {
+        if (target != null) {
+            try {
+                target.close();
+            } catch (SQLException ignored) {
+                Logger.getLogger(koneksiDB.class.getName()).log(
+                        Level.FINE, "Gagal menutup koneksi database sementara.", ignored);
+            }
+        }
+    }
+
+    private static void showConnectionFailure() {
+        Runnable dialog = () -> JOptionPane.showMessageDialog(
+                null, "Koneksi ke database gagal. Silakan periksa koneksi jaringan atau konfigurasi database.");
+        if (SwingUtilities.isEventDispatchThread()) {
+            dialog.run();
+        } else {
+            SwingUtilities.invokeLater(dialog);
+        }
+    }
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(koneksiDB::closeConnection));
+    }
+
+    public static void closeConnection() {
+        synchronized (LOCK) {
+            Connection current = connection;
+            connection = null;
+            closeQuietly(current);
+        }
     }
     
     public static String HOST(){

@@ -77,10 +77,9 @@ public class grafikumuribu extends JDialog {
           String series1 = "Umur Ibu";
           String series2 = "Umur";
 
-            try {
-                Statement stat = koneksiDB.condb().createStatement();
+            try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery("SELECT umur,count(umur) as jumlah  FROM pasien_ibu "+
-                " "+symbol+" group by umur");
+                " "+symbol+" group by umur")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);
@@ -106,10 +105,9 @@ public class grafikumuribu extends JDialog {
              String series1 = "Umur Ibu";
              String series2 = "Umur";
 
-             try {
-                Statement stat = koneksiDB.condb().createStatement();
+             try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery("SELECT umur,count(umur) as jumlah  FROM pasien_ibu "+
-                " "+symbol+" group by umur");
+                " "+symbol+" group by umur")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);

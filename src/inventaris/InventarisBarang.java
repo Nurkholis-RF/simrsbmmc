@@ -1221,8 +1221,8 @@ private void btnJenisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
 
     private void prosesCari(String sql) {
         Valid.tabelKosong(tabMode);
-        try{
-            ResultSet rs=koneksiDB.condb().prepareStatement(sql).executeQuery();
+        try (PreparedStatement ps=koneksiDB.condb().prepareStatement(sql);
+             ResultSet rs=ps.executeQuery()) {
             while(rs.next()){
                 tabMode.addRow(new Object[]{rs.getString("kode_barang"),
                                rs.getString("nama_barang"),
@@ -1234,7 +1234,7 @@ private void btnJenisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
                                rs.getString("nama_kategori"),
                                rs.getString("nama_jenis")});
             }
-        }catch(SQLException e){
+        } catch(SQLException e){
             System.out.println("Notifikasi : "+e);
         }
         LCount.setText(""+tabMode.getRowCount());
@@ -1263,13 +1263,12 @@ private void btnJenisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRS
 
     private void getData() {
         if(tbJnsPerawatan.getSelectedRow()!= -1){
-            try {
-                PreparedStatement ps=koneksiDB.condb().prepareStatement(
+            try (PreparedStatement ps=koneksiDB.condb().prepareStatement(
                        "select inventaris_barang.kode_barang, inventaris_barang.nama_barang, inventaris_barang.jml_barang, "+
                        "inventaris_barang.kode_produsen, inventaris_barang.id_merk, inventaris_barang.thn_produksi, inventaris_barang.isbn,"+
                        "inventaris_barang.id_kategori, inventaris_barang.id_jenis from inventaris_barang where inventaris_barang.kode_barang=? ");
+                 ResultSet rs=ps.executeQuery()) {
                 ps.setString(1,tbJnsPerawatan.getValueAt(tbJnsPerawatan.getSelectedRow(),0).toString());
-                ResultSet rs=ps.executeQuery();
                 if(rs.next()){
                     kode_barang.setText(rs.getString("kode_barang"));
                     nama_barang.setText(rs.getString("nama_barang"));

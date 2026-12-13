@@ -26,7 +26,7 @@ public class koneksiDBELIMS {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTELIMS"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTELIMS"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASEELIMS"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTELIMS"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTELIMS"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASEELIMS"))+"?zeroDateTimeBehavior=convertToNull&tcpKeepAlive=true&connectTimeout=10000&socketTimeout=600000&maintainTimeStats=false&useSSL=false&useUnicode=true&characterEncoding=utf8");
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USERELIMS")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PASELIMS")));
                 dataSource.setCachePreparedStatements(true);

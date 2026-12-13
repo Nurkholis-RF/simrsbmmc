@@ -314,7 +314,7 @@ final class AuditDokumenSql {
     }
 
     private static final class ConnectionHandler implements InvocationHandler {
-        private final Connection connection;
+        private volatile Connection connection;
 
         private ConnectionHandler(Connection connection) {
             this.connection = connection;
@@ -322,6 +322,10 @@ final class AuditDokumenSql {
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            Connection current = koneksiDB.currentConnection();
+            if (current != null && current != connection) {
+                connection = current;
+            }
             if("getConnection".equals(method.getName())){
                 return wrap(connection);
             }

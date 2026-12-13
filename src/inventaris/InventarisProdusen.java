@@ -21,6 +21,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
 import java.sql.ResultSet;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
@@ -812,8 +813,8 @@ private void TAlamatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_T
 
     private void prosesCari(String sql) {
         Valid.tabelKosong(tabMode);
-        try{
-            ResultSet rs=koneksiDB.condb().prepareStatement(sql).executeQuery();
+        try (PreparedStatement ps=koneksiDB.condb().prepareStatement(sql);
+             ResultSet rs=ps.executeQuery()) {
             while(rs.next()){
                 String[] data={rs.getString(1),
                                rs.getString(2),
@@ -823,7 +824,7 @@ private void TAlamatKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_T
                                rs.getString(6)};
                 tabMode.addRow(data);
             }
-        }catch(SQLException e){
+        } catch(SQLException e){
             System.out.println("Notifikasi : "+e);
         }
         LCount.setText(""+tabMode.getRowCount());

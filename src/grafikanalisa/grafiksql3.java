@@ -75,9 +75,8 @@ public class grafiksql3 extends JDialog {
           String series1 = kolom;
           String series2 = kolom;
 
-            try {
-                Statement stat = koneksiDB.condb().createStatement();
-                ResultSet rs = stat.executeQuery(query);
+            try (Statement stat = koneksiDB.condb().createStatement();
+                ResultSet rs = stat.executeQuery(query)) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);
@@ -103,9 +102,8 @@ public class grafiksql3 extends JDialog {
              String series1 = kolom;
              String series2 = kolom;
 
-             try {
-                Statement stat = koneksiDB.condb().createStatement();
-                ResultSet rs = stat.executeQuery(query);
+             try (Statement stat = koneksiDB.condb().createStatement();
+                ResultSet rs = stat.executeQuery(query)) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);

@@ -26,7 +26,7 @@ public class koneksiDBSLIMS {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTSLIMS"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTSLIMS"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASESLIMS"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTSLIMS"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTSLIMS"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASESLIMS"))+"?zeroDateTimeBehavior=convertToNull&tcpKeepAlive=true&connectTimeout=10000&socketTimeout=600000&maintainTimeStats=false&useSSL=false&useUnicode=true&characterEncoding=utf8");
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USERSLIMS")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PASSLIMS")));
                 dataSource.setCachePreparedStatements(true);

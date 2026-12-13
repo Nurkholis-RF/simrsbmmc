@@ -26,7 +26,7 @@ public class koneksiDBSysmex {
         if(connection == null){
             try{
                 prop.loadFromXML(new FileInputStream("setting/database.xml"));
-                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTSYSMEX"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTSYSMEX"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASESYSMEX"))+"?zeroDateTimeBehavior=convertToNull&autoReconnect=true&useCompression=true");
+                dataSource.setURL("jdbc:mysql://"+EnkripsiAES.decrypt(prop.getProperty("HOSTSYSMEX"))+":"+EnkripsiAES.decrypt(prop.getProperty("PORTSYSMEX"))+"/"+EnkripsiAES.decrypt(prop.getProperty("DATABASESYSMEX"))+"?zeroDateTimeBehavior=convertToNull&tcpKeepAlive=true&connectTimeout=10000&socketTimeout=600000&maintainTimeStats=false&useSSL=false&useUnicode=true&characterEncoding=utf8");
                 dataSource.setUser(EnkripsiAES.decrypt(prop.getProperty("USERSYSMEX")));
                 dataSource.setPassword(EnkripsiAES.decrypt(prop.getProperty("PASSYSMEX")));
                 dataSource.setCachePreparedStatements(true);

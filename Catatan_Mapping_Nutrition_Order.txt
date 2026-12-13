@@ -1,0 +1,96 @@
+MENGAPA MAPPING NUTRITION ORDER DIPERLUKAN
+
+1. Mengapa mapping Nutrition Order diperlukan?
+
+Setiap rumah sakit dapat memberi nama diet yang berbeda-beda. Contohnya:
+
+- RS A: "Diet Rendah Garam"
+- RS B: "Diet Garam Rendah"
+- RS C: "RG"
+
+Secara manusia, ketiganya mungkin berarti hal yang sama. Namun sistem komputer tidak dapat selalu menyimpulkan bahwa nama tersebut sama.
+
+Mapping berfungsi sebagai jembatan antara:
+
+- nama diet di aplikasi rumah sakit, misalnya "Diet Rendah Garam"; dan
+- istilah standar yang dipahami oleh SatuSehat, yaitu kode SNOMED.
+
+Tanpa mapping, sistem tidak tahu istilah standar mana yang sesuai dengan diet lokal. Akibatnya, data diet dapat dilewati atau tidak dikirim.
+
+Pada aplikasi ini, mapping disimpan dalam tabel satu_sehat_mapping_diet, yang menghubungkan:
+
+- kode diet rumah sakit;
+- kode SNOMED;
+- nama tampilan SNOMED.
+
+2. Mengapa memakai SNOMED?
+
+SNOMED CT adalah kamus istilah kesehatan internasional. SNOMED memberikan kode unik untuk suatu konsep medis.
+
+Contohnya, diet rendah garam memiliki kode SNOMED tertentu. Kode tersebut tidak berubah meskipun nama yang ditampilkan berbeda-beda.
+
+Manfaat SNOMED:
+
+- menghindari perbedaan penulisan;
+- membuat arti diet tetap sama antar rumah sakit;
+- memudahkan pertukaran data;
+- mengurangi salah pengertian saat data dibaca oleh sistem lain.
+
+SNOMED menjawab pertanyaan:
+
+"Diet ini sebenarnya berarti apa?"
+
+Kode SNOMED disimpan bersama display, yaitu nama istilah yang mudah dibaca manusia. Sistem juga mencatat bahwa kode tersebut berasal dari:
+
+http://snomed.info/sct
+
+3. Mengapa memakai FHIR?
+
+FHIR adalah format standar untuk mengirim data kesehatan antar sistem.
+
+FHIR menentukan bagaimana sebuah data harus disusun. Misalnya, untuk order diet, sistem menggunakan resource bernama:
+
+NutritionOrder
+
+FHIR menjawab pertanyaan:
+
+"Bagaimana data diet ini disusun agar sistem lain dapat membacanya?"
+
+Data NutritionOrder berisi, antara lain:
+
+- pasien yang menerima diet;
+- kunjungan pasien;
+- dokter yang memberikan order;
+- tanggal dan waktu;
+- jenis diet;
+- jadwal makan;
+- instruksi diet.
+
+Pada aplikasi ini, sistem menyusun resource FHIR NutritionOrder. Di dalamnya, jenis diet ditulis menggunakan kode SNOMED.
+
+4. Hubungan SNOMED dan FHIR
+
+SNOMED dan FHIR memiliki fungsi berbeda tetapi saling melengkapi:
+
+- Mapping: menghubungkan nama diet rumah sakit dengan istilah SNOMED.
+- SNOMED: menentukan arti atau makna diet secara standar.
+- FHIR: menentukan bentuk dan struktur paket data yang dikirim.
+- NutritionOrder: resource FHIR khusus untuk menyampaikan order diet.
+
+Analogi sederhana:
+
+- SNOMED adalah kamus istilah medis.
+- FHIR adalah amplop dan format surat.
+- NutritionOrder adalah jenis suratnya, yaitu surat order diet.
+- Mapping adalah penerjemah dari istilah rumah sakit ke istilah dalam kamus.
+
+5. Apa yang terjadi jika tidak ada mapping?
+
+Jika diet belum dipetakan ke SNOMED:
+
+- sistem tidak dapat memastikan arti diet tersebut;
+- aplikasi tidak membuat NutritionOrder untuk diet itu;
+- data diet tersebut dilewati atau tidak dikirim;
+- SatuSehat tidak menerima informasi diet yang dimaksud.
+
+Jadi, mapping bukan sekadar pencatatan tambahan. Mapping adalah syarat agar data diet lokal dapat diterjemahkan dengan benar menjadi data kesehatan standar.

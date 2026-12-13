@@ -77,11 +77,10 @@ public class grafikperiksaperpoli extends JDialog {
           String series1 = "Unit/Poli";
           String series2 = "Unit/Poli";
 
-            try {
-                Statement stat = koneksiDB.condb().createStatement();
+            try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery("select poliklinik.nm_poli,count(poliklinik.nm_poli) as jumlah "+
                    "from reg_periksa inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli "+
-                   symbol+" group by poliklinik.nm_poli");
+                   symbol+" group by poliklinik.nm_poli")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);
@@ -107,11 +106,10 @@ public class grafikperiksaperpoli extends JDialog {
              String series1 = "Unit/Poli";
              String series2 = "Unit/Poli";
 
-             try {
-                Statement stat = koneksiDB.condb().createStatement();
+             try (Statement stat = koneksiDB.condb().createStatement();
                 ResultSet rs = stat.executeQuery("select poliklinik.nm_poli,count(poliklinik.nm_poli) as jumlah "+
                    "from reg_periksa inner join poliklinik on reg_periksa.kd_poli=poliklinik.kd_poli "+
-                   symbol+" group by poliklinik.nm_poli");
+                   symbol+" group by poliklinik.nm_poli")) {
                 while (rs.next()) {
                     String tksbr=rs.getString(1)+"("+rs.getString(2)+")";
                     double field1=rs.getDouble(2);
