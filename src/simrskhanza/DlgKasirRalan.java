@@ -86,6 +86,7 @@ import keuangan.DlgRHJmParamedis;
 import keuangan.Jurnal;
 import laporan.DlgBerkasRawat;
 import laporan.DlgDataInsidenKeselamatan;
+import layanan.DlgPemberianVaksin;
 import permintaan.DlgPermintaanKonsultasiMedik;
 import permintaan.DlgPermintaanKonsultasiPerawat;
 import rekammedis.RMDataResumePasien;
@@ -590,6 +591,7 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         MnOperasi = new widget.MenuItem();
         MnObatRalan = new widget.Menu();
         MnPemberianObat = new widget.MenuItem();
+        MnPemberianVaksin = new widget.MenuItem();
         MnNoResep = new widget.MenuItem();
         MnResepDOkter = new widget.MenuItem();
         MnObatLangsung = new widget.MenuItem();
@@ -803,6 +805,7 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         MnDataRalan1 = new widget.MenuItem();
         MnObat1 = new widget.Menu();
         MnPemberianObat1 = new widget.MenuItem();
+        MnPemberianVaksin1 = new widget.MenuItem();
         MnNoResep1 = new widget.MenuItem();
         MnResepDOkter1 = new widget.MenuItem();
         MnObatLangsung1 = new widget.MenuItem();
@@ -2574,6 +2577,22 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
             }
         });
         MnObatRalan.add(MnPemberianObat);
+
+        MnPemberianVaksin.setBackground(new java.awt.Color(255, 255, 254));
+        MnPemberianVaksin.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPemberianVaksin.setForeground(new java.awt.Color(50, 50, 50));
+        MnPemberianVaksin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPemberianVaksin.setText("Pemberian Vaksin");
+        MnPemberianVaksin.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnPemberianVaksin.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnPemberianVaksin.setName("MnPemberianVaksin"); // NOI18N
+        MnPemberianVaksin.setPreferredSize(new java.awt.Dimension(200, 26));
+        MnPemberianVaksin.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPemberianVaksinActionPerformed(evt);
+            }
+        });
+        MnObatRalan.add(MnPemberianVaksin);
 
         MnNoResep.setBackground(new java.awt.Color(255, 255, 254));
         MnNoResep.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -5604,6 +5623,22 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         });
         MnObat1.add(MnPemberianObat1);
 
+        MnPemberianVaksin1.setBackground(new java.awt.Color(255, 255, 254));
+        MnPemberianVaksin1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPemberianVaksin1.setForeground(new java.awt.Color(50, 50, 50));
+        MnPemberianVaksin1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPemberianVaksin1.setText("Pemberian Vaksin");
+        MnPemberianVaksin1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnPemberianVaksin1.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnPemberianVaksin1.setName("MnPemberianVaksin1"); // NOI18N
+        MnPemberianVaksin1.setPreferredSize(new java.awt.Dimension(200, 26));
+        MnPemberianVaksin1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPemberianVaksin1ActionPerformed(evt);
+            }
+        });
+        MnObat1.add(MnPemberianVaksin1);
+
         MnNoResep1.setBackground(new java.awt.Color(255, 255, 254));
         MnNoResep1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnNoResep1.setForeground(new java.awt.Color(50, 50, 50));
@@ -7610,6 +7645,23 @@ private void MnPemberianObatActionPerformed(java.awt.event.ActionEvent evt) {//G
             }            
         }
 }//GEN-LAST:event_MnPemberianObatActionPerformed
+
+private void MnPemberianVaksinActionPerformed(java.awt.event.ActionEvent evt) {
+        if(tabModekasir.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            tbKasirRalan.requestFocus();
+        }else if(TNoRw.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            tbKasirRalan.requestFocus();
+        }else if(Sequel.cariInteger("select count(kamar_inap.no_rawat) from kamar_inap where kamar_inap.no_rawat=?",TNoRw.getText())>0){
+            JOptionPane.showMessageDialog(null,"Maaf, Pasien sudah masuk Kamar Inap. Gunakan billing Ranap..!!!");
+        }else{
+            bukaPemberianVaksin(TNoRw.getText(),TNoRMCari.getText(),TPasienCari.getText(),
+                    Tanggal.getText(),Jam.getText(),
+                    tbKasirRalan.getValueAt(tbKasirRalan.getSelectedRow(),0).toString(),
+                    tbKasirRalan.getValueAt(tbKasirRalan.getSelectedRow(),1).toString());
+        }
+}
 
 private void MnBillingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnBillingActionPerformed
         if(tabModekasir.getRowCount()==0){
@@ -9631,6 +9683,29 @@ private void MnDataPemberianObatActionPerformed(java.awt.event.ActionEvent evt) 
             }            
         }
     }//GEN-LAST:event_MnPemberianObat1ActionPerformed
+
+    private void MnPemberianVaksin1ActionPerformed(java.awt.event.ActionEvent evt) {
+        if(tabModekasir2.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TCari.requestFocus();
+        }else if(tbKasirRalan2.getSelectedRow()==-1){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            tbKasirRalan2.requestFocus();
+        }else{
+            String noRawat=tbKasirRalan2.getValueAt(tbKasirRalan2.getSelectedRow(),10).toString();
+            if(Sequel.cariInteger("select count(kamar_inap.no_rawat) from kamar_inap where kamar_inap.no_rawat=?",noRawat)>0){
+                JOptionPane.showMessageDialog(null,"Maaf, Pasien sudah masuk Kamar Inap. Gunakan billing Ranap..!!!");
+            }else{
+                bukaPemberianVaksin(noRawat,
+                        tbKasirRalan2.getValueAt(tbKasirRalan2.getSelectedRow(),2).toString(),
+                        tbKasirRalan2.getValueAt(tbKasirRalan2.getSelectedRow(),3).toString(),
+                        Sequel.cariIsi("select reg_periksa.tgl_registrasi from reg_periksa where reg_periksa.no_rawat=?",noRawat),
+                        Sequel.cariIsi("select reg_periksa.jam_reg from reg_periksa where reg_periksa.no_rawat=?",noRawat),
+                        tbKasirRalan2.getValueAt(tbKasirRalan2.getSelectedRow(),0).toString(),
+                        tbKasirRalan2.getValueAt(tbKasirRalan2.getSelectedRow(),1).toString());
+            }
+        }
+    }
 
     private void MnNoResep1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnNoResep1ActionPerformed
         if(tabModekasir2.getRowCount()==0){
@@ -16216,7 +16291,9 @@ private void MnDataPemberianObatActionPerformed(java.awt.event.ActionEvent evt) 
     private widget.MenuItem MnPemantauanPEWSAnak;
     private widget.MenuItem MnPemantauanPEWSDewasa;
     private widget.MenuItem MnPemberianObat;
+    private widget.MenuItem MnPemberianVaksin;
     private widget.MenuItem MnPemberianObat1;
+    private widget.MenuItem MnPemberianVaksin1;
     private widget.Menu MnPemeriksaan;
     private widget.MenuItem MnPengkajianRestrain;
     private widget.MenuItem MnPenilaianAwalKeperawatanBayiAnak;
@@ -16699,6 +16776,8 @@ private void MnDataPemberianObatActionPerformed(java.awt.event.ActionEvent evt) 
         MnRawatJalan1.setEnabled(akses.gettindakan_ralan());
         MnPemberianObat.setEnabled(akses.getberi_obat());
         MnPemberianObat1.setEnabled(akses.getberi_obat());
+        MnPemberianVaksin.setEnabled(akses.getresep_dokter());
+        MnPemberianVaksin1.setEnabled(akses.getresep_dokter());
         MnPeriksaLab.setEnabled(akses.getperiksa_lab());
         MnPeriksaLab1.setEnabled(akses.getperiksa_lab());
         MnPeriksaLabPA.setEnabled(akses.getpemeriksaan_lab_pa());
@@ -17593,6 +17672,12 @@ private void MnDataPemberianObatActionPerformed(java.awt.event.ActionEvent evt) 
             dlgobt.setLocationRelativeTo(internalFrame1);
             dlgobt.setVisible(true);
         }            
+    }
+
+    private void bukaPemberianVaksin(String noRawat,String noRM,String namaPasien,String tanggal,String jam,
+            String kodeDokter,String namaDokter){
+        DlgPemberianVaksin.buka(noRawat,noRM,namaPasien,tanggal,jam,kodeDokter,namaDokter,
+                internalFrame1.getSize(),internalFrame1);
     }
     
     private void panggilResep(){

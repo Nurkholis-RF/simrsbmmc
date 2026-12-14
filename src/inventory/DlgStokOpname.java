@@ -20,9 +20,11 @@ import fungsi.validasi;
 import fungsi.akses;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.BorderLayout;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.lang.reflect.InvocationTargetException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -30,13 +32,17 @@ import java.text.DecimalFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Vector;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
@@ -56,6 +62,7 @@ public final class DlgStokOpname extends javax.swing.JDialog {
     private ResultSet rstampil;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private JDialog waitingDialog;
     private String order="order by opname.tanggal";
     /** Creates new form DlgPenyakit
      * @param parent
@@ -70,7 +77,45 @@ public final class DlgStokOpname extends javax.swing.JDialog {
             "Kode Barang","Nama Barang","Harga Beli","Satuan","Tanggal","Stok","Real","Selisih","Lebih","Total Real",
             "Nominal Hilang(Rp)","Nominal Lebih(Rp)","Keterangan","Kode Lokasi","Nama Lokasi","No.Batch","No.Faktur"};
         tabMode=new DefaultTableModel(null,row){
-              @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
+            private void runOnEdt(Runnable action) {
+                if (SwingUtilities.isEventDispatchThread()) {
+                    action.run();
+                    return;
+                }
+
+                try {
+                    SwingUtilities.invokeAndWait(action);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Pembaruan tabel terganggu", ex);
+                } catch (InvocationTargetException ex) {
+                    Throwable cause = ex.getCause();
+                    if (cause instanceof RuntimeException) {
+                        throw (RuntimeException) cause;
+                    }
+                    throw new IllegalStateException("Gagal memperbarui tabel", cause);
+                }
+            }
+
+            @Override
+            public void setRowCount(int rowCount) {
+                runOnEdt(() -> super.setRowCount(rowCount));
+            }
+
+            @Override
+            public void addRow(Object[] rowData) {
+                runOnEdt(() -> super.addRow(rowData));
+            }
+
+            @Override
+            public void setDataVector(Vector<? extends Vector> dataVector, Vector<?> columnIdentifiers) {
+                runOnEdt(() -> super.setDataVector(dataVector, columnIdentifiers));
+            }
+
+            @Override
+            public boolean isCellEditable(int rowIndex, int colIndex) {
+                return false;
+            }
         };
         tbKamar.setModel(tabMode);
         //tbPenyakit.setDefaultRenderer(Object.class, new WarnaTable(panelJudul.getBackground(),tbPenyakit.getBackground()));
@@ -1109,7 +1154,7 @@ public final class DlgStokOpname extends javax.swing.JDialog {
 
     private void BtnCariActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCariActionPerformed
         order="order by opname.tanggal";
-        runBackground(() ->tampil());
+        runBackground(() ->tampil(), true);
 }//GEN-LAST:event_BtnCariActionPerformed
 
     private void BtnCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCariKeyPressed
@@ -1163,7 +1208,7 @@ public final class DlgStokOpname extends javax.swing.JDialog {
         KdGudang.setText("");
         NmGudang.setText("");
         order="order by opname.tanggal";
-        runBackground(() ->tampil());
+        runBackground(() ->tampil(), true);
     }//GEN-LAST:event_BtnAllActionPerformed
 
 private void KeteranganKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_KeteranganKeyPressed
@@ -1444,6 +1489,7 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
     }//GEN-LAST:event_MnNamaLokasiOpnameAscActionPerformed
 
     private void formWindowOpened(java.awt.event.WindowEvent evt) {//GEN-FIRST:event_formWindowOpened
+        runBackground(() ->tampil(), true);
         if(koneksiDB.CARICEPAT().equals("aktif")){
             TCari.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
                 @Override
@@ -1571,10 +1617,11 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
     // End of variables declaration//GEN-END:variables
 
     private void tampil() {
-        Valid.tabelKosong(tabMode);
         total=0;
         totalreal=0;
         totallebih=0;
+        Vector<Vector<Object>> dataVector = new Vector<>();
+        boolean refreshBerhasil = false;
         try{     
             if(nmjns.getText().equals("")&&nmkategori.getText().equals("")&&nmgolongan.getText().equals("")&&NmGudang.getText().equals("")&&TCari.getText().equals("")){
                 pstampil=koneksi.prepareStatement("select opname.kode_brng, databarang.nama_brng,opname.h_beli, databarang.kode_sat, opname.tanggal, opname.stok, "+
@@ -1622,16 +1669,34 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
                     totalreal=totalreal+rstampil.getDouble(10); 
                     total=total+rstampil.getDouble(11);
                     totallebih=totallebih+rstampil.getDouble(12);
-                    tabMode.addRow(new Object[]{
-                        rstampil.getString(1),rstampil.getString(2),df2.format(rstampil.getDouble(3)),
-                        rstampil.getString(4),rstampil.getString(5),rstampil.getString(6),rstampil.getString(7),                              
-                        rstampil.getString(8),rstampil.getString(9),df2.format(rstampil.getDouble(10)),df2.format(rstampil.getDouble(11)),
-                        df2.format(rstampil.getDouble(12)),rstampil.getString(13),rstampil.getString(14),rstampil.getString(15),
-                        rstampil.getString(16),rstampil.getString(17)
-                    });
+                    Vector<Object> row = new Vector<>();
+                    row.add(rstampil.getString(1));
+                    row.add(rstampil.getString(2));
+                    row.add(df2.format(rstampil.getDouble(3)));
+                    row.add(rstampil.getString(4));
+                    row.add(rstampil.getString(5));
+                    row.add(rstampil.getString(6));
+                    row.add(rstampil.getString(7));
+                    row.add(rstampil.getString(8));
+                    row.add(rstampil.getString(9));
+                    row.add(df2.format(rstampil.getDouble(10)));
+                    row.add(df2.format(rstampil.getDouble(11)));
+                    row.add(df2.format(rstampil.getDouble(12)));
+                    row.add(rstampil.getString(13));
+                    row.add(rstampil.getString(14));
+                    row.add(rstampil.getString(15));
+                    row.add(rstampil.getString(16));
+                    row.add(rstampil.getString(17));
+                    dataVector.add(row);
                 }
+                Vector<Object> columnIdentifiers = new Vector<>();
+                for (int column = 0; column < tabMode.getColumnCount(); column++) {
+                    columnIdentifiers.add(tabMode.getColumnName(column));
+                }
+                tabMode.setDataVector(dataVector, columnIdentifiers);
+                refreshBerhasil = true;
             } catch (Exception e) {
-               System.out.println("Notif Opname : "+e);
+                showError(e);
             }finally{
                 if(rstampil!=null){
                     rstampil.close();
@@ -1641,12 +1706,17 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
                 }
             }
         }catch(Exception e){
-            System.out.println("Notifikasi : "+e);
+            showError(e);
         }
-        LCount.setText(""+tabMode.getRowCount());
-        LTotalReal.setText(df2.format(totalreal));
-        LTotalHilang.setText(df2.format(total));
-        LTotalLebih.setText(df2.format(totallebih));
+        if (refreshBerhasil) {
+            final int jumlahBaris = dataVector.size();
+            SwingUtilities.invokeLater(() -> {
+                LCount.setText(""+jumlahBaris);
+                LTotalReal.setText(df2.format(totalreal));
+                LTotalHilang.setText(df2.format(total));
+                LTotalLebih.setText(df2.format(totallebih));
+            });
+        }
     }
 
     public void emptTeks() {
@@ -1703,12 +1773,40 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
     }
     
     private void runBackground(Runnable task) {
+        runBackground(task, false);
+    }
+
+    private void showError(Exception ex) {
+        SwingUtilities.invokeLater(() -> {
+            String message = ex.getMessage();
+            JOptionPane.showMessageDialog(
+                this,
+                "Gagal memuat data stok opname.\n" + (message == null ? ex.toString() : message),
+                "Kesalahan",
+                JOptionPane.ERROR_MESSAGE
+            );
+        });
+    }
+
+    private void runBackground(Runnable task, boolean showWaitingNotification) {
         if (ceksukses) return;
         if (executor.isShutdown() || executor.isTerminated()) return;
         if (!isDisplayable()) return;
 
         ceksukses = true;
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        if (showWaitingNotification) {
+            waitingDialog = new JDialog(this, "Informasi", false);
+            waitingDialog.setLayout(new BorderLayout());
+            waitingDialog.add(new JLabel(
+                "<html><div style='text-align:center;'>Sedang memuat data stok opname...<br>Silahkan menunggu hingga proses selesai.</div></html>",
+                SwingConstants.CENTER
+            ), BorderLayout.CENTER);
+            waitingDialog.setSize(220, 90);
+            waitingDialog.setLocationRelativeTo(this);
+            waitingDialog.setAlwaysOnTop(true);
+            waitingDialog.setVisible(true);
+        }
 
         try {
             executor.submit(() -> {
@@ -1719,6 +1817,10 @@ private void StokKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_Stok
                     SwingUtilities.invokeLater(() -> {
                         if (isDisplayable()) {
                             setCursor(Cursor.getDefaultCursor());
+                        }
+                        if (waitingDialog != null) {
+                            waitingDialog.dispose();
+                            waitingDialog = null;
                         }
                     });
                 }

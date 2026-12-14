@@ -19,14 +19,17 @@ import fungsi.koneksiDB;
 import fungsi.sekuel;
 import fungsi.validasi;
 import fungsi.akses;
+import java.awt.BorderLayout;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.lang.reflect.InvocationTargetException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -35,8 +38,11 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JTable;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
@@ -66,6 +72,7 @@ public class DlgInputStok extends javax.swing.JDialog {
     private FileReader myObj;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private JDialog waitingDialog;
 
     /** Creates new form DlgProgramStudi
      * @param parent
@@ -76,6 +83,41 @@ public class DlgInputStok extends javax.swing.JDialog {
 
         Object[] row={"Real","Kode Barang","Nama Barang","Jenis","Satuan","Harga","Stok","Selisih","Lebih","Nominal Hilang(Rp)","Nominal Lebih(Rp)","No.Batch","No.Faktur","Kadaluarsa"};
         tabMode=new DefaultTableModel(null,row){
+            private void runOnEdt(Runnable action) {
+                if (SwingUtilities.isEventDispatchThread()) {
+                    action.run();
+                    return;
+                }
+
+                try {
+                    SwingUtilities.invokeAndWait(action);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Pembaruan tabel terganggu", ex);
+                } catch (InvocationTargetException ex) {
+                    Throwable cause = ex.getCause();
+                    if (cause instanceof RuntimeException) {
+                        throw (RuntimeException) cause;
+                    }
+                    throw new IllegalStateException("Gagal memperbarui tabel", cause);
+                }
+            }
+
+            @Override
+            public void setRowCount(int rowCount) {
+                runOnEdt(() -> super.setRowCount(rowCount));
+            }
+
+            @Override
+            public void addRow(Object[] rowData) {
+                runOnEdt(() -> super.addRow(rowData));
+            }
+
+            @Override
+            public void setValueAt(Object aValue, int row, int column) {
+                runOnEdt(() -> super.setValueAt(aValue, row, column));
+            }
+
             @Override public boolean isCellEditable(int rowIndex, int colIndex){
                 boolean a = false;
                 if ((colIndex==0)||(colIndex==11)||(colIndex==12)) {
@@ -138,6 +180,13 @@ public class DlgInputStok extends javax.swing.JDialog {
         catatan.setDocument(new batasInput((byte)60).getKata(catatan));  
         TCari.setDocument(new batasInput((byte)100).getKata(TCari)); 
         TCari.requestFocus();
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                runBackground(() ->muatSemuaStok(), true);
+            }
+        });
         
         try {
             aktifkanbatch = koneksiDB.AKTIFKANBATCHOBAT();
@@ -847,6 +896,19 @@ public class DlgInputStok extends javax.swing.JDialog {
 
     private void tbDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tbDokterKeyPressed
         if(tabMode.getRowCount()!=0){
+            boolean inputReal = tbDokter.getSelectedColumn()==0
+                    && (evt.getKeyChar()!=KeyEvent.CHAR_UNDEFINED
+                    || evt.getKeyCode()==KeyEvent.VK_DELETE
+                    || evt.getKeyCode()==KeyEvent.VK_BACK_SPACE);
+            if(inputReal && (kdgudang.getText().trim().equals("") || nmgudang.getText().trim().equals(""))){
+                evt.consume();
+                JOptionPane.showMessageDialog(this,
+                        "Silahkan pilih depo untuk melakukan Stok Opname",
+                        "Peringatan",
+                        JOptionPane.WARNING_MESSAGE);
+                BtnGudang.requestFocus();
+                return;
+            }
             if(evt.getKeyCode()==KeyEvent.VK_DELETE){
                 try {
                     if(tbDokter.getSelectedColumn()==0){
@@ -1023,12 +1085,12 @@ private void TCariKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TCa
 }//GEN-LAST:event_TCariKeyPressed
 
 private void BtnCari1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnCari1ActionPerformed
-        runBackground(() ->tampil2());
+        runBackground(() ->muatSemuaStok(), true);
 }//GEN-LAST:event_BtnCari1ActionPerformed
 
 private void BtnCari1KeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnCari1KeyPressed
         if(evt.getKeyCode()==KeyEvent.VK_SPACE){
-            runBackground(() ->tampil2());
+            runBackground(() ->muatSemuaStok(), true);
         }else{
             Valid.pindah(evt, TCari, BtnSimpan);
         }
@@ -1080,7 +1142,7 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
             if(bangsal.getTable().getSelectedRow()!= -1){                   
                 kdgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),0).toString());
                 nmgudang.setText(bangsal.getTable().getValueAt(bangsal.getTable().getSelectedRow(),1).toString());
-                runBackground(() ->tampil2());
+                runBackground(() ->muatSemuaStok());
             }  
             kdgudang.requestFocus();
         }
@@ -1101,19 +1163,20 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
 }//GEN-LAST:event_BtnGudangActionPerformed
 
     private void ppStokActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppStokActionPerformed
-        if(nmgudang.getText().trim().equals("")||kdgudang.getText().trim().equals("")){
-            Valid.textKosong(kdgudang,"Lokasi");
-        }else{
-            for(i=0;i<tbDokter.getRowCount();i++){
-                try {
-                    stokbarang=0;
-                    if(aktifkanbatch.equals("yes")){
+        boolean lokasiDipilih = !kdgudang.getText().trim().equals("");
+        for(i=0;i<tbDokter.getRowCount();i++){
+            try {
+                stokbarang=0;
+                String noBatch=tbDokter.getValueAt(i,11).toString();
+                String noFaktur=tbDokter.getValueAt(i,12).toString();
+                if(aktifkanbatch.equals("yes") && !noBatch.equals("") && !noFaktur.equals("")){
+                    if(lokasiDipilih){
                         psstok=koneksi.prepareStatement("select ifnull(gudangbarang.stok,'0') from gudangbarang where gudangbarang.kd_bangsal=? and gudangbarang.kode_brng=? and gudangbarang.no_batch=? and gudangbarang.no_faktur=?");
                         try {
                             psstok.setString(1,kdgudang.getText());
                             psstok.setString(2,tbDokter.getValueAt(i,1).toString());
-                            psstok.setString(3,tbDokter.getValueAt(i,11).toString());
-                            psstok.setString(4,tbDokter.getValueAt(i,12).toString());
+                            psstok.setString(3,noBatch);
+                            psstok.setString(4,noFaktur);
                             rsstok=psstok.executeQuery();
                             if(rsstok.next()){
                                 stokbarang=rsstok.getDouble(1);
@@ -1129,10 +1192,11 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             }
                         }
                     }else{
-                        psstok=koneksi.prepareStatement("select ifnull(gudangbarang.stok,'0') from gudangbarang where gudangbarang.kd_bangsal=? and gudangbarang.kode_brng=? and gudangbarang.no_batch='' and gudangbarang.no_faktur=''");
+                        psstok=koneksi.prepareStatement("select ifnull(sum(gudangbarang.stok),'0') from gudangbarang where gudangbarang.kode_brng=? and gudangbarang.no_batch=? and gudangbarang.no_faktur=?");
                         try {
-                            psstok.setString(1,kdgudang.getText());
-                            psstok.setString(2,tbDokter.getValueAt(i,1).toString());
+                            psstok.setString(1,tbDokter.getValueAt(i,1).toString());
+                            psstok.setString(2,noBatch);
+                            psstok.setString(3,noFaktur);
                             rsstok=psstok.executeQuery();
                             if(rsstok.next()){
                                 stokbarang=rsstok.getDouble(1);
@@ -1148,13 +1212,38 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             }
                         }
                     }
-                        
-                    tbDokter.setValueAt(stokbarang,i,6);
-                } catch (Exception e) {
-                    tbDokter.setValueAt(0,i,6);
+                }else{
+                    if(lokasiDipilih){
+                        psstok=koneksi.prepareStatement("select ifnull(sum(gudangbarang.stok),'0') from gudangbarang where gudangbarang.kd_bangsal=? and gudangbarang.kode_brng=?");
+                    }else{
+                        psstok=koneksi.prepareStatement("select ifnull(sum(gudangbarang.stok),'0') from gudangbarang where gudangbarang.kode_brng=?");
+                    }
+                    try {
+                        psstok.setString(1,lokasiDipilih ? kdgudang.getText() : tbDokter.getValueAt(i,1).toString());
+                        if(lokasiDipilih){
+                            psstok.setString(2,tbDokter.getValueAt(i,1).toString());
+                        }
+                        rsstok=psstok.executeQuery();
+                        if(rsstok.next()){
+                            stokbarang=rsstok.getDouble(1);
+                        }
+                    } catch (Exception e) {
+                        tbDokter.setValueAt(0,i,6);
+                    } finally{
+                        if(rsstok!=null){
+                            rsstok.close();
+                        }
+                        if(psstok!=null){
+                            psstok.close();
+                        }
+                    }
                 }
+
+                tbDokter.setValueAt(stokbarang,i,6);
+            } catch (Exception e) {
+                tbDokter.setValueAt(0,i,6);
             }
-        }   
+        }
     }//GEN-LAST:event_ppStokActionPerformed
 
     private void tbDokterKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_tbDokterKeyReleased
@@ -1302,7 +1391,7 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
 
     private void BtnAllActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnAllActionPerformed
         TCari.setText("");
-        runBackground(() ->LoadData());
+        runBackground(() ->muatSemuaStok(), true);
     }//GEN-LAST:event_BtnAllActionPerformed
 
     private void BtnAllKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_BtnAllKeyPressed
@@ -2213,11 +2302,23 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         tampil();
         tampil2();
     }
+
+    private void muatSemuaStok(){
+        LoadData();
+        ppStokActionPerformed(null);
+    }
     
        
     private void getData(){
         i=tbDokter.getSelectedRow();
         if(nmgudang.getText().trim().equals("")){
+            if(i!=-1 && !tbDokter.getValueAt(i,0).toString().trim().equals("")){
+                JOptionPane.showMessageDialog(this,
+                        "Silahkan pilih depo untuk melakukan Stok Opname",
+                        "Peringatan",
+                        JOptionPane.WARNING_MESSAGE);
+                BtnGudang.requestFocus();
+            }
             for(index=0;index<tbDokter.getRowCount();index++){   
                 tbDokter.setValueAt("",index,0);        
             }
@@ -2350,12 +2451,28 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
     }
 
     private void runBackground(Runnable task) {
+        runBackground(task, false);
+    }
+
+    private void runBackground(Runnable task, boolean showWaitingNotification) {
         if (ceksukses) return;
         if (executor.isShutdown() || executor.isTerminated()) return;
         if (!isDisplayable()) return;
 
         ceksukses = true;
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        if (showWaitingNotification) {
+            waitingDialog = new JDialog(this, "Informasi", false);
+            waitingDialog.setLayout(new BorderLayout());
+            waitingDialog.add(new JLabel(
+                "<html><div style='text-align:center;'>Sedang memuat data stok opname...<br>Silahkan menunggu hingga proses selesai.</div></html>",
+                SwingConstants.CENTER
+            ), BorderLayout.CENTER);
+            waitingDialog.setSize(380, 120);
+            waitingDialog.setLocationRelativeTo(this);
+            waitingDialog.setAlwaysOnTop(true);
+            waitingDialog.setVisible(true);
+        }
 
         try {
             executor.submit(() -> {
@@ -2366,6 +2483,10 @@ private void BtnGudangActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                     SwingUtilities.invokeLater(() -> {
                         if (isDisplayable()) {
                             setCursor(Cursor.getDefaultCursor());
+                        }
+                        if (waitingDialog != null) {
+                            waitingDialog.dispose();
+                            waitingDialog = null;
                         }
                     });
                 }
