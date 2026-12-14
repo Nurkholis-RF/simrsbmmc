@@ -19,6 +19,7 @@ import kepegawaian.DlgCariDokter;
 import kepegawaian.DlgCariDokter2;
 import inventory.DlgResepObat;
 import inventory.DlgPemberianObat;
+import layanan.DlgPemberianVaksin;
 import bridging.BPJSDataSEP;
 import bridging.BPJSProgramPRB;
 import bridging.BPJSSPRI;
@@ -986,6 +987,7 @@ public final class DlgReg extends javax.swing.JDialog {
         MnDataOperasi = new javax.swing.JMenuItem();
         MnObat = new javax.swing.JMenu();
         MnPemberianObat = new javax.swing.JMenuItem();
+        MnPemberianVaksin = new javax.swing.JMenuItem();
         MnNoResep = new javax.swing.JMenuItem();
         MnResepDOkter = new javax.swing.JMenuItem();
         MnCopyResep = new javax.swing.JMenuItem();
@@ -1201,6 +1203,7 @@ public final class DlgReg extends javax.swing.JDialog {
         MnOperasi1 = new javax.swing.JMenuItem();
         MnObat1 = new javax.swing.JMenu();
         MnPemberianObat1 = new javax.swing.JMenuItem();
+        MnPemberianVaksin1 = new javax.swing.JMenuItem();
         MnNoResep1 = new javax.swing.JMenuItem();
         MnResepDOkter1 = new javax.swing.JMenuItem();
         MnBilling1 = new javax.swing.JMenuItem();
@@ -1827,6 +1830,22 @@ public final class DlgReg extends javax.swing.JDialog {
             }
         });
         MnObat1.add(MnPemberianObat1);
+
+        MnPemberianVaksin1.setBackground(new java.awt.Color(255, 255, 254));
+        MnPemberianVaksin1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPemberianVaksin1.setForeground(new java.awt.Color(50, 50, 50));
+        MnPemberianVaksin1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPemberianVaksin1.setText("Pemberian Vaksin");
+        MnPemberianVaksin1.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnPemberianVaksin1.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnPemberianVaksin1.setName("MnPemberianVaksin1"); // NOI18N
+        MnPemberianVaksin1.setPreferredSize(new java.awt.Dimension(160, 26));
+        MnPemberianVaksin1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPemberianVaksin1ActionPerformed(evt);
+            }
+        });
+        MnObat1.add(MnPemberianVaksin1);
 
         MnNoResep1.setBackground(new java.awt.Color(255, 255, 254));
         MnNoResep1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -5111,6 +5130,38 @@ private void MnPemberianObatActionPerformed(java.awt.event.ActionEvent evt) {//G
         }
 }//GEN-LAST:event_MnPemberianObatActionPerformed
 
+private void MnPemberianVaksinActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPemberianVaksinActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TNoReg.requestFocus();
+        }else if(TPasien.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            tbPetugas.requestFocus();
+        }else if(tbPetugas.getSelectedRow()!=-1){
+            int baris=tbPetugas.getSelectedRow();
+            String noRawat=tbPetugas.getValueAt(baris,2).toString();
+            if(Sequel.cariInteger("select count(kamar_inap.no_rawat) from kamar_inap where kamar_inap.no_rawat=?",noRawat)>0){
+                JOptionPane.showMessageDialog(null,"Maaf, Pasien sudah masuk Kamar Inap. Gunakan billing Ranap..!!!");
+            }else{
+                bukaPemberianVaksin(
+                    noRawat,
+                    tbPetugas.getValueAt(baris,7).toString(),
+                    tbPetugas.getValueAt(baris,8).toString(),
+                    tbPetugas.getValueAt(baris,3).toString(),
+                    tbPetugas.getValueAt(baris,4).toString(),
+                    tbPetugas.getValueAt(baris,5).toString(),
+                    tbPetugas.getValueAt(baris,6).toString()
+                );
+            }
+        }
+}//GEN-LAST:event_MnPemberianVaksinActionPerformed
+
+private void bukaPemberianVaksin(String noRawat,String noRM,String namaPasien,String tanggal,String jam,
+            String kodeDokter,String namaDokter){
+        DlgPemberianVaksin.buka(noRawat,noRM,namaPasien,tanggal,jam,kodeDokter,namaDokter,
+                internalFrame1.getSize(),internalFrame1);
+}
+
 private void MnBillingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnBillingActionPerformed
         if(tabMode.getRowCount()==0){
             JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
@@ -7409,6 +7460,29 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
             }
         }
     }//GEN-LAST:event_MnPemberianObat1ActionPerformed
+
+    private void MnPemberianVaksin1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPemberianVaksin1ActionPerformed
+        if(tabMode2.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TNoReg.requestFocus();
+        }else if(tbPetugas2.getSelectedRow()!=-1){
+            int baris=tbPetugas2.getSelectedRow();
+            String noRawat=tbPetugas2.getValueAt(baris,1).toString();
+            if(Sequel.cariInteger("select count(kamar_inap.no_rawat) from kamar_inap where kamar_inap.no_rawat=?",noRawat)>0){
+                JOptionPane.showMessageDialog(null,"Maaf, Pasien sudah masuk Kamar Inap. Gunakan billing Ranap..!!!");
+            }else{
+                bukaPemberianVaksin(
+                    noRawat,
+                    tbPetugas2.getValueAt(baris,6).toString(),
+                    tbPetugas2.getValueAt(baris,7).toString(),
+                    tbPetugas2.getValueAt(baris,2).toString(),
+                    tbPetugas2.getValueAt(baris,3).toString(),
+                    tbPetugas2.getValueAt(baris,4).toString(),
+                    tbPetugas2.getValueAt(baris,5).toString()
+                );
+            }
+        }
+    }//GEN-LAST:event_MnPemberianVaksin1ActionPerformed
 
     private void MnResepDOkter1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnResepDOkter1ActionPerformed
         if(tabMode2.getRowCount()==0){
@@ -13585,6 +13659,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private javax.swing.JMenuItem MnPemantauanPEWSDewasa;
     private javax.swing.JMenuItem MnPemberianObat;
     private javax.swing.JMenuItem MnPemberianObat1;
+    private javax.swing.JMenuItem MnPemberianVaksin;
+    private javax.swing.JMenuItem MnPemberianVaksin1;
     private javax.swing.JMenuItem MnPenatalaksanaanTerapiOkupasi;
     private javax.swing.JMenuItem MnPengajuanCutiPerawatanPasien;
     private javax.swing.JMenuItem MnPengkajianRestrain;
@@ -17438,6 +17514,22 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         });
         MnObat.add(MnPemberianObat);
 
+        MnPemberianVaksin.setBackground(new java.awt.Color(255, 255, 254));
+        MnPemberianVaksin.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPemberianVaksin.setForeground(new java.awt.Color(50, 50, 50));
+        MnPemberianVaksin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPemberianVaksin.setText("Pemberian Vaksin");
+        MnPemberianVaksin.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnPemberianVaksin.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnPemberianVaksin.setName("MnPemberianVaksin"); // NOI18N
+        MnPemberianVaksin.setPreferredSize(new java.awt.Dimension(160, 26));
+        MnPemberianVaksin.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPemberianVaksinActionPerformed(evt);
+            }
+        });
+        MnObat.add(MnPemberianVaksin);
+
         MnNoResep.setBackground(new java.awt.Color(255, 255, 254));
         MnNoResep.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         MnNoResep.setForeground(new java.awt.Color(50, 50, 50));
@@ -21227,6 +21319,8 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         MnRawatJalan1.setEnabled(akses.gettindakan_ralan());
         MnPemberianObat.setEnabled(akses.getberi_obat());
         MnPemberianObat1.setEnabled(akses.getberi_obat());
+        MnPemberianVaksin.setEnabled(akses.getberi_obat());
+        MnPemberianVaksin1.setEnabled(akses.getberi_obat());
         MnHemodialisa.setEnabled(akses.gethemodialisa());
         MnBilling.setEnabled(akses.getbilling_ralan());
         MnBilling1.setEnabled(akses.getbilling_ralan());

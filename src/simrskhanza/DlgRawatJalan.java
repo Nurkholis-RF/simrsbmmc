@@ -11568,7 +11568,7 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         BtnResepObat.setVisible(akses.getresep_dokter());
         BtnCopyResep.setVisible(akses.getresep_dokter());
         if(akses.getresep_dokter()==true){
-            tinggi=tinggi+48;
+            tinggi=tinggi+72;
         }
         if(koneksiDB.AKTIFKANRESEPITERDOKTER().equals("yes")){
             if(kd_pj.equals(kodebpjs.getKodeBPJS())){
@@ -11584,9 +11584,9 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
         }
         BtnObatBhp.setVisible(akses.getberi_obat());  
         BtnInputObat.setVisible(akses.getberi_obat()); 
-        BtnPemberianVaksin.setVisible(akses.getberi_obat());
+        BtnPemberianVaksin.setVisible(akses.getresep_dokter());
         if(akses.getberi_obat()==true){
-            tinggi=tinggi+72;
+            tinggi=tinggi+48;
         }
         BtnPermintaanLab.setVisible(akses.getpermintaan_lab());   
         if(akses.getpermintaan_lab()==true){

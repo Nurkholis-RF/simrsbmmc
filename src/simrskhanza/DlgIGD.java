@@ -18,6 +18,7 @@ import permintaan.DlgBookingOperasi;
 import kepegawaian.DlgCariDokter;
 import inventory.DlgResepObat;
 import inventory.DlgPemberianObat;
+import layanan.DlgPemberianVaksin;
 import bridging.BPJSDataSEP;
 import bridging.BPJSProgramPRB;
 import bridging.BPJSSPRI;
@@ -628,6 +629,7 @@ public final class DlgIGD extends javax.swing.JDialog {
         MnOperasi = new widget.MenuItem();
         MnObat = new widget.Menu();
         MnResepDOkter = new widget.MenuItem();
+        MnPemberianVaksin = new widget.MenuItem();
         MnNoResep = new widget.MenuItem();
         MnPemberianObat = new widget.MenuItem();
         MnCopyResep = new widget.MenuItem();
@@ -2109,6 +2111,23 @@ public final class DlgIGD extends javax.swing.JDialog {
             }
         });
         MnObat.add(MnResepDOkter);
+
+        MnPemberianVaksin.setBackground(new java.awt.Color(255, 255, 254));
+        MnPemberianVaksin.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
+        MnPemberianVaksin.setForeground(new java.awt.Color(50, 50, 50));
+        MnPemberianVaksin.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png"))); // NOI18N
+        MnPemberianVaksin.setText("Pemberian Vaksin");
+        MnPemberianVaksin.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        MnPemberianVaksin.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
+        MnPemberianVaksin.setName("MnPemberianVaksin"); // NOI18N
+        MnPemberianVaksin.setPreferredSize(new java.awt.Dimension(160, 23));
+        MnPemberianVaksin.setRequestFocusEnabled(false);
+        MnPemberianVaksin.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                MnPemberianVaksinActionPerformed(evt);
+            }
+        });
+        MnObat.add(MnPemberianVaksin);
 
         MnNoResep.setBackground(new java.awt.Color(255, 255, 254));
         MnNoResep.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
@@ -6440,6 +6459,23 @@ private void MnPemberianObatActionPerformed(java.awt.event.ActionEvent evt) {//G
             }                
         }
 }//GEN-LAST:event_MnPemberianObatActionPerformed
+
+private void MnPemberianVaksinActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnPemberianVaksinActionPerformed
+        if(tabMode.getRowCount()==0){
+            JOptionPane.showMessageDialog(null,"Maaf, table masih kosong...!!!!");
+            TNoReg.requestFocus();
+        }else if(TPasien.getText().trim().equals("")){
+            JOptionPane.showMessageDialog(null,"Maaf, Silahkan anda pilih dulu dengan menklik data pada table...!!!");
+            tbPetugas.requestFocus();
+        }else if(Sequel.cariInteger("select count(kamar_inap.no_rawat) from kamar_inap where kamar_inap.no_rawat=?",TNoRw.getText())>0){
+            JOptionPane.showMessageDialog(null,"Maaf, Pasien sudah masuk Kamar Inap. Gunakan billing Ranap..!!!");
+        }else{
+            DlgPemberianVaksin.buka(TNoRw.getText(),TNoRM.getText(),TPasien.getText(),
+                    Valid.SetTgl(DTPReg.getSelectedItem()+""),
+                    CmbJam.getSelectedItem()+":"+CmbMenit.getSelectedItem()+":"+CmbDetik.getSelectedItem(),
+                    KdDokter.getText(),TDokter.getText(),internalFrame1.getSize(),internalFrame1);
+        }
+}//GEN-LAST:event_MnPemberianVaksinActionPerformed
 
 private void MnBillingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnBillingActionPerformed
         if(tabMode.getRowCount()==0){
@@ -12829,6 +12865,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
     private widget.MenuItem MnPemantauanPEWSAnak;
     private widget.MenuItem MnPemantauanPEWSDewasa;
     private widget.MenuItem MnPemberianObat;
+    private widget.MenuItem MnPemberianVaksin;
     private widget.MenuItem MnPengkajianRestrain;
     private widget.MenuItem MnPenilaianAwalKeperawatanIGD;
     private widget.MenuItem MnPenilaianFisioterapi;
@@ -13346,6 +13383,7 @@ private void MnLaporanRekapKunjunganBulananPoliActionPerformed(java.awt.event.Ac
         MnPermintaanLab.setEnabled(akses.getpermintaan_lab());
         MnPermintaanRadiologi.setEnabled(akses.getpermintaan_radiologi());
         MnResepDOkter.setEnabled(akses.getresep_dokter());
+        MnPemberianVaksin.setEnabled(akses.getresep_dokter());
         MnDataTriaseIGD.setEnabled(akses.getdata_triase_igd());
         ppResume.setEnabled(akses.getdata_resume_pasien());
         MnCetakSuratSakit.setEnabled(akses.getsurat_sakit());
