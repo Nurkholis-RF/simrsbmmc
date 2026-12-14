@@ -43,13 +43,19 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
     private JsonNode root;
     private JsonNode response;
     private FileReader myObj;
+    private final String cachePath;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
     /** Creates new form DlgKamar
      * @param parent
      * @param modal */
     public SatuSehatReferensiKFA(java.awt.Frame parent, boolean modal) {
+        this(parent, modal, "./cache/kfa.iyem");
+    }
+
+    public SatuSehatReferensiKFA(java.awt.Frame parent, boolean modal, String cachePath) {
         super(parent, modal);
+        this.cachePath = cachePath;
         initComponents();
 
         this.setLocation(10,2);
@@ -275,7 +281,7 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
 
     private void tampil(String cari) {
         try {
-            myObj = new FileReader("./cache/kfa.iyem");
+            myObj = new FileReader(cachePath);
             root = mapper.readTree(myObj);
             Valid.tabelKosong(tabMode);
             response = root.path("kfa");
