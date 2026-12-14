@@ -10,7 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fungsi.koneksiDB;
-import fungsi.sekuel;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -41,7 +40,6 @@ public class SatuSehatDiet {
     private final Connection koneksi = koneksiDB.condb();
     private final ApiSatuSehat_v2 api = new ApiSatuSehat_v2();
     private final SatuSehatCekNIK_v2 cek = new SatuSehatCekNIK_v2();
-    private final sekuel Sequel = new sekuel();
     private final ObjectMapper mapper = new ObjectMapper();
     private String link = "";
     private static final String ZONA = "+07:00";
@@ -79,7 +77,6 @@ public class SatuSehatDiet {
         if (daftar.isEmpty()) return null;
         String patientRef = "Patient/" + k.idPasien;
         String encounterRef = "Encounter/" + idEncounter;
-        String idOrg = koneksiDB.IDSATUSEHAT();
         ArrayNode entries = mapper.createArrayNode();
         for (DietGroup g : daftar) {
             List<DietItem> mapped = new ArrayList<>();
@@ -88,7 +85,7 @@ public class SatuSehatDiet {
             }
             if (mapped.isEmpty()) continue;
             String id = stableResourceId("NutritionOrder", noRawat, g.tanggal, g.waktu);
-            ObjectNode no = buatNutritionOrder(g, mapped, noRawat, patientRef, encounterRef, k, idOrg);
+            ObjectNode no = buatNutritionOrder(g, mapped, noRawat, patientRef, encounterRef, k);
             tambahEntryPut(entries, "NutritionOrder", id, no);
         }
         if (entries.size() == 0) return null;
@@ -104,10 +101,32 @@ public class SatuSehatDiet {
         return kirimInternal(noRawat, idEncounter, null, null);
     }
 
-    /** Kirim satu NutritionOrder sebagai resource langsung ke endpoint /NutritionOrder. */
-    public boolean kirimResource(String noRawat, String idEncounter, String tanggal, String waktu) throws Exception {
+    /**
+     * Kirim satu NutritionOrder secara langsung.
+     * Create memakai POST /NutritionOrder sesuai contoh Postman.
+     * Update memakai PUT /NutritionOrder/{id}; PUT individual hanya boleh dipakai untuk resource yang sudah ada.
+     */
+    public boolean kirimResource(String noRawat, String idEncounter, String tanggal, String waktu,
+            boolean update, String idNutritionOrder) throws Exception {
         Konteks k = ambilKonteks(noRawat);
-        if (isBlank(idEncounter) || k == null || isBlank(k.idPasien)) return false;
+        if (isBlank(idEncounter)) {
+            System.out.println("Notifikasi Diet : Encounter kosong untuk no_rawat " + noRawat + ".");
+            return false;
+        }
+        if (k == null) {
+            System.out.println("Notifikasi Diet : konteks Patient/Practitioner tidak ditemukan untuk no_rawat "
+                    + noRawat + ".");
+            return false;
+        }
+        if (isBlank(k.idPasien)) {
+            System.out.println("Notifikasi Diet : ID Patient SATUSEHAT kosong untuk no_rawat " + noRawat + ".");
+            return false;
+        }
+        if (isBlank(k.idDokter)) {
+            System.out.println("Notifikasi Diet : ID Practitioner SATUSEHAT kosong untuk no_rawat "
+                    + noRawat + ".");
+            return false;
+        }
 
         DietGroup target = null;
         for (DietGroup g : ambilDiet(noRawat)) {
@@ -116,31 +135,70 @@ public class SatuSehatDiet {
                 break;
             }
         }
-        if (target == null) return false;
+        if (target == null) {
+            System.out.println("Notifikasi Diet : data diet tidak ditemukan untuk no_rawat " + noRawat
+                    + " tanggal " + tanggal + " waktu " + waktu + ".");
+            return false;
+        }
 
         List<DietItem> mapped = new ArrayList<>();
         for (DietItem it : target.diets) {
             if (!isBlank(it.snomedCode) && !isBlank(it.snomedDisplay)) mapped.add(it);
         }
-        if (mapped.isEmpty()) return false;
+        if (mapped.isEmpty()) {
+            System.out.println("Notifikasi Diet : no_rawat " + noRawat + " "
+                    + target.tanggal + " " + target.waktu
+                    + " dilewati. Diet belum dimapping SNOMED.");
+            return false;
+        }
 
-        String id = stableResourceId("NutritionOrder", noRawat, target.tanggal, target.waktu);
+        if (update && isBlank(idNutritionOrder)) {
+            System.out.println("Notifikasi Diet : ID NutritionOrder lokal kosong untuk update no_rawat "
+                    + noRawat + ".");
+            return false;
+        }
         ObjectNode resource = buatNutritionOrder(target, mapped, noRawat,
-                "Patient/" + k.idPasien, "Encounter/" + idEncounter, k, koneksiDB.IDSATUSEHAT());
-        resource.put("id", id);
+                "Patient/" + k.idPasien, "Encounter/" + idEncounter, k);
+        if (update) resource.put("id", idNutritionOrder);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
-        HttpEntity<String> requestEntity = new HttpEntity<>(mapper.writeValueAsString(resource), headers);
+        String payload = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(resource);
+        HttpEntity<String> requestEntity = new HttpEntity<>(payload, headers);
 
+        SatuSehatHttpLogger_v2.Konteks.set("NutritionOrder", noRawat);
         try {
+            HttpMethod method = update ? HttpMethod.PUT : HttpMethod.POST;
+            String url = update
+                    ? link + "/NutritionOrder/" + idNutritionOrder
+                    : link + "/NutritionOrder";
+            System.out.println("\n===== NutritionOrder Standalone Request =====");
+            System.out.println("No.Rawat : " + noRawat);
+            System.out.println("Method   : " + method);
+            System.out.println("URL      : " + url);
+            System.out.println("Patient  : " + k.idPasien);
+            System.out.println("Encounter: " + idEncounter);
+            System.out.println("Practitioner: " + k.idDokter);
+            System.out.println("Payload JSON:\n" + payload);
+            System.out.println("============================================");
             org.springframework.http.ResponseEntity<String> response =
-                    api.getRest().exchange(link + "/NutritionOrder/" + id, HttpMethod.PUT, requestEntity, String.class);
+                    api.getRest().exchange(url, method, requestEntity, String.class);
             String body = response.getBody();
+            System.out.println("\n===== NutritionOrder Standalone Response =====");
+            System.out.println("Status: " + response.getStatusCode());
+            System.out.println("Body:\n" + (isBlank(body) ? "(kosong)" : body));
+            System.out.println("=============================================");
             JsonNode root = isBlank(body) ? null : mapper.readTree(body);
-            String idResource = root == null ? id : nz(root.path("id").asText());
-            if (isBlank(idResource)) idResource = id;
+            String idResource = root == null ? "" : nz(root.path("id").asText());
+            if (isBlank(idResource) && response.getHeaders().getLocation() != null) {
+                idResource = extractId(response.getHeaders().getLocation().toString());
+            }
+            if (isBlank(idResource) && update) idResource = idNutritionOrder;
+            if (isBlank(idResource)) {
+                throw new IllegalStateException(
+                        "Respons SATUSEHAT tidak memuat ID NutritionOrder.");
+            }
             simpanDiet(noRawat, target.tanggal, target.waktu, idResource);
             System.out.println("NutritionOrder resource terkirim: " + idResource);
             int status = response.getStatusCode().value();
@@ -149,6 +207,8 @@ public class SatuSehatDiet {
             System.out.println("Error NutritionOrder resource Status Code: " + ex.getStatusCode());
             System.out.println("Error NutritionOrder resource Body:\n" + ex.getResponseBodyAsString());
             throw ex;
+        } finally {
+            SatuSehatHttpLogger_v2.Konteks.bersihkan();
         }
     }
 
@@ -162,8 +222,9 @@ public class SatuSehatDiet {
             return false;
         }
         Konteks k = ambilKonteks(noRawat);
-        if (k == null || isBlank(k.idPasien)) {
-            System.out.println("Notifikasi Diet : ID pasien SATUSEHAT belum ada untuk no_rawat " + noRawat + ". Dilewati.");
+        if (k == null || isBlank(k.idPasien) || isBlank(k.idDokter)) {
+            System.out.println("Notifikasi Diet : ID pasien/Practitioner SATUSEHAT belum ada untuk no_rawat "
+                    + noRawat + ". Dilewati.");
             return false;
         }
         List<DietGroup> daftar = ambilDiet(noRawat);
@@ -173,7 +234,6 @@ public class SatuSehatDiet {
 
         String patientRef = "Patient/" + k.idPasien;
         String encounterRef = "Encounter/" + idEncounter;
-        String idOrg = koneksiDB.IDSATUSEHAT();
 
         ArrayNode entries = mapper.createArrayNode();
         List<String[]> metas = new ArrayList<>();   // {tanggal, waktu, id}
@@ -194,7 +254,7 @@ public class SatuSehatDiet {
                 continue;
             }
             String id = stableResourceId("NutritionOrder", noRawat, g.tanggal, g.waktu);
-            ObjectNode no = buatNutritionOrder(g, mapped, noRawat, patientRef, encounterRef, k, idOrg);
+            ObjectNode no = buatNutritionOrder(g, mapped, noRawat, patientRef, encounterRef, k);
             tambahEntryPut(entries, "NutritionOrder", id, no);
             metas.add(new String[]{g.tanggal, g.waktu, id});
         }
@@ -258,17 +318,13 @@ public class SatuSehatDiet {
 
     /** NutritionOrder (oralDiet) untuk satu waktu makan. */
     private ObjectNode buatNutritionOrder(DietGroup g, List<DietItem> diets, String noRawat,
-            String patientRef, String encounterRef, Konteks k, String idOrg) {
+            String patientRef, String encounterRef, Konteks k) {
         ObjectNode resource = mapper.createObjectNode();
         resource.put("resourceType", "NutritionOrder");
-        ObjectNode iden = resource.putArray("identifier").addObject();
-        iden.put("system", "http://sys-ids.kemkes.go.id/nutrition-order/" + idOrg);
-        iden.put("value", noRawat.replace("/", "-") + "-" + g.tanggal + "-" + g.waktu);
         resource.put("status", "active");
-        resource.put("intent", "order");
-        ObjectNode subject = resource.putObject("subject");
-        subject.put("reference", patientRef);
-        subject.put("display", k.namaPasien);
+        resource.put("intent", "proposal");
+        ObjectNode patient = resource.putObject("patient");
+        patient.put("reference", patientRef);
         resource.putObject("encounter").put("reference", encounterRef);
         String dateTime = bangunDateTimeAman(g.tanggal, g.jam);
         if (!isBlank(dateTime)) resource.put("dateTime", dateTime);
@@ -309,10 +365,17 @@ public class SatuSehatDiet {
     }
 
     /** Simpan ID NutritionOrder terpisah dari tabel satu_sehat_diet yang dipakai Composition. */
-    private void simpanDiet(String noRawat, String tanggal, String waktu, String idVal) {
+    private void simpanDiet(String noRawat, String tanggal, String waktu, String idVal) throws Exception {
         if (isBlank(idVal)) return;
-        Sequel.queryu2("replace into satu_sehat_nutrition_order (no_rawat,tanggal,waktu,id_nutrition_order) values (?,?,?,?)",
-                4, new String[]{noRawat, tanggal, waktu, idVal});
+        try (PreparedStatement p = koneksi.prepareStatement(
+                "replace into satu_sehat_nutrition_order "
+                + "(no_rawat,tanggal,waktu,id_nutrition_order) values (?,?,?,?)")) {
+            p.setString(1, noRawat);
+            p.setString(2, tanggal);
+            p.setString(3, waktu);
+            p.setString(4, idVal);
+            p.executeUpdate();
+        }
     }
 
     // ====================== Query data ======================
@@ -321,7 +384,8 @@ public class SatuSehatDiet {
         Konteks k = null;
         try (PreparedStatement p = koneksi.prepareStatement(
                 "select p.no_ktp as ktp_pasien, p.nm_pasien, "
-                + "ifnull(d.nm_dokter,'') as nm_dokter, ifnull(pg.no_ktp,'') as ktp_dokter "
+                + "ifnull(d.nm_dokter,'') as nm_dokter, "
+                + "ifnull(pg.no_ktp,'') as ktp_dokter, rp.kd_dokter "
                 + "from reg_periksa rp inner join pasien p on p.no_rkm_medis=rp.no_rkm_medis "
                 + "left join dokter d on d.kd_dokter=rp.kd_dokter "
                 + "left join pegawai pg on pg.nik=rp.kd_dokter where rp.no_rawat=? limit 1")) {
@@ -333,6 +397,7 @@ public class SatuSehatDiet {
                     k.idPasien = nz(cek.tampilIDPasien(nz(r.getString("ktp_pasien"))));
                     k.namaDokter = nz(r.getString("nm_dokter"));
                     String ktpDokter = nz(r.getString("ktp_dokter"));
+                    if (isBlank(ktpDokter)) ktpDokter = nz(r.getString("kd_dokter"));
                     if (!isBlank(ktpDokter)) k.idDokter = nz(cek.tampilIDParktisi(ktpDokter));
                 }
             }

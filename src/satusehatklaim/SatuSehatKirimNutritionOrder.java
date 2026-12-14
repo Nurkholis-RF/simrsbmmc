@@ -559,7 +559,9 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
                         tbObat.getValueAt(row, 2).toString(),
                         tbObat.getValueAt(row, 6).toString(),
                         tbObat.getValueAt(row, 10).toString(),
-                        tbObat.getValueAt(row, 11).toString());
+                        tbObat.getValueAt(row, 11).toString(),
+                        update,
+                        idLokal);
                 if (terkirim) {
                     berhasil++;
                     tbObat.setValueAt(false, row, 0);
@@ -571,6 +573,7 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
                 System.out.println("Gagal mengirim NutritionOrder " + tbObat.getValueAt(row, 2)
                         + " tanggal " + tbObat.getValueAt(row, 10) + " waktu " + tbObat.getValueAt(row, 11)
                         + " : " + e);
+                e.printStackTrace(System.out);
             }
         }
         JOptionPane.showMessageDialog(this, "NutritionOrder terkirim: " + berhasil + "\nGagal/dilewati: " + gagal);
