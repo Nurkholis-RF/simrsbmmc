@@ -302,24 +302,24 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
                 i=1;
                 for(JsonNode list:response){
                     boolean vaccineCache = cachePath != null && cachePath.endsWith("kfa_vaksin.iyem");
-                    String code = list.path(vaccineCache ? "VaksinCode" : "Code").asText(
-                            list.path("Code").asText());
-                    String display = list.path(vaccineCache ? "VaksinDisplay" : "Display").asText(
-                            list.path("Display").asText());
-                    String system = list.path(vaccineCache ? "VaksinSystem" : "System").asText(
-                            list.path("System").asText());
+                    String code = textOrDefault(list, vaccineCache ? "VaksinCode" : "Code",
+                            textOrDefault(list, "Code", ""));
+                    String display = textOrDefault(list, vaccineCache ? "VaksinDisplay" : "Display",
+                            textOrDefault(list, "Display", ""));
+                    String system = textOrDefault(list, vaccineCache ? "VaksinSystem" : "System",
+                            textOrDefault(list, "System", ""));
                     if(code.toLowerCase().contains(cari.toLowerCase())||display.toLowerCase().contains(cari.toLowerCase())){
                         if(vaccineCache){
                             tabMode.addRow(new Object[]{
                                 code,
                                 system,
                                 display,
-                                list.path("RouteCode").asText(""),
-                                list.path("RouteSystem").asText("http://terminology.hl7.org/CodeSystem/v3-RouteOfAdministration"),
-                                list.path("RouteDisplay").asText(""),
-                                list.path("DoseCode").asText(""),
-                                list.path("DoseSystem").asText("http://unitsofmeasure.org"),
-                                list.path("DoseUnit").asText("")
+                                textOrDefault(list, "RouteCode", ""),
+                                textOrDefault(list, "RouteSystem", "http://terminology.hl7.org/CodeSystem/v3-RouteOfAdministration"),
+                                textOrDefault(list, "RouteDisplay", ""),
+                                textOrDefault(list, "DoseCode", ""),
+                                textOrDefault(list, "DoseSystem", "http://unitsofmeasure.org"),
+                                textOrDefault(list, "DoseUnit", "")
                             });
                         }else{
                             tabMode.addRow(new Object[]{code,display,system});
@@ -337,6 +337,11 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
             root = null;
         }
     }    
+
+    private String textOrDefault(JsonNode node, String field, String defaultValue) {
+        JsonNode value = node.get(field);
+        return value == null || value.isNull() ? defaultValue : value.asText();
+    }
 
     public JTable getTable(){
         return tbKamar;
