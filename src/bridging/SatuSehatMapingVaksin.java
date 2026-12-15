@@ -656,8 +656,14 @@ public final class SatuSehatMapingVaksin extends javax.swing.JDialog {
             public void windowClosed(WindowEvent e) {
                 if(referensi.getTable().getSelectedRow()!= -1){
                     VaksinCode.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),0).toString());
-                    VaksinDisplay.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),1).toString());
-                    VaksinSystem.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),2).toString());
+                    VaksinSystem.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),1).toString());
+                    VaksinDisplay.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),2).toString());
+                    RouteCode.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),3).toString());
+                    RouteSystem.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),4).toString());
+                    RouteDisplay.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),5).toString());
+                    DoseCode.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),6).toString());
+                    DoseSystem.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),7).toString());
+                    DoseUnit.setText(referensi.getTable().getValueAt(referensi.getTable().getSelectedRow(),8).toString());
                 }
                 VaksinSystem.requestFocus();
             }

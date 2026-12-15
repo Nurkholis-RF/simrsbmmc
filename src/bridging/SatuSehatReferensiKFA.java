@@ -24,12 +24,20 @@ import javax.swing.table.TableColumn;
 import fungsi.validasi;
 import java.awt.Cursor;
 import java.awt.event.KeyEvent;
+import java.io.File;
 import java.io.FileReader;
+import java.io.FileWriter;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 
 /**
  *
@@ -61,7 +69,10 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
         this.setLocation(10,2);
         setSize(628,674);
 
-        tabMode=new DefaultTableModel(null,new String[]{"Code","Display","System"}){
+        boolean vaksin = cachePath != null && cachePath.endsWith("kfa_vaksin.iyem");
+        tabMode=new DefaultTableModel(null,vaksin
+                ? new String[]{"Vaksin Code","Vaksin System","Vaksin Display","Route Code","Route System","Route Display","Dose Code","Dose System","Dose Unit"}
+                : new String[]{"Code","Display","System"}){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){return false;}
         };
         tbKamar.setModel(tabMode);
@@ -69,14 +80,17 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
         tbKamar.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbKamar.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 3; i++) {
+        int columnCount = vaksin ? 9 : 3;
+        for (i = 0; i < columnCount; i++) {
             TableColumn column = tbKamar.getColumnModel().getColumn(i);
             if(i==0){
-                column.setPreferredWidth(100);
-            }else if(i==1){
+                column.setPreferredWidth(vaksin ? 110 : 100);
+            }else if(i==1 || i==4 || i==7){
+                column.setPreferredWidth(vaksin ? 220 : 250);
+            }else if(i==2 || i==5){
                 column.setPreferredWidth(300);
-            }else if(i==2){
-                column.setPreferredWidth(250);
+            }else{
+                column.setPreferredWidth(130);
             }
         }
         tbKamar.setDefaultRenderer(Object.class, new WarnaTable());
@@ -280,6 +294,152 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
 
     private void tampil(String cari) {
+        if (cachePath.endsWith("kfa_vaksin.iyem")) {
+            if (tampilVaksinApi(cari)) {
+                return;
+            }
+        }
+        tampilCache(cari);
+    }
+
+    private boolean tampilVaksinApi(String cari) {
+        try {
+            ApiSatuSehat api = new ApiSatuSehat();
+            String token = api.TokenSatuSehat();
+            if (token == null || token.trim().isEmpty()) {
+                throw new Exception("Token SATUSEHAT tidak diperoleh.");
+            }
+
+            String kfaBaseUrl = koneksiDB.URLKFASATUSEHAT();
+            if (kfaBaseUrl == null || kfaBaseUrl.trim().isEmpty()) {
+                throw new Exception("URLKFA SATUSEHAT belum dikonfigurasi.");
+            }
+            kfaBaseUrl = kfaBaseUrl.trim();
+            while (kfaBaseUrl.endsWith("/")) {
+                kfaBaseUrl = kfaBaseUrl.substring(0, kfaBaseUrl.length() - 1);
+            }
+            String keyword = URLEncoder.encode(cari == null ? "" : cari.trim(), StandardCharsets.UTF_8.name());
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Authorization", "Bearer " + token);
+            headers.set("Accept", "application/json");
+            HttpEntity<String> entity = new HttpEntity<String>(headers);
+
+            Valid.tabelKosong(tabMode);
+            int page = 1;
+            int size = 100;
+            int total = 0;
+            com.fasterxml.jackson.databind.node.ArrayNode cacheItems =
+                    mapper.createArrayNode();
+
+            do {
+                String url = kfaBaseUrl + "/products/all?page=" + page + "&size=" + size
+                        + "&product_type=farmasi&farmalkes_type=vaccine"
+                        + (keyword.isEmpty() ? "" : "&keyword=" + keyword);
+                ResponseEntity<String> responseEntity =
+                        api.getRest().exchange(url, HttpMethod.GET, entity, String.class);
+                JsonNode responseRoot = mapper.readTree(responseEntity.getBody());
+                JsonNode items = responseRoot.path("items").path("data");
+                total = responseRoot.path("total").asInt(total);
+
+                if (!items.isArray()) {
+                    break;
+                }
+                for (JsonNode item : items) {
+                    String code = item.path("kfa_code").asText("").trim();
+                    if (code.isEmpty() || "/".equals(code)) {
+                        code = item.path("product_template").path("kfa_code").asText("").trim();
+                    }
+                    String display = item.path("name").asText("");
+                    if (display.isEmpty()) {
+                        display = item.path("display_name").asText("");
+                    }
+                    if (!code.isEmpty() && !"/".equals(code) && !display.isEmpty()) {
+                        JsonNode detail = ambilDetailVaksin(api, kfaBaseUrl, token, code);
+                        JsonNode route = detail.path("rute_pemberian");
+                        JsonNode ucum = detail.path("ucum");
+
+                        String routeCode = route.path("code").asText("");
+                        String routeDisplay = route.path("name").asText("");
+                        if (routeCode.isEmpty()) routeCode = item.path("rute_pemberian").path("code").asText("");
+                        if (routeDisplay.isEmpty()) routeDisplay = item.path("rute_pemberian").path("name").asText("");
+                        if (routeCode.isEmpty()) routeCode = "P";
+                        if (routeDisplay.isEmpty()) routeDisplay = "Parenteral";
+
+                        String doseCode = ucum.path("cs_code").asText("");
+                        String doseUnit = detail.path("volume_uom_name").asText("");
+                        if (doseCode.isEmpty()) doseCode = item.path("ucum").path("cs_code").asText("");
+                        if (doseUnit.isEmpty()) doseUnit = item.path("uom").path("name").asText("");
+                        if (doseCode.isEmpty()) doseCode = doseUnit;
+                        if (doseUnit.isEmpty()) doseUnit = doseCode;
+
+                        tabMode.addRow(new Object[]{
+                            code,
+                            "http://sys-ids.kemkes.go.id/kfa",
+                            display,
+                            routeCode,
+                            "https://www.whocc.no/atc_ddd_index/",
+                            routeDisplay,
+                            doseCode,
+                            "http://unitsofmeasure.org",
+                            doseUnit
+                        });
+                        com.fasterxml.jackson.databind.node.ObjectNode cacheItem =
+                                mapper.createObjectNode();
+                        cacheItem.put("Code", code);
+                        cacheItem.put("VaksinCode", code);
+                        cacheItem.put("VaksinSystem", "http://sys-ids.kemkes.go.id/kfa");
+                        cacheItem.put("VaksinDisplay", display);
+                        cacheItem.put("Display", display);
+                        cacheItem.put("System", "http://sys-ids.kemkes.go.id/kfa");
+                        cacheItem.put("RouteCode", routeCode);
+                        cacheItem.put("RouteSystem", "https://www.whocc.no/atc_ddd_index/");
+                        cacheItem.put("RouteDisplay", routeDisplay);
+                        cacheItem.put("DoseCode", doseCode);
+                        cacheItem.put("DoseSystem", "http://unitsofmeasure.org");
+                        cacheItem.put("DoseUnit", doseUnit);
+                        cacheItems.add(cacheItem);
+                    }
+                }
+                page++;
+            } while ((page - 1) * size < total);
+
+            com.fasterxml.jackson.databind.node.ObjectNode cacheRoot =
+                    mapper.createObjectNode();
+            cacheRoot.set("kfa", cacheItems);
+            File cacheFile = new File(cachePath);
+            if (cacheFile.getParentFile() != null) {
+                cacheFile.getParentFile().mkdirs();
+            }
+            try (FileWriter writer = new FileWriter(cacheFile, false)) {
+                writer.write(mapper.writeValueAsString(cacheRoot));
+            }
+            return true;
+        } catch (Exception ex) {
+            System.out.println("Notifikasi pencarian vaksin KFA: " + ex.getMessage());
+            return false;
+        }
+    }
+
+    private JsonNode ambilDetailVaksin(ApiSatuSehat api, String kfaBaseUrl, String token, String code) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Authorization", "Bearer " + token);
+            headers.set("Accept", "application/json");
+            HttpEntity<String> entity = new HttpEntity<String>(headers);
+            String url = kfaBaseUrl + "/products?identifier=kfa&code="
+                    + URLEncoder.encode(code, StandardCharsets.UTF_8.name());
+            ResponseEntity<String> responseEntity =
+                    api.getRest().exchange(url, HttpMethod.GET, entity, String.class);
+            JsonNode rootDetail = mapper.readTree(responseEntity.getBody());
+            return rootDetail.path("result");
+        } catch (Exception ex) {
+            System.out.println("Notifikasi detail vaksin KFA " + code + ": " + ex.getMessage());
+            return mapper.createObjectNode();
+        }
+    }
+
+    private void tampilCache(String cari) {
         try {
             myObj = new FileReader(cachePath);
             root = mapper.readTree(myObj);
@@ -288,10 +448,29 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
             if(response.isArray()){
                 i=1;
                 for(JsonNode list:response){
-                    if(list.path("Code").asText().toLowerCase().contains(cari.toLowerCase())||list.path("Display").asText().toLowerCase().contains(cari.toLowerCase())){
-                        tabMode.addRow(new Object[]{
-                            list.path("Code").asText(),list.path("Display").asText(),list.path("System").asText()
-                        });
+                    boolean vaccineCache = cachePath != null && cachePath.endsWith("kfa_vaksin.iyem");
+                    String code = list.path(vaccineCache ? "VaksinCode" : "Code").asText(
+                            list.path("Code").asText());
+                    String display = list.path(vaccineCache ? "VaksinDisplay" : "Display").asText(
+                            list.path("Display").asText());
+                    String system = list.path(vaccineCache ? "VaksinSystem" : "System").asText(
+                            list.path("System").asText());
+                    if(code.toLowerCase().contains(cari.toLowerCase())||display.toLowerCase().contains(cari.toLowerCase())){
+                        if(vaccineCache){
+                            tabMode.addRow(new Object[]{
+                                code,
+                                system,
+                                display,
+                                list.path("RouteCode").asText("P"),
+                                list.path("RouteSystem").asText("https://www.whocc.no/atc_ddd_index/"),
+                                list.path("RouteDisplay").asText("Parenteral"),
+                                list.path("DoseCode").asText(""),
+                                list.path("DoseSystem").asText("http://unitsofmeasure.org"),
+                                list.path("DoseUnit").asText("")
+                            });
+                        }else{
+                            tabMode.addRow(new Object[]{code,display,system});
+                        }
                         i++;
                     }
                 }
