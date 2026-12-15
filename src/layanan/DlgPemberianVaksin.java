@@ -35,8 +35,10 @@ import java.io.FileWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -1164,6 +1166,19 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
         }else{
             int reply = JOptionPane.showConfirmDialog(rootPane,"Pastikan data vaksin yang akan diberikan sudah benar.","Konfirmasi Pemberian Vaksin",JOptionPane.YES_NO_OPTION);
             if (reply == JOptionPane.YES_OPTION) {
+                List<SatuSehatKirimVaksin.KunciPemberianVaksin> pemberianBaru=new ArrayList<>();
+                String tanggalPemberian=Valid.SetTgl(DTPTgl.getSelectedItem()+"");
+                String jamPemberian=cmbJam.getSelectedItem()+":"+cmbMnt.getSelectedItem()+":"+cmbDtk.getSelectedItem();
+                for(int baris=0;baris<tbObat.getRowCount();baris++){
+                    if(Boolean.parseBoolean(String.valueOf(tbObat.getValueAt(baris,0)))
+                            &&Valid.SetAngka(String.valueOf(tbObat.getValueAt(baris,1)))>0){
+                        pemberianBaru.add(new SatuSehatKirimVaksin.KunciPemberianVaksin(
+                                tanggalPemberian,jamPemberian,
+                                String.valueOf(tbObat.getValueAt(baris,2)),
+                                String.valueOf(tbObat.getValueAt(baris,16)),
+                                String.valueOf(tbObat.getValueAt(baris,17))));
+                    }
+                }
                 try {  
                     ChkJln.setSelected(false);
                     Sequel.AutoComitFalse();
@@ -1552,7 +1567,7 @@ private void BtnSimpanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIR
                             SwingUtilities.invokeLater(() -> {
                                 java.awt.Window pemilik=lokasiPengiriman==null?null:SwingUtilities.getWindowAncestor(lokasiPengiriman);
                                 SatuSehatKirimVaksin pengiriman=new SatuSehatKirimVaksin(pemilik,false);
-                                pengiriman.siapkanPengirimanSetelahPemberian(noRawatVaksin,tanggalVaksin);
+                                pengiriman.siapkanPengirimanSetelahPemberian(noRawatVaksin,tanggalVaksin,pemberianBaru);
                                 pengiriman.isCek();
                                 if(lokasiPengiriman!=null){
                                     pengiriman.setSize(lokasiPengiriman.getWidth(),lokasiPengiriman.getHeight());
