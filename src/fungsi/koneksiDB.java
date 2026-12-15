@@ -1376,10 +1376,6 @@ public class koneksiDB {
         return readPlainSetting("URLFHIRSATUSEHAT");
     }
 
-    public static String URLKFASATUSEHAT(){
-        return readPlainSetting("URLKFASATUSEHAT");
-    }
-
     public static String URLSSRMEAPI(){
         String configuredUrl = readPlainSetting("URLSSRMEAPI", false);
         if (configuredUrl != null && !configuredUrl.trim().isEmpty()) {

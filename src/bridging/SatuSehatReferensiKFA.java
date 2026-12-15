@@ -24,20 +24,15 @@ import javax.swing.table.TableColumn;
 import fungsi.validasi;
 import java.awt.Cursor;
 import java.awt.event.KeyEvent;
-import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.net.URLEncoder;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 
 /**
  *
@@ -50,7 +45,7 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
     private ObjectMapper mapper = new ObjectMapper();
     private JsonNode root;
     private JsonNode response;
-    private FileReader myObj;
+    private Reader myObj;
     private final String cachePath;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
@@ -294,154 +289,12 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
     // End of variables declaration//GEN-END:variables
 
     private void tampil(String cari) {
-        if (cachePath.endsWith("kfa_vaksin.iyem")) {
-            if (tampilVaksinApi(cari)) {
-                return;
-            }
-        }
         tampilCache(cari);
-    }
-
-    private boolean tampilVaksinApi(String cari) {
-        try {
-            ApiSatuSehat api = new ApiSatuSehat();
-            String token = api.TokenSatuSehat();
-            if (token == null || token.trim().isEmpty()) {
-                throw new Exception("Token SATUSEHAT tidak diperoleh.");
-            }
-
-            String kfaBaseUrl = koneksiDB.URLKFASATUSEHAT();
-            if (kfaBaseUrl == null || kfaBaseUrl.trim().isEmpty()) {
-                throw new Exception("URLKFA SATUSEHAT belum dikonfigurasi.");
-            }
-            kfaBaseUrl = kfaBaseUrl.trim();
-            while (kfaBaseUrl.endsWith("/")) {
-                kfaBaseUrl = kfaBaseUrl.substring(0, kfaBaseUrl.length() - 1);
-            }
-            String keyword = URLEncoder.encode(cari == null ? "" : cari.trim(), StandardCharsets.UTF_8.name());
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.set("Authorization", "Bearer " + token);
-            headers.set("Accept", "application/json");
-            HttpEntity<String> entity = new HttpEntity<String>(headers);
-
-            Valid.tabelKosong(tabMode);
-            int page = 1;
-            int size = 100;
-            int total = 0;
-            com.fasterxml.jackson.databind.node.ArrayNode cacheItems =
-                    mapper.createArrayNode();
-
-            do {
-                String url = kfaBaseUrl + "/products/all?page=" + page + "&size=" + size
-                        + "&product_type=farmasi&farmalkes_type=vaccine"
-                        + (keyword.isEmpty() ? "" : "&keyword=" + keyword);
-                ResponseEntity<String> responseEntity =
-                        api.getRest().exchange(url, HttpMethod.GET, entity, String.class);
-                JsonNode responseRoot = mapper.readTree(responseEntity.getBody());
-                JsonNode items = responseRoot.path("items").path("data");
-                total = responseRoot.path("total").asInt(total);
-
-                if (!items.isArray()) {
-                    break;
-                }
-                for (JsonNode item : items) {
-                    String code = item.path("kfa_code").asText("").trim();
-                    if (code.isEmpty() || "/".equals(code)) {
-                        code = item.path("product_template").path("kfa_code").asText("").trim();
-                    }
-                    String display = item.path("name").asText("");
-                    if (display.isEmpty()) {
-                        display = item.path("display_name").asText("");
-                    }
-                    if (!code.isEmpty() && !"/".equals(code) && !display.isEmpty()) {
-                        JsonNode detail = ambilDetailVaksin(api, kfaBaseUrl, token, code);
-                        JsonNode route = detail.path("rute_pemberian");
-                        JsonNode ucum = detail.path("ucum");
-
-                        String routeCode = route.path("code").asText("");
-                        String routeDisplay = route.path("name").asText("");
-                        if (routeCode.isEmpty()) routeCode = item.path("rute_pemberian").path("code").asText("");
-                        if (routeDisplay.isEmpty()) routeDisplay = item.path("rute_pemberian").path("name").asText("");
-                        if (routeCode.isEmpty()) routeCode = "P";
-                        if (routeDisplay.isEmpty()) routeDisplay = "Parenteral";
-
-                        String doseCode = ucum.path("cs_code").asText("");
-                        String doseUnit = detail.path("volume_uom_name").asText("");
-                        if (doseCode.isEmpty()) doseCode = item.path("ucum").path("cs_code").asText("");
-                        if (doseUnit.isEmpty()) doseUnit = item.path("uom").path("name").asText("");
-                        if (doseCode.isEmpty()) doseCode = doseUnit;
-                        if (doseUnit.isEmpty()) doseUnit = doseCode;
-
-                        tabMode.addRow(new Object[]{
-                            code,
-                            "http://sys-ids.kemkes.go.id/kfa",
-                            display,
-                            routeCode,
-                            "https://www.whocc.no/atc_ddd_index/",
-                            routeDisplay,
-                            doseCode,
-                            "http://unitsofmeasure.org",
-                            doseUnit
-                        });
-                        com.fasterxml.jackson.databind.node.ObjectNode cacheItem =
-                                mapper.createObjectNode();
-                        cacheItem.put("Code", code);
-                        cacheItem.put("VaksinCode", code);
-                        cacheItem.put("VaksinSystem", "http://sys-ids.kemkes.go.id/kfa");
-                        cacheItem.put("VaksinDisplay", display);
-                        cacheItem.put("Display", display);
-                        cacheItem.put("System", "http://sys-ids.kemkes.go.id/kfa");
-                        cacheItem.put("RouteCode", routeCode);
-                        cacheItem.put("RouteSystem", "https://www.whocc.no/atc_ddd_index/");
-                        cacheItem.put("RouteDisplay", routeDisplay);
-                        cacheItem.put("DoseCode", doseCode);
-                        cacheItem.put("DoseSystem", "http://unitsofmeasure.org");
-                        cacheItem.put("DoseUnit", doseUnit);
-                        cacheItems.add(cacheItem);
-                    }
-                }
-                page++;
-            } while ((page - 1) * size < total);
-
-            com.fasterxml.jackson.databind.node.ObjectNode cacheRoot =
-                    mapper.createObjectNode();
-            cacheRoot.set("kfa", cacheItems);
-            File cacheFile = new File(cachePath);
-            if (cacheFile.getParentFile() != null) {
-                cacheFile.getParentFile().mkdirs();
-            }
-            try (FileWriter writer = new FileWriter(cacheFile, false)) {
-                writer.write(mapper.writeValueAsString(cacheRoot));
-            }
-            return true;
-        } catch (Exception ex) {
-            System.out.println("Notifikasi pencarian vaksin KFA: " + ex.getMessage());
-            return false;
-        }
-    }
-
-    private JsonNode ambilDetailVaksin(ApiSatuSehat api, String kfaBaseUrl, String token, String code) {
-        try {
-            HttpHeaders headers = new HttpHeaders();
-            headers.set("Authorization", "Bearer " + token);
-            headers.set("Accept", "application/json");
-            HttpEntity<String> entity = new HttpEntity<String>(headers);
-            String url = kfaBaseUrl + "/products?identifier=kfa&code="
-                    + URLEncoder.encode(code, StandardCharsets.UTF_8.name());
-            ResponseEntity<String> responseEntity =
-                    api.getRest().exchange(url, HttpMethod.GET, entity, String.class);
-            JsonNode rootDetail = mapper.readTree(responseEntity.getBody());
-            return rootDetail.path("result");
-        } catch (Exception ex) {
-            System.out.println("Notifikasi detail vaksin KFA " + code + ": " + ex.getMessage());
-            return mapper.createObjectNode();
-        }
     }
 
     private void tampilCache(String cari) {
         try {
-            myObj = new FileReader(cachePath);
+            myObj = new InputStreamReader(new FileInputStream(cachePath), StandardCharsets.UTF_8);
             root = mapper.readTree(myObj);
             Valid.tabelKosong(tabMode);
             response = root.path("kfa");
@@ -461,9 +314,9 @@ public final class SatuSehatReferensiKFA extends javax.swing.JDialog {
                                 code,
                                 system,
                                 display,
-                                list.path("RouteCode").asText("P"),
-                                list.path("RouteSystem").asText("https://www.whocc.no/atc_ddd_index/"),
-                                list.path("RouteDisplay").asText("Parenteral"),
+                                list.path("RouteCode").asText(""),
+                                list.path("RouteSystem").asText("http://terminology.hl7.org/CodeSystem/v3-RouteOfAdministration"),
+                                list.path("RouteDisplay").asText(""),
                                 list.path("DoseCode").asText(""),
                                 list.path("DoseSystem").asText("http://unitsofmeasure.org"),
                                 list.path("DoseUnit").asText("")
