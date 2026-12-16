@@ -29,8 +29,12 @@ import java.awt.Cursor;
 import java.awt.Desktop;
 import java.awt.event.KeyEvent;
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileWriter;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.Charset;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -60,6 +64,13 @@ import org.springframework.web.client.HttpServerErrorException;
  * @author dosen
  */
 public final class SatuSehatBundle extends javax.swing.JDialog {
+    private static final Object CONSOLE_LOG_LOCK = new Object();
+    private static volatile SatuSehatBundle consoleLogOwner;
+    private static PrintStream originalSystemOut;
+    private static PrintStream originalSystemErr;
+    private static PrintStream mirroredSystemOut;
+    private static PrintStream mirroredSystemErr;
+
     private final DefaultTableModel tabMode;
     private sekuel Sequel=new sekuel();
     private validasi Valid=new validasi();
@@ -67,7 +78,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private PreparedStatement ps;
     private ResultSet rs;   
     private int i=0;
-    private String link="",json="",iddokter="",idpasien="",idepisode="";
+    private String link="",json="",iddokter="",idpasien="";
     private ApiSatuSehat_v2 api=new ApiSatuSehat_v2();
     private HttpHeaders headers ;
     private HttpEntity requestEntity;
@@ -106,6 +117,8 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private StringBuilder htmlContent;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private volatile boolean ceksukses = false;
+    private javax.swing.JDialog waitingDialogBundle;
+    private javax.swing.JLabel lblWaitingBundle;
 
     // ====== Fitur PREVIEW KLAIM (panel split kanan) ======
     // Komponen panelnya (splitUtama, panelPreview, panelKartu, scrollKartu, taLog,
@@ -144,6 +157,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     public SatuSehatBundle(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        pasangCerminConsole(this);
 
         this.setLocation(10,2);
         setSize(628,674);
@@ -269,6 +283,12 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         LoadHTML.setDocument(doc);
 
         siapkanPreview();
+    }
+
+    @Override
+    public void dispose() {
+        lepasCerminConsole(this);
+        super.dispose();
     }
     
     
@@ -1154,7 +1174,13 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         if (tbObat.isEditing()) {
             tbObat.getCellEditor().stopCellEditing();
         }
-        runBackground(() -> prosesBatch(false));
+        if (!adaDataTercentang()) {
+            int selected = tbObat.getSelectedRow();
+            if (selected >= 0) {
+                tbObat.setValueAt(true, selected, 0);
+            }
+        }
+        runBackground(() -> prosesBatch(false), true);
     }//GEN-LAST:event_BtnKirimActionPerformed
 
     /**
@@ -1171,11 +1197,11 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         int tanpaNikDokter = 0;
         int statusEncounterSalah = 0;
         for(int b=0;b<tbObat.getRowCount();b++){
-            if (!Boolean.TRUE.equals(tbObat.getValueAt(b,0))) continue;
+            if (!nilaiCheckboxTercentang(tbObat.getValueAt(b,0))) continue;
             tercentang++;
-            boolean nikPasien = !tbObat.getValueAt(b,5).toString().trim().equals("");
-            boolean nikDokter = !tbObat.getValueAt(b,8).toString().trim().equals("");
-            boolean sudahPunyaId = !tbObat.getValueAt(b,15).toString().trim().equals("");
+            boolean nikPasien = !nzs(tbObat.getValueAt(b,5)).trim().equals("");
+            boolean nikDokter = !nzs(tbObat.getValueAt(b,8)).trim().equals("");
+            boolean sudahPunyaId = !nzs(tbObat.getValueAt(b,15)).trim().equals("");
             if (!nikPasien) tanpaNikPasien++;
             if (!nikDokter) tanpaNikDokter++;
             if (sudahPunyaId != update) statusEncounterSalah++;
@@ -1190,17 +1216,55 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                     + ", NIK dokter kosong=" + tanpaNikDokter
                     + ", status Encounter tidak sesuai=" + statusEncounterSalah + " ===");
             selesaiProgres("Tidak ada baris yang diproses.");
+            final int jumlahDicentang = tercentang;
+            final int jumlahNikPasienKosong = tanpaNikPasien;
+            final int jumlahNikDokterKosong = tanpaNikDokter;
+            final int jumlahStatusEncounterSalah = statusEncounterSalah;
+            SwingUtilities.invokeLater(() -> {
+                String alasan;
+                if (jumlahDicentang == 0) {
+                    alasan = "Tidak ada data yang dicentang atau dipilih.";
+                } else if (jumlahNikPasienKosong > 0 || jumlahNikDokterKosong > 0) {
+                    alasan = "NIK pasien/dokter pada baris yang dipilih masih kosong.";
+                } else if (jumlahStatusEncounterSalah > 0) {
+                    alasan = update
+                            ? "Baris yang dipilih belum memiliki ID Encounter untuk di-update."
+                            : "Baris yang dipilih sudah memiliki ID Encounter dan bukan antrian Kirim.";
+                } else {
+                    alasan = "Baris yang dipilih tidak memenuhi syarat pengiriman.";
+                }
+                javax.swing.JOptionPane.showMessageDialog(this, alasan);
+            });
             return;
         }
 
         int berhasil=0, gagal=0, ke=0;
         logInfo("=== Mulai " + mode + " bundle ke SATUSEHAT : " + antrian.size() + " pasien ===");
+        final int totalPasien = antrian.size();
+        SwingUtilities.invokeLater(() -> {
+            if (barProgres != null) {
+                barProgres.setIndeterminate(false);
+                barProgres.setMinimum(0);
+                barProgres.setMaximum(Math.max(totalPasien, 1));
+                barProgres.setValue(0);
+                barProgres.setString("Menyiapkan 0/" + totalPasien + " pasien");
+            }
+        });
         for(int row : antrian){
             ke++;
             String noRawat = tbObat.getValueAt(row,2).toString();
             tampilProgresPasien("Pasien " + ke + "/" + antrian.size()
                     + "   |   No.Rawat " + noRawat
                     + "   |   " + tbObat.getValueAt(row,4).toString());
+            final int pasienKe = ke;
+            SwingUtilities.invokeLater(() -> {
+                if (barProgres != null) {
+                    barProgres.setIndeterminate(false);
+                    barProgres.setMaximum(Math.max(totalPasien, 1));
+                    barProgres.setValue(pasienKe);
+                    barProgres.setString("Memproses " + pasienKe + "/" + totalPasien + " pasien");
+                }
+            });
             try {
                 if(kirimBundle(row, update ? tbObat.getValueAt(row,15).toString() : "")) berhasil++; else gagal++;
             } catch (Exception e) {
@@ -1356,6 +1420,20 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
     private String nzs(Object o) {
         return o == null ? "" : o.toString();
+    }
+
+    private boolean nilaiCheckboxTercentang(Object value) {
+        if (Boolean.TRUE.equals(value)) return true;
+        if (value == null) return false;
+        String text = value.toString().trim();
+        return text.equalsIgnoreCase("true") || text.equals("1") || text.equalsIgnoreCase("on");
+    }
+
+    private boolean adaDataTercentang() {
+        for (int b = 0; b < tbObat.getRowCount(); b++) {
+            if (nilaiCheckboxTercentang(tbObat.getValueAt(b, 0))) return true;
+        }
+        return false;
     }
 
     // ====================== KIRIM BERKAS RME (REALTIME) ======================
@@ -1584,15 +1662,14 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private static final Color WARNA_AKTIF = new Color(40, 40, 40);
 
     /**
-     * Membangun FHIR Bundle (type=transaction) untuk satu kunjungan, lalu mengirimnya ke
-     * SATUSEHAT dalam SATU kali POST (bukan per-resource). Bila poli ANC, resource
-     * EpisodeOfCare dan Encounter dikirim bersama dalam satu bundle dengan referensi silang
-     * memakai fullUrl urn:uuid, sehingga Encounter dapat mereferensi EpisodeOfCare tanpa
-     * perlu menunggu id dari server lebih dulu.
+     * Mengirim Encounter, Condition, dan EpisodeOfCare kunjungan ANC/mata dalam satu transaction Bundle.
      */
     private boolean kirimBundle(int row, String idEncounterLama) throws Exception {
         langkahKe = 0;   // penomoran "x/28" dihitung ulang tiap pasien, termasuk saat batch
         tampilProgres("Menyiapkan data ...", 0);
+        String noRawat = tbObat.getValueAt(row,2).toString();
+        noRawatBerjalan = noRawat;
+        SatuSehatHttpLogger_v2.Konteks.set("Persiapan Bundle", noRawat);
         iddokter = cekViaSatuSehat.tampilIDParktisi(tbObat.getValueAt(row,8).toString());
         idpasien = cekViaSatuSehat.tampilIDPasien(tbObat.getValueAt(row,5).toString());
 
@@ -1613,8 +1690,6 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             return false;
         }
 
-        String noRawat      = tbObat.getValueAt(row,2).toString();
-        noRawatBerjalan     = noRawat;   // dipakai konteks pencatat HTTP
         String namaPasien   = tbObat.getValueAt(row,4).toString();
         String namaDokter   = tbObat.getValueAt(row,7).toString();
         String mulai        = tbObat.getValueAt(row,1).toString();
@@ -1625,17 +1700,9 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         String namaPoli     = tbObat.getValueAt(row,10).toString();
         String idOrg        = koneksiDB.IDSATUSEHAT();
         boolean anc         = namaPoli.toLowerCase().contains("anc");
+        boolean mata        = isPoliMata(kodePoli, namaPoli);
         boolean igd         = isPoliIgd(kodePoli, namaPoli);
         boolean update      = idEncounterLama!=null && !idEncounterLama.equals("");
-
-        // === Bundle root (resourceType=Bundle, type=transaction) ===
-        // type WAJIB "transaction" karena Encounter mereferensi EpisodeOfCare di bundle yang sama;
-        // pada mode "batch" SATUSEHAT menolak referensi silang antar-entry (invalid_static_reference).
-        ObjectNode bundle = mapper.createObjectNode();
-        bundle.put("resourceType", "Bundle");
-        bundle.put("type", "transaction");
-        ArrayNode entries = bundle.putArray("entry");
-        List<String> metas = new ArrayList<>();
 
         // === Diagnosa WAJIB: server SATUSEHAT memandatkan Encounter.diagnosis (RuleNumber 10457) ===
         // Tiap diagnosa dibuat resource Condition; Encounter.diagnosis mereferensinya via urn:uuid.
@@ -1645,6 +1712,18 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                     + " dilewati : diagnosa tidak ditemukan (Encounter.diagnosis wajib diisi).");
             return false;
         }
+
+        // Sesuai implementasi asli: EpisodeOfCare ditambahkan otomatis hanya untuk kunjungan ANC.
+        // Tidak ada dialog konfirmasi saat Kirim Bundle.
+        String episodeRef = "";
+
+        // === Bundle utama untuk Encounter dan resource kunjungan ===
+        ObjectNode bundle = mapper.createObjectNode();
+        bundle.put("resourceType", "Bundle");
+        bundle.put("type", "transaction");
+        ArrayNode entries = bundle.putArray("entry");
+        List<String> metas = new ArrayList<>();
+
         // Referensi Condition: pakai id lama (PUT) bila sudah pernah dikirim, kalau tidak urn:uuid (POST).
         List<String> conditionRefs = new ArrayList<>();
         List<String> conditionIds  = new ArrayList<>();
@@ -1656,8 +1735,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                     : "Condition/" + idCondLama);
         }
 
-        // === Entry EpisodeOfCare (khusus ANC) — PUT bila id lama ada ===
-        String episodeRef = "";
+        // === Entry EpisodeOfCare — hanya ANC, otomatis tanpa konfirmasi ===
         if(anc){
             String idEpisodeLama = cariIdEpisode(noRawat);
             String episodeFullUrl = (idEpisodeLama==null || idEpisodeLama.equals(""))
@@ -1780,12 +1858,13 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             if(idResource.equals("")){
                 continue;
             }
-            if(tipe.equals("EpisodeOfCare")){
-                Sequel.menyimpantf2("satu_sehat_episodeofcare","?,?","No.Rawat",2,new String[]{noRawat,idResource});
-            }else if(tipe.equals("Encounter")){
+            if(tipe.equals("Encounter")){
                 Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{noRawat,idResource});
                 tbObat.setValueAt(idResource,row,15);
                 tbObat.setValueAt(false,row,0);
+            }else if(tipe.equals("EpisodeOfCare")){
+                Sequel.queryu2("replace into satu_sehat_episodeofcare (no_rawat,id_encounter) values (?,?)",
+                        2, new String[]{noRawat,idResource});
             }else if(tipe.startsWith("Condition:")){
                 simpanCondition(noRawat, tipe.substring("Condition:".length()), statusLanjut, idResource);
             }else if(tipe.startsWith("ServiceRequest:")){
@@ -1800,255 +1879,171 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         // Setelah Encounter IGD tersimpan, kirim Dokumen Triase IGD sebagai bundle terpisah
         // (Composition mereferensi Encounter ini). Dibungkus try/catch agar tidak mengganggu alur Encounter.
         if(igd){
-            logProgres("Triase IGD");
-            try {
+            jalankanModul(mode, noRawat, "Triase IGD", () -> {
                 triaseIGD.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-            } catch (Exception e) {
-                logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Triase IGD : " + e);
-            }
+            });
+        }else{
+            logModulDilewati(mode, noRawat, "Triase IGD", "kunjungan bukan IGD");
         }
 
         // Untuk kunjungan rawat inap, kirim Resume Medis Rawat Inap (Composition LOINC 34105-7)
         // sebagai bundle terpisah dari resume_pasien_ranap. Dibungkus try/catch agar tidak
         // mengganggu alur Encounter (resume mungkin belum diisi saat Encounter dikirim).
         if(statusLanjut.equals("Ranap")){
-            logProgres("Resume Ranap");
-            try {
+            jalankanModul(mode, noRawat, "Resume Ranap", () -> {
                 resumeRanap.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-            } catch (Exception e) {
-                logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Resume Ranap : " + e);
-            }
+            });
+        }else{
+            logModulDilewati(mode, noRawat, "Resume Ranap", "kunjungan bukan rawat inap");
         }
 
         // Laporan Persalinan (Composition INC, LOINC 57057-2). Self-skip bila tidak ada catatan_persalinan.
-        logProgres("Laporan Persalinan");
-        try {
+        jalankanModul(mode, noRawat, "Laporan Persalinan", () -> {
             laporanPersalinan.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan Persalinan : " + e);
-        }
+        });
 
         // FamilyMemberHistory (riwayat penyakit keluarga). Self-skip bila hubungan & rpk kosong.
-        logProgres("FamilyMemberHistory");
-        try {
+        jalankanModul(mode, noRawat, "FamilyMemberHistory", () -> {
             familyHistory.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim FamilyMemberHistory : " + e);
-        }
+        });
 
         // Laporan Operasi (Composition LOINC 11504-8). Self-skip bila tidak ada laporan_operasi.
-        logProgres("Laporan Operasi");
-        try {
+        jalankanModul(mode, noRawat, "Laporan Operasi", () -> {
             laporanOperasi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan Operasi : " + e);
-        }
+        });
 
         // Laporan Tindakan Echo (Composition LOINC 28570-0). Self-skip bila tidak ada hasil_pemeriksaan_echo.
-        logProgres("Laporan Echo");
-        try {
+        jalankanModul(mode, noRawat, "Laporan Echo", () -> {
             laporanEcho.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan Echo : " + e);
-        }
+        });
 
         // Laporan Tindakan ESWL (Composition LOINC 28570-0). Self-skip bila tidak ada hasil_tindakan_eswl.
-        logProgres("Laporan ESWL");
-        try {
+        jalankanModul(mode, noRawat, "Laporan ESWL", () -> {
             laporanEswl.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan ESWL : " + e);
-        }
+        });
 
         // Laporan USG (Composition LOINC 28570-0). Self-skip bila tidak ada hasil_pemeriksaan_usg.
-        logProgres("Laporan USG");
-        try {
+        jalankanModul(mode, noRawat, "Laporan USG", () -> {
             laporanUsg.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan USG : " + e);
-        }
+        });
 
         // Laporan EKG (Composition LOINC 28570-0). Self-skip bila tidak ada hasil_pemeriksaan_ekg.
-        logProgres("Laporan EKG");
-        try {
+        jalankanModul(mode, noRawat, "Laporan EKG", () -> {
             laporanEkg.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan EKG : " + e);
-        }
+        });
 
         // Skrining TBC (Observation antropometri + kesimpulan). Self-skip bila tidak ada baris skrining_tbc.
-        logProgres("Skrining TBC");
-        try {
+        jalankanModul(mode, noRawat, "Skrining TBC", () -> {
             skriningTBC.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Skrining TBC : " + e);
-        }
+        });
 
         // Obat: MedicationRequest + MedicationStatement + MedicationDispense + MedicationAdministration
         // (satu bundle). Self-skip bila tidak ada resep/pemberian ber-KFA.
-        logProgres("Obat");
-        try {
+        jalankanModul(mode, noRawat, "Obat", () -> {
             obat.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Obat : " + e);
-        }
+        });
 
         // Laboratorium: ServiceRequest + Specimen + Observation + DiagnosticReport (chunked).
         // Self-skip bila tidak ada permintaan_lab / belum dipetakan satu_sehat_mapping_lab.
-        logProgres("Lab");
-        try {
+        jalankanModul(mode, noRawat, "Lab", () -> {
             lab.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Lab : " + e);
-        }
+        });
 
         // Radiologi: ServiceRequest + Observation + DiagnosticReport (chunked).
         // Self-skip bila tidak ada permintaan_radiologi / belum dipetakan satu_sehat_mapping_radiologi.
-        logProgres("Radiologi");
-        try {
+        jalankanModul(mode, noRawat, "Radiologi", () -> {
             radiologi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Radiologi : " + e);
-        }
+        });
 
         // Citra Radiologi (study DICOM dari modality yg sudah ada di Orthanc -> ImagingStudy via DICOM
         // Router). BUKAN entry FHIR. HARUS setelah Radiologi: router mengaitkan ImagingStudy.basedOn ke
         // ServiceRequest lewat identifier ACSN, jadi ServiceRequest wajib sudah ada. Bila lahir
         // ImagingStudy baru, resource radiologi dikirim ulang (PUT idempotent) supaya DiagnosticReport
         // ikut membawa imagingStudy[] — inilah yang menyambungkan laporan ke citranya.
-        logProgres("DICOM Radiologi");
-        try {
+        jalankanModul(mode, noRawat, "DICOM Radiologi", () -> {
             if (dicomRadiologi.kirim(noRawat, tbObat.getValueAt(row,15).toString())) {
                 radiologi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
             }
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim DICOM Radiologi : " + e);
-        }
+        });
 
         // Berkas DICOM (dokumen DOC di-wrap DICOM -> ImagingStudy via DICOM Router). BUKAN entry FHIR:
         // upload Orthanc -> suntik AdmissionID=Encounter ID -> C-STORE ke router. Self-skip bila tak ada berkas.
-        logProgres("Berkas DICOM");
-        try {
+        jalankanModul(mode, noRawat, "Berkas DICOM", () -> {
             berkasDicom.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Berkas DICOM : " + e);
-        }
+        });
 
         // NutritionOrder per waktu makan.
         // Self-skip bila tidak ada detail_beri_diet / belum dipetakan satu_sehat_mapping_diet.
-        logProgres("NutritionOrder");
-        try {
+        jalankanModul(mode, noRawat, "NutritionOrder", () -> {
             diet.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim NutritionOrder : " + e);
-        }
+        });
 
         // Prognosis (ClinicalImpression.prognosisCodeableConcept SNOMED).
         // Self-skip bila tidak ada/tak terpetakan prognosis.
-        logProgres("Prognosa");
-        try {
+        jalankanModul(mode, noRawat, "Prognosa", () -> {
             prognosa.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Prognosa : " + e);
-        }
+        });
 
         // Telaah/Pengkajian Resep farmasi (QuestionnaireResponse Q0007).
         // Self-skip bila tidak ada telaah_farmasi. (Setelah Obat, agar MedicationRequest sudah ada.)
-        logProgres("Telaah Farmasi");
-        try {
+        jalankanModul(mode, noRawat, "Telaah Farmasi", () -> {
             telaahFarmasi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Telaah Farmasi : " + e);
-        }
+        });
 
         // Goal (tujuan/rencana tindak lanjut) dari resume_pasien_ranap.dilanjutkan + ket_dilanjutkan.
-        logProgres("Goal");
-        try {
+        jalankanModul(mode, noRawat, "Goal", () -> {
             goal.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Goal : " + e);
-        }
+        });
 
         // RiskAssessment (penilaian risiko jatuh: Morse/Humpty/Edmonson).
-        logProgres("RiskAssessment");
-        try {
+        jalankanModul(mode, noRawat, "RiskAssessment", () -> {
             riskAssessment.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim RiskAssessment : " + e);
-        }
+        });
 
         // Laporan Anestesi (Composition 84062-9) dari laporan_anestesi.
-        logProgres("Laporan Anestesi");
-        try {
+        jalankanModul(mode, noRawat, "Laporan Anestesi", () -> {
             laporanAnestesi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Laporan Anestesi : " + e);
-        }
+        });
 
         // Alkes (Device chain): DeviceRequest/Dispense/UseStatement + SupplyRequest/Delivery.
-        logProgres("Alkes");
-        try {
+        jalankanModul(mode, noRawat, "Alkes", () -> {
             alkes.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Alkes : " + e);
-        }
+        });
 
         // Billing: Coverage + Account + ChargeItem + Invoice + PATCH Encounter.account.
-        logProgres("Billing");
-        try {
+        jalankanModul(mode, noRawat, "Billing", () -> {
             billing.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Billing : " + e);
-        }
+        });
 
         // Obat Kronis: MedicationRequest + MedicationDispense (apotek BPJS/PRB).
-        logProgres("ObatKronis");
-        try {
+        jalankanModul(mode, noRawat, "ObatKronis", () -> {
             obatKronis.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim ObatKronis : " + e);
-        }
+        });
 
         // Pre-Anestesi: Observation LOINC 34751-8 (ASA + rencana anestesi).
-        logProgres("PreAnestesi");
-        try {
+        jalankanModul(mode, noRawat, "PreAnestesi", () -> {
             preAnestesi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim PreAnestesi : " + e);
-        }
-
-        // EpisodeOfCare (Plan): Condition + EpisodeOfCare (episode/rencana perawatan).
-        logProgres("EpisodeOfCare");
-        try {
-            episodeOfCare.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim EpisodeOfCare : " + e);
-        }
+        });
 
         // Resume Medis Rawat Jalan: Composition LOINC 88645-7 (resume_pasien / pemeriksaan_ralan terakhir).
-        logProgres("ResumeRajal");
-        try {
+        jalankanModul(mode, noRawat, "ResumeRajal", () -> {
             resumeRajal.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim ResumeRajal : " + e);
-        }
+        });
 
         // Surat Rencana Kontrol: ServiceRequest (Follow-up visit) dari bridging_surat_kontrol_bpjs.
         // Self-skip bila tidak ada surat kontrol untuk kunjungan ini.
-        logProgres("Rencana Kontrol");
-        try {
+        jalankanModul(mode, noRawat, "Rencana Kontrol", () -> {
             rencanaKontrol.kirim(noRawat, tbObat.getValueAt(row,15).toString());
-        } catch (Exception e) {
-            logError("[" + mode + "] No.Rawat " + noRawat + " : gagal kirim Rencana Kontrol : " + e);
-        }
+        });
 
         // === Langkah terakhir: hubungkan Encounter ini ke klaim di eKlaim ===
         // Sama seperti tombol "Kirim/Update Satu Sehat Klaim" di INACBGData: setelah seluruh
         // payload SATUSEHAT sukses, id Encounter didaftarkan ke klaim SEP lewat method
         // satusehat_encounter_set. Kegagalan di sini TIDAK membatalkan bundle yang sudah terkirim.
-        logProgres("Set Encounter E-Klaim");
-        pesanEklaimTerakhir = setEncounterKlaimEklaim(
-                noRawat, nzs(tbObat.getValueAt(row,16)), tbObat.getValueAt(row,15).toString());
+        jalankanModul(mode, noRawat, "Set Encounter E-Klaim", () -> {
+            pesanEklaimTerakhir = setEncounterKlaimEklaim(
+                    noRawat, nzs(tbObat.getValueAt(row,16)), tbObat.getValueAt(row,15).toString());
+        });
         return true;
     }
 
@@ -2137,13 +2132,14 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return decrypted;
     }
 
-    /** Bangun resource EpisodeOfCare (dipakai untuk kunjungan ANC). */
+    /** Bangun resource EpisodeOfCare otomatis untuk kunjungan ANC, tanpa dialog konfirmasi. */
     private ObjectNode buatEpisodeOfCare(String noRawat, String mulai, String namaPasien, String idOrg){
         ObjectNode episode = mapper.createObjectNode();
         episode.put("resourceType", "EpisodeOfCare");
 
         ObjectNode identifier = episode.putArray("identifier").addObject();
-        identifier.put("system", "http://sys-ids.kemkes.go.id/episode-of-care/" + idOrg);
+        identifier.put("system", "http://sys-ids.kemkes.go.id/episodeofcare/" + idOrg);
+        identifier.put("use", "official");
         identifier.put("value", noRawat);
 
         episode.put("status", "active");
@@ -2166,7 +2162,26 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return episode;
     }
 
-    /** Bangun resource Encounter; bila anc=true ditambah referensi episodeOfCare (urn:uuid) + identifier ANC. */
+    /** Cari ID EpisodeOfCare lama agar kiriman ulang memakai PUT. */
+    private String cariIdEpisode(String noRawat){
+        String hasil = "";
+        try {
+            PreparedStatement p = koneksi.prepareStatement(
+                    "select ifnull(id_encounter,'') from satu_sehat_episodeofcare where no_rawat=? limit 1");
+            p.setString(1, noRawat);
+            ResultSet r = p.executeQuery();
+            if(r.next()){
+                hasil = r.getString(1);
+            }
+            r.close();
+            p.close();
+        } catch (Exception e) {
+            System.out.println("Notifikasi cariIdEpisode : " + e);
+        }
+        return hasil==null ? "" : hasil;
+    }
+
+    /** Bangun resource Encounter; episodeRef berisi ID EpisodeOfCare yang sudah ada di SATUSEHAT. */
     private ObjectNode buatEncounter(String noRawat, String mulai, String pulang, String namaPasien,
             String namaDokter, String statusLanjut, String idLokasi, String kodePoli, String namaPoli,
             String idOrg, boolean anc, String episodeRef,
@@ -2276,7 +2291,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
         encounter.putObject("serviceProvider").put("reference", "Organization/" + idOrg);
 
-        if(anc && !episodeRef.equals("")){
+        if(!episodeRef.equals("")){
             encounter.putArray("episodeOfCare").addObject().put("reference", episodeRef);
         }
 
@@ -2371,6 +2386,14 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return kode.contains("IGD") || kode.contains("UGD") || kode.equals("ER") || kode.equals("EMER")
                 || nama.contains("IGD") || nama.contains("UGD")
                 || nama.contains("GAWAT DARURAT") || nama.contains("EMERGENCY");
+    }
+
+    /** Deteksi poli mata untuk use case EpisodeOfCare perawatan mata. */
+    private boolean isPoliMata(String kodePoli, String namaPoli){
+        String kode = (kodePoli==null) ? "" : kodePoli.trim().toUpperCase();
+        String nama = (namaPoli==null) ? "" : namaPoli.trim().toUpperCase();
+        return kode.contains("MATA") || kode.contains("OFT") || kode.contains("OPH")
+                || nama.contains("MATA") || nama.contains("OFTALM") || nama.contains("OPHTHALM");
     }
 
     /** Ambil waktu masuk bangsal pertama (kamar_inap) sebagai "tgl T jam +07:00", atau "" bila tidak ada. */
@@ -2893,25 +2916,6 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return data.replaceAll("[^A-Za-z0-9]", "");
     }
 
-    /** Cari id EpisodeOfCare lama (kolom id_encounter di satu_sehat_episodeofcare) atau "". */
-    private String cariIdEpisode(String noRawat){
-        String hasil = "";
-        try {
-            PreparedStatement p = koneksi.prepareStatement(
-                    "select ifnull(id_encounter,'') from satu_sehat_episodeofcare where no_rawat=? limit 1");
-            p.setString(1, noRawat);
-            ResultSet r = p.executeQuery();
-            if(r.next()){
-                hasil = r.getString(1);
-            }
-            r.close();
-            p.close();
-        } catch (Exception e) {
-            System.out.println("Notifikasi cariIdEpisode : " + e);
-        }
-        return hasil==null ? "" : hasil;
-    }
-
     /** Ambil id resource dari nilai response.location (mis. "Encounter/{id}/_history/1"). */
     private String extractIdResource(String location){
         if(location==null || location.equals("")){
@@ -2940,12 +2944,18 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
     private void BtnUpdateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_BtnUpdateActionPerformed
         // Update = kirim Bundle (transaction) yang sama seperti tombol Kirim, tetapi Encounter
-        // (dan Condition/EpisodeOfCare yang sudah punya id) memakai method PUT, bukan POST.
+        // dan Condition yang sudah punya id memakai method PUT, bukan POST.
         if (sedangSibuk("UPDATE")) return;
         if (tbObat.isEditing()) {
             tbObat.getCellEditor().stopCellEditing();
         }
-        runBackground(() -> prosesBatch(true));
+        if (!adaDataTercentang()) {
+            int selected = tbObat.getSelectedRow();
+            if (selected >= 0) {
+                tbObat.setValueAt(true, selected, 0);
+            }
+        }
+        runBackground(() -> prosesBatch(true), true);
     }//GEN-LAST:event_BtnUpdateActionPerformed
 
     /**
@@ -3312,10 +3322,18 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
     /** Tulis identitas pasien yang sedang diproses di atas bar langkah. */
     private void tampilProgresPasien(String teks) {
-        if (lblProgresPasien == null) {
-            return;
-        }
-        SwingUtilities.invokeLater(() -> lblProgresPasien.setText(teks));
+        SwingUtilities.invokeLater(() -> {
+            if (lblProgresPasien != null) {
+                lblProgresPasien.setText(teks);
+            }
+            if (lblWaitingBundle != null) {
+                lblWaitingBundle.setText(
+                        "<html><div style='text-align:center;'>" +
+                        "<b>Sedang memproses Bundle SatuSehat</b><br>" +
+                        teks.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") +
+                        "<br>Silakan menunggu hingga proses selesai.</div></html>");
+            }
+        });
     }
 
     /** Kembalikan bar ke keadaan diam setelah satu batch pengiriman selesai. */
@@ -3492,7 +3510,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private static class KonteksPreview {
         String noRawat = "", namaPasien = "", namaDokter = "", mulai = "", pulang = "",
                statusLanjut = "", idLokasi = "", kodePoli = "", namaPoli = "", idOrg = "", idEncounter = "";
-        boolean anc = false, igd = false, ranap = false;
+        boolean anc = false, mata = false, igd = false, ranap = false;
         List<DiagnosaData> daftarDiagnosa = new ArrayList<>();
         List<String> conditionRefs = new ArrayList<>();
         String encounterFullUrl = "";
@@ -3516,6 +3534,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         k.idEncounter  = tbObat.getValueAt(row, 15).toString();
         try { k.idOrg = koneksiDB.IDSATUSEHAT(); } catch (Exception e) { k.idOrg = ""; }
         k.anc   = k.namaPoli.toLowerCase().contains("anc");
+        k.mata  = isPoliMata(k.kodePoli, k.namaPoli);
         k.igd   = isPoliIgd(k.kodePoli, k.namaPoli);
         k.ranap = k.statusLanjut.equals("Ranap");
         k.daftarDiagnosa = ambilSemuaDiagnosa(k.noRawat, k.statusLanjut);
@@ -3565,9 +3584,12 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                 k.idOrg, d0, condRef0, k.mulai, spriValue);
     }
 
-    private JsonNode previewEpisode(KonteksPreview k) {
-        if (!k.anc) return null;   // EpisodeOfCare (ANC) hanya untuk kunjungan ANC
-        return buatEpisodeOfCare(k.noRawat, k.mulai, k.namaPasien, k.idOrg);
+    private JsonNode previewEpisode(KonteksPreview k) throws Exception {
+        if (!k.anc && !k.mata) return null;
+        if (k.daftarDiagnosa.isEmpty()) return null;
+        DiagnosaData diagnosisUtama = k.daftarDiagnosa.get(0);
+        return episodeOfCare.bangun(k.noRawat, k.idEncounterPreview,
+                diagnosisUtama.kode, diagnosisUtama.nama);
     }
 
     private String nzTampil(Object o) {
@@ -3576,10 +3598,17 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     }
 
     private void runBackground(Runnable task) {
+        runBackground(task, false);
+    }
+
+    private void runBackground(Runnable task, boolean tampilWaitingBundle) {
         if (ceksukses) return;
         ceksukses = true;
 
         this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        if (tampilWaitingBundle) {
+            SwingUtilities.invokeLater(this::tampilkanWaitingBundle);
+        }
 
         executor.submit(() -> {
             try {
@@ -3588,9 +3617,36 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                 ceksukses = false;
                 SwingUtilities.invokeLater(() -> {
                     this.setCursor(Cursor.getDefaultCursor());
+                    if (waitingDialogBundle != null) {
+                        waitingDialogBundle.dispose();
+                        waitingDialogBundle = null;
+                        lblWaitingBundle = null;
+                    }
                 });
             }
         });
+    }
+
+    private void tampilkanWaitingBundle() {
+        if (waitingDialogBundle != null) {
+            return;
+        }
+        waitingDialogBundle = new javax.swing.JDialog(this, "Proses SatuSehat", false);
+        lblWaitingBundle = new javax.swing.JLabel(
+                "<html><div style='text-align:center;'>" +
+                "<b>Sedang memproses Bundle SatuSehat</b><br>" +
+                "Menyiapkan baris yang dicentang...<br>" +
+                "Silakan menunggu hingga proses selesai.</div></html>",
+                javax.swing.SwingConstants.CENTER);
+        lblWaitingBundle.setFont(new java.awt.Font("Tahoma", 0, 12));
+        lblWaitingBundle.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        waitingDialogBundle.setLayout(new java.awt.BorderLayout());
+        waitingDialogBundle.add(lblWaitingBundle, java.awt.BorderLayout.CENTER);
+        waitingDialogBundle.setSize(360, 120);
+        waitingDialogBundle.setResizable(false);
+        waitingDialogBundle.setLocationRelativeTo(this);
+        waitingDialogBundle.setAlwaysOnTop(true);
+        waitingDialogBundle.setVisible(true);
     }
 
     // ====================== LOG SATUSEHAT BUNDLE ======================
@@ -3599,16 +3655,126 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private static final java.time.format.DateTimeFormatter LOG_TS =
             java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static void pasangCerminConsole(SatuSehatBundle owner) {
+        synchronized (CONSOLE_LOG_LOCK) {
+            if (mirroredSystemOut == null || System.out != mirroredSystemOut
+                    || mirroredSystemErr == null || System.err != mirroredSystemErr) {
+                originalSystemOut = System.out;
+                originalSystemErr = System.err;
+                mirroredSystemOut = new PrintStream(
+                        new CerminConsoleOutputStream(originalSystemOut), true);
+                mirroredSystemErr = new PrintStream(
+                        new CerminConsoleOutputStream(originalSystemErr), true);
+            }
+            consoleLogOwner = owner;
+            System.setOut(mirroredSystemOut);
+            System.setErr(mirroredSystemErr);
+        }
+    }
+
+    private static void lepasCerminConsole(SatuSehatBundle owner) {
+        synchronized (CONSOLE_LOG_LOCK) {
+            if (consoleLogOwner != owner) {
+                return;
+            }
+            mirroredSystemOut.flush();
+            mirroredSystemErr.flush();
+            consoleLogOwner = null;
+            if (System.out == mirroredSystemOut) {
+                System.setOut(originalSystemOut);
+            }
+            if (System.err == mirroredSystemErr) {
+                System.setErr(originalSystemErr);
+            }
+        }
+    }
+
+    private static void cerminKePanel(String teks) {
+        SatuSehatBundle owner = consoleLogOwner;
+        if (owner == null || owner.taLog == null || teks == null || teks.equals("")) {
+            return;
+        }
+        SwingUtilities.invokeLater(() -> {
+            owner.taLog.append(teks);
+            owner.taLog.setCaretPosition(owner.taLog.getDocument().getLength());
+        });
+    }
+
+    private static final class CerminConsoleOutputStream extends OutputStream {
+        private final PrintStream tujuan;
+        private final ByteArrayOutputStream baris = new ByteArrayOutputStream();
+
+        CerminConsoleOutputStream(PrintStream tujuan) {
+            this.tujuan = tujuan;
+        }
+
+        @Override
+        public synchronized void write(int nilai) {
+            tujuan.write(nilai);
+            baris.write(nilai);
+            if (nilai == '\n') {
+                kirimBaris();
+            }
+        }
+
+        @Override
+        public synchronized void write(byte[] data, int offset, int panjang) {
+            tujuan.write(data, offset, panjang);
+            for (int i = offset; i < offset + panjang; i++) {
+                baris.write(data[i]);
+                if (data[i] == '\n') {
+                    kirimBaris();
+                }
+            }
+        }
+
+        @Override
+        public synchronized void flush() {
+            tujuan.flush();
+            if (baris.size() > 0) {
+                kirimBaris();
+            }
+        }
+
+        @Override
+        public void close() {
+            flush();
+        }
+
+        private void kirimBaris() {
+            cerminKePanel(new String(baris.toByteArray(), Charset.defaultCharset()));
+            baris.reset();
+        }
+    }
+
+    private interface AksiModulBundle {
+        void jalankan() throws Exception;
+    }
+
+    private void jalankanModul(String mode, String noRawat, String namaModul, AksiModulBundle aksi) {
+        logProgres(namaModul);
+        long mulaiMs = System.currentTimeMillis();
+        try {
+            aksi.jalankan();
+            logInfo("[" + mode + "] No.Rawat " + noRawat + " | Modul " + namaModul
+                    + " selesai diproses (" + (System.currentTimeMillis() - mulaiMs)
+                    + " ms); status kirim tercatat pada log HTTP.");
+        } catch (Exception e) {
+            logError("[" + mode + "] No.Rawat " + noRawat + " | Modul " + namaModul
+                    + " GAGAL (" + (System.currentTimeMillis() - mulaiMs) + " ms): " + e);
+            e.printStackTrace(System.err);
+        }
+    }
+
+    private void logModulDilewati(String mode, String noRawat, String namaModul, String alasan) {
+        log("SKIP", "[" + mode + "] No.Rawat " + noRawat + " | Modul " + namaModul
+                + " dilewati: " + alasan + ".");
+    }
+
     private void log(String level, String pesan) {
         String baris = java.time.LocalDateTime.now().format(LOG_TS)
                 + "  SATUSEHAT-BUNDLE  " + String.format("%-5s", level) + "  " + pesan;
         System.out.println(baris);
-        if (taLog != null) {
-            SwingUtilities.invokeLater(() -> {
-                taLog.append(baris + "\n");
-                taLog.setCaretPosition(taLog.getDocument().getLength());
-            });
-        }
         ProgresListener l = progresListener;
         if (l != null) {
             try {
@@ -3635,7 +3801,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
     /**
      * Langkah yang lamanya tidak bisa dipecah — dipakai untuk POST Bundle utama, yang satu kali
-     * jalan mengirim Encounter + semua Condition (+EpisodeOfCare) sekaligus. Bar dibuat bergerak
+     * jalan mengirim Encounter + semua Condition sekaligus. Bar dibuat bergerak
      * terus ("indeterminate") karena sampai balasan server datang tidak ada kemajuan yang bisa
      * diukur; nomor langkah sengaja tidak ditambah supaya hitungan x/28 tetap konsisten.
      */

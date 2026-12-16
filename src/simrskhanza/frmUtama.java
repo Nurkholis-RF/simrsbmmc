@@ -528,6 +528,7 @@ import bridging.SmartKlaimBPJSMappingPenyakit;
 import bridging.SmartKlaimBPJSMappingProsedur;
 import satusehatklaim.SatuSehatBundle;
 import satusehatklaim.SatuSehatKirimNutritionOrder;
+import bridging.SatuSehatKirimEpisodeOfCare;
 import satusehatklaim.SatuSehatMapingDiet;
 import satusehatrme.SatuSehatMappingPractitioner;
 import satusehatklaim.SatuSehatMappingSegmenPeserta;
@@ -24026,7 +24027,19 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         aplikasi.isCek();
         this.setCursor(Cursor.getDefaultCursor());
     }
-    
+
+    private void btnKirimSatuSehatEpisodeOfCareActionPerformed(java.awt.event.ActionEvent evt) {
+        isTutup();
+        DlgHome.dispose();
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        SatuSehatKirimEpisodeOfCare aplikasi = new SatuSehatKirimEpisodeOfCare(this, false);
+        aplikasi.setSize(PanelUtama.getWidth(), PanelUtama.getHeight());
+        aplikasi.setLocationRelativeTo(PanelUtama);
+        aplikasi.setVisible(true);
+        aplikasi.isCek();
+        this.setCursor(Cursor.getDefaultCursor());
+    }
+
     private void btnRingkasanHutangVendorAsetInventarisActionPerformed(java.awt.event.ActionEvent evt) {   
         isTutup();
         DlgHome.dispose();
@@ -24177,6 +24190,7 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
     private usu.widget.glass.PanelGlass PanelWall;
     private widget.panelGlass Panelmenu;
     private widget.TextBox TCari;
+    private widget.ButtonBig btnKirimSatuSehatEpisodeOfCare;
     private widget.ButtonBig btnMappingDietSatuSehat;
     private widget.ButtonBig btnAdmin;
     private widget.ButtonBig btnAkunPiutang;
@@ -28411,6 +28425,8 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
 
             if(akses.getsatu_sehat_kirim_klaim()==true){
                 Panelmenu.add(btnKirimSatuSehatKlaim);
+                jmlmenu++;
+                Panelmenu.add(btnKirimSatuSehatEpisodeOfCare);
                 jmlmenu++;
                 Panelmenu.add(btnSatuSehatMappingSegmen);
                 jmlmenu++;
@@ -41976,6 +41992,10 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
                 Panelmenu.add(btnKirimSatuSehatKlaim);
                 jmlmenu++;
             }
+            if(btnKirimSatuSehatEpisodeOfCare.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
+                Panelmenu.add(btnKirimSatuSehatEpisodeOfCare);
+                jmlmenu++;
+            }
             if(btnSatuSehatMappingSegmen.getText().toLowerCase().trim().contains(TCari.getText().toLowerCase().trim())){
                 Panelmenu.add(btnSatuSehatMappingSegmen);
                 jmlmenu++;
@@ -52102,6 +52122,14 @@ private void MnGantiPasswordBtnLogActionPerformed(java.awt.event.ActionEvent evt
         btnKirimSatuSehatKlaim.setName("btnKirimSatuSehatKlaim");
         btnKirimSatuSehatKlaim.setPreferredSize(new java.awt.Dimension(200, 90));
         btnKirimSatuSehatKlaim.addActionListener(this::btnKirimSatuSehatKlaimActionPerformed);
+
+        btnKirimSatuSehatEpisodeOfCare = new widget.ButtonBig();
+        btnKirimSatuSehatEpisodeOfCare.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));
+        btnKirimSatuSehatEpisodeOfCare.setText("Kirim Episode of Care Satu Sehat Mandiri");
+        btnKirimSatuSehatEpisodeOfCare.setIconTextGap(0);
+        btnKirimSatuSehatEpisodeOfCare.setName("btnKirimSatuSehatEpisodeOfCare");
+        btnKirimSatuSehatEpisodeOfCare.setPreferredSize(new java.awt.Dimension(200, 90));
+        btnKirimSatuSehatEpisodeOfCare.addActionListener(this::btnKirimSatuSehatEpisodeOfCareActionPerformed);
 
         btnSatuSehatTTE = new widget.ButtonBig();
         btnSatuSehatTTE.setIcon(new javax.swing.ImageIcon(getClass().getResource("/48x48/satusehat.png")));

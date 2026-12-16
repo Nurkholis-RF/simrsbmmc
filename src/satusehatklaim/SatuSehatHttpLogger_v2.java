@@ -62,15 +62,31 @@ public class SatuSehatHttpLogger_v2 implements ClientHttpRequestInterceptor {
         String url = request.getURI().toString();
         // Jangan pernah mencatat permintaan token: badannya memuat client id & secret.
         boolean lewati = url.contains("accesstoken") || url.contains("oauth");
+        boolean logHttp = !lewati;
 
         long mulai = System.currentTimeMillis();
+        String layanan = namaService(url, request);
+        String noRawat = Konteks.noRawat();
+        String isiPermintaan = body == null ? "" : new String(body, StandardCharsets.UTF_8);
+        if (logHttp) {
+            System.out.println("[SATUSEHAT-HTTP] REQUEST " + layanan + " " + url
+                    + (noRawat.equals("") ? "" : " | No.Rawat " + noRawat));
+            System.out.println("[SATUSEHAT-HTTP] Request body:\n"
+                    + (isiPermintaan.equals("") ? "(kosong)" : isiPermintaan));
+        }
         ClientHttpResponse resp;
         try {
             resp = execution.execute(request, body);
         } catch (IOException | RuntimeException e) {
             if (!lewati) {
-                catat(namaService(url, request), Konteks.noRawat(), url, utuh(new String(body, StandardCharsets.UTF_8)),
-                        null, "", "FAILED", String.valueOf(e), (int) (System.currentTimeMillis() - mulai));
+                int durasi = (int) (System.currentTimeMillis() - mulai);
+                if (logHttp) {
+                    System.err.println("[SATUSEHAT-HTTP] TRANSPORT ERROR " + layanan + " " + url
+                            + " (" + durasi + " ms): " + e);
+                    e.printStackTrace(System.err);
+                }
+                catat(layanan, noRawat, url, isiPermintaan,
+                        null, "", "FAILED", String.valueOf(e), durasi);
             }
             throw e;
         }
@@ -88,10 +104,23 @@ public class SatuSehatHttpLogger_v2 implements ClientHttpRequestInterceptor {
         } catch (Exception e) {
             isiRespon = "(gagal membaca body : " + e + ")";
         }
-        catat(namaService(url, request), Konteks.noRawat(), url,
-                utuh(new String(body, StandardCharsets.UTF_8)), kode, utuh(isiRespon),
+        int durasi = (int) (System.currentTimeMillis() - mulai);
+        catat(layanan, noRawat, url,
+                isiPermintaan, kode, utuh(isiRespon),
                 kode >= 200 && kode < 300 ? "SUCCESS" : "FAILED", null,
-                (int) (System.currentTimeMillis() - mulai));
+                durasi);
+        String ringkasan = "[SATUSEHAT-HTTP] RESPONSE " + layanan + " HTTP " + kode
+                + " (" + durasi + " ms) " + url
+                + (noRawat.equals("") ? "" : " | No.Rawat " + noRawat);
+        if (logHttp && kode >= 400) {
+            System.err.println(ringkasan);
+            System.err.println("[SATUSEHAT-HTTP] Response body:\n"
+                    + (isiRespon.equals("") ? "(kosong)" : isiRespon));
+        } else if (logHttp) {
+            System.out.println(ringkasan);
+            System.out.println("[SATUSEHAT-HTTP] Response body:\n"
+                    + (isiRespon.equals("") ? "(kosong)" : isiRespon));
+        }
         return resp;
     }
 
