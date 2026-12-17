@@ -687,6 +687,9 @@ public class SatuSehatTriaseIGD {
         }
         if (!waktu.equals("")) {
             o.put("effectiveDateTime", waktu);
+            o.put("issued", waktu);
+        } else {
+            o.put("issued", java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).toString());
         }
         ObjectNode value = o.putObject("valueCodeableConcept");
         ObjectNode vCoding = value.putArray("coding").addObject();
@@ -722,6 +725,9 @@ public class SatuSehatTriaseIGD {
         o.putObject("encounter").put("reference", encounterRef);
         if (!waktu.equals("")) {
             o.put("effectiveDateTime", waktu);
+            o.put("issued", waktu);
+        } else {
+            o.put("issued", java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).toString());
         }
         // performer WAJIB (RuleNumber 10383): Practitioner pelaksana triase.
         if (!performerRef.equals("")) {

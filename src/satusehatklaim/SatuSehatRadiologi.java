@@ -10,7 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fungsi.koneksiDB;
-import fungsi.SatuSehatRadiologiAccession;
 import fungsi.sekuel;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -291,7 +290,7 @@ public class SatuSehatRadiologi {
         idenAcsn.putObject("type").putArray("coding").addObject()
                 .put("system", "http://terminology.hl7.org/CodeSystem/v2-0203").put("code", "ACSN");
         idenAcsn.put("system", "http://sys-ids.kemkes.go.id/acsn/" + idOrg);
-        idenAcsn.put("value", SatuSehatRadiologiAccession.build(rad.noOrder, rad.kdJenisPrw));
+        idenAcsn.put("value", rad.noOrder);
         sr.put("status", "active");
         sr.put("intent", "original-order");
         sr.put("priority", "routine");

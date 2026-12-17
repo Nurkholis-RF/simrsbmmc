@@ -87,6 +87,7 @@ public class SatuSehatEpisodeOfCare {
         String namaPenyakit = "";
         String statusLanjut = "";
         String tanggalMulai = "";
+        String tanggalSelesai = "";
         String laterality = "unknown";
     }
 
@@ -99,6 +100,8 @@ public class SatuSehatEpisodeOfCare {
         String status = "";
         String tanggalMulai = "";
         boolean kunjunganSaatIni;
+        boolean conditionBaru;
+        boolean episodeBaru;
     }
 
     private static final class OpsiEpisode {
@@ -247,6 +250,185 @@ public class SatuSehatEpisodeOfCare {
         return hasil;
     }
 
+    /** Kirim langkah otomatis EpisodeOfCare sesuai urutan Bundle tanpa dialog interaktif. */
+    public void kirimOtomatisBundle(String noRawat, String idEncounter) throws Exception {
+        if (idEncounter == null || idEncounter.trim().equals("")) {
+            throw new IllegalStateException("ID Encounter SATUSEHAT belum tersedia untuk No. Rawat " + noRawat + ".");
+        }
+        Konteks k = ambilKonteks(noRawat);
+        if (k == null) {
+            throw new IllegalStateException("Data kunjungan tidak ditemukan untuk No. Rawat " + noRawat + ".");
+        }
+        if (k.idPasien.equals("") || k.idOrg.equals("")) {
+            throw new IllegalStateException("IHS Patient atau Organization belum tersedia untuk No. Rawat " + noRawat + ".");
+        }
+        String[] diagnosis = ambilDiagnosisUtama(noRawat, k.statusLanjut);
+        if (diagnosis[0].equals("")) {
+            System.out.println("EpisodeOfCare dilewati: diagnosis utama belum tersedia untuk No. Rawat " + noRawat + ".");
+            return;
+        }
+
+        String statusMapping;
+        if (k.statusLanjut.equalsIgnoreCase("Ranap")) {
+            statusMapping = "Ranap";
+        } else if (k.statusLanjut.equalsIgnoreCase("Ralan")) {
+            statusMapping = "Ralan";
+        } else {
+            throw new IllegalStateException("Status rawat tidak dikenali untuk EpisodeOfCare: " + k.statusLanjut);
+        }
+        Episode episode = new Episode();
+        String conditionSystem = "http://sys-ids.kemkes.go.id/condition/" + k.idOrg;
+        String conditionValue = noRawat + "-" + diagnosis[0];
+        String idCondition = cariIdServerByIdentifier("Condition", conditionSystem, conditionValue);
+        episode.conditionBaru = idCondition.equals("");
+        if (episode.conditionBaru) idCondition = UUID.randomUUID().toString();
+
+        String episodeSystem = "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg;
+        String idEpisode = cariIdServerByIdentifier("EpisodeOfCare", episodeSystem, noRawat);
+        episode.episodeBaru = idEpisode.equals("");
+        if (episode.episodeBaru) idEpisode = UUID.randomUUID().toString();
+
+        episode.idEpisode = idEpisode;
+        episode.idCondition = idCondition;
+        episode.kodePenyakit = diagnosis[0];
+        episode.namaPenyakit = diagnosis[1];
+        episode.tanggalMulai = k.tanggalMulai;
+
+        String referensiEncounter = idEncounter.trim();
+        if (!referensiEncounter.startsWith("Encounter/")) {
+            referensiEncounter = "Encounter/" + referensiEncounter;
+        }
+        ObjectNode bundle = mapper.createObjectNode();
+        bundle.put("resourceType", "Bundle");
+        bundle.put("type", "transaction");
+        ArrayNode entries = bundle.putArray("entry");
+        String idConditionServer = cariIdServerByIdentifier("Condition",
+                "http://sys-ids.kemkes.go.id/condition/" + k.idOrg,
+                noRawat + "-" + diagnosis[0]);
+        tambahEntryIdempotent(entries, "Condition", episode.idCondition,
+                "http://sys-ids.kemkes.go.id/condition/" + k.idOrg,
+                noRawat + "-" + diagnosis[0],
+                buatConditionBundle(k, episode, referensiEncounter), idConditionServer);
+
+        String idEpisodeServer = cariIdServerByIdentifier("EpisodeOfCare",
+                "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg, noRawat);
+        tambahEntryIdempotent(entries, "EpisodeOfCare", episode.idEpisode,
+                "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg,
+                noRawat, buatEpisodeOfCareBundle(k, episode), idEpisodeServer);
+
+        String payload = mapper.writeValueAsString(bundle);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+        SatuSehatHttpLogger_v2.Konteks.set("EpisodeOfCare", noRawat);
+        try {
+            String body = api.getRest().exchange(link, HttpMethod.POST,
+                    new HttpEntity<>(payload, headers), String.class).getBody();
+            validasiResponseBundle(body);
+        } catch (HttpClientErrorException | HttpServerErrorException ex) {
+            System.out.println("Error EpisodeOfCare Status Code: " + ex.getStatusCode());
+            System.out.println("Error EpisodeOfCare Body: " + ex.getResponseBodyAsString());
+            throw ex;
+        } finally {
+            SatuSehatHttpLogger_v2.Konteks.bersihkan();
+        }
+        simpanEpisodeTersimpan(noRawat, diagnosis[0], statusMapping, episode.idEpisode);
+    }
+
+    private void simpanEpisodeTersimpan(String noRawat, String kodePenyakit, String status, String idEpisode)
+            throws SQLException {
+        try (PreparedStatement p = koneksi.prepareStatement(
+                "insert into satu_sehat_episode_of_care (no_rawat,kd_penyakit,status,id_episode_of_care) "
+                + "values (?,?,?,?) on duplicate key update id_episode_of_care=values(id_episode_of_care)")) {
+            p.setString(1, noRawat);
+            p.setString(2, kodePenyakit);
+            p.setString(3, status);
+            p.setString(4, idEpisode);
+            p.executeUpdate();
+        }
+    }
+
+    private ObjectNode buatConditionBundle(Konteks k, Episode e, String encounterReference) {
+        ObjectNode condition = mapper.createObjectNode();
+        condition.put("resourceType", "Condition");
+        condition.put("id", e.idCondition);
+        ObjectNode identifier = condition.putArray("identifier").addObject();
+        identifier.put("use", "official");
+        identifier.put("system", "http://sys-ids.kemkes.go.id/condition/" + k.idOrg);
+        identifier.put("value", k.noRawat + "-" + e.kodePenyakit);
+        ObjectNode clinical = condition.putObject("clinicalStatus").putArray("coding").addObject();
+        clinical.put("system", "http://terminology.hl7.org/CodeSystem/condition-clinical");
+        clinical.put("code", "active");
+        clinical.put("display", "Active");
+        ObjectNode category = condition.putArray("category").addObject().putArray("coding").addObject();
+        category.put("system", "http://terminology.hl7.org/CodeSystem/condition-category");
+        category.put("code", "encounter-diagnosis");
+        category.put("display", "Encounter Diagnosis");
+        ObjectNode code = condition.putObject("code");
+        ObjectNode coding = code.putArray("coding").addObject();
+        coding.put("system", "http://hl7.org/fhir/sid/icd-10");
+        coding.put("code", e.kodePenyakit);
+        coding.put("display", e.namaPenyakit);
+        code.put("text", e.namaPenyakit);
+        ObjectNode subject = condition.putObject("subject");
+        subject.put("reference", "Patient/" + k.idPasien);
+        subject.put("display", k.namaPasien);
+        condition.putObject("encounter").put("reference", encounterReference);
+        if (!e.tanggalMulai.equals("")) {
+            condition.put("recordedDate", e.tanggalMulai);
+        }
+        return condition;
+    }
+
+    private ObjectNode buatEpisodeOfCareBundle(Konteks k, Episode e) {
+        ObjectNode episode = mapper.createObjectNode();
+        episode.put("resourceType", "EpisodeOfCare");
+        episode.put("id", e.idEpisode);
+        ObjectNode identifier = episode.putArray("identifier").addObject();
+        identifier.put("use", "official");
+        identifier.put("system", "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg);
+        identifier.put("value", k.noRawat);
+        boolean selesai = !k.tanggalSelesai.equals("");
+        String statusEpisode = selesai ? "finished" : "active";
+        episode.put("status", statusEpisode);
+        ObjectNode status = episode.putArray("statusHistory").addObject();
+        status.put("status", statusEpisode);
+        ObjectNode statusPeriod = status.putObject("period");
+        if (!e.tanggalMulai.equals("")) {
+            statusPeriod.put("start", e.tanggalMulai);
+        }
+        if (selesai) {
+            statusPeriod.put("end", k.tanggalSelesai);
+        }
+        ObjectNode diagnosis = episode.putArray("diagnosis").addObject();
+        String conditionReference = e.conditionBaru
+                ? "urn:uuid:" + e.idCondition
+                : "Condition/" + e.idCondition;
+        diagnosis.putObject("condition").put("reference", conditionReference);
+        ObjectNode role = diagnosis.putObject("role").putArray("coding").addObject();
+        role.put("system", "http://terminology.hl7.org/CodeSystem/diagnosis-role");
+        role.put("code", "AD");
+        role.put("display", "Admission diagnosis");
+        diagnosis.put("rank", 1);
+        ObjectNode patient = episode.putObject("patient");
+        patient.put("reference", "Patient/" + k.idPasien);
+        patient.put("display", k.namaPasien);
+        episode.putObject("managingOrganization").put("reference", "Organization/" + k.idOrg);
+        ObjectNode period = episode.putObject("period");
+        if (!e.tanggalMulai.equals("")) {
+            period.put("start", e.tanggalMulai);
+        }
+        if (selesai) {
+            period.put("end", k.tanggalSelesai);
+        }
+        if (!k.idDokter.equals("")) {
+            ObjectNode careManager = episode.putObject("careManager");
+            careManager.put("reference", "Practitioner/" + k.idDokter);
+            careManager.put("display", k.namaDokter);
+        }
+        return episode;
+    }
+
     private String[] ambilDiagnosisUtama(String noRawat, String statusLanjut) throws SQLException {
         String status = statusLanjut == null ? "" : statusLanjut.trim();
         String sql = "select dp.kd_penyakit,ifnull(p.nm_penyakit,dp.kd_penyakit) as nm_penyakit "
@@ -293,28 +475,27 @@ public class SatuSehatEpisodeOfCare {
         }
         k.kodePenyakit = kodePenyakit;
         k.namaPenyakit = namaPenyakit == null || namaPenyakit.equals("") ? kodePenyakit : namaPenyakit;
-        String jenisEpisode = deteksiJenisEpisode(k.kodePoli, k.namaPoli);
-        if (jenisEpisode.equals("")) {
-            return null;
-        }
         if (idEncounter == null || idEncounter.trim().equals("")) {
             return null;
         }
-        k.laterality = jenisEpisode.equals("MATA")
-                ? tebakLaterality(k.kodePenyakit, k.namaPenyakit) : "not-applicable";
         Episode episode = new Episode();
-        episode.idEpisode = UUID.randomUUID().toString();
-        episode.idCondition = stableResourceId("ConditionEpisode", episode.idEpisode);
+        episode.idEpisode = stableResourceId("EpisodeOfCare", noRawat);
+        episode.idCondition = stableResourceId("ConditionEpisode", noRawat);
         episode.kodePenyakit = k.kodePenyakit;
         episode.namaPenyakit = k.namaPenyakit;
-        episode.laterality = k.laterality;
-        episode.status = "active";
         episode.tanggalMulai = k.tanggalMulai;
-        String referensiEncounter = idEncounter == null ? "" : idEncounter.trim();
-        if (!referensiEncounter.equals("") && !referensiEncounter.startsWith("Encounter/")) {
+        String referensiEncounter = idEncounter.trim();
+        if (!referensiEncounter.startsWith("Encounter/")) {
             referensiEncounter = "Encounter/" + referensiEncounter;
         }
-        return buatBundle(k, jenisEpisode, episode, "active", "", referensiEncounter, true);
+        ObjectNode bundle = mapper.createObjectNode();
+        bundle.put("resourceType", "Bundle");
+        bundle.put("type", "transaction");
+        ArrayNode entries = bundle.putArray("entry");
+        tambahEntry(entries, "Condition", episode.idCondition,
+                buatConditionBundle(k, episode, referensiEncounter));
+        tambahEntry(entries, "EpisodeOfCare", episode.idEpisode, buatEpisodeOfCareBundle(k, episode));
+        return bundle;
     }
 
     /** Tambahkan EpisodeOfCare baru ke transaction yang sama dengan Encounter kunjungannya. */
@@ -563,6 +744,8 @@ public class SatuSehatEpisodeOfCare {
     private Konteks ambilKonteks(String noRawat) throws Exception {
         String sql = "select rp.no_rawat,rp.no_rkm_medis,rp.status_lanjut,rp.tgl_registrasi,rp.jam_reg,"
                 + "rp.kd_poli,concat(rp.tgl_registrasi,' ',rp.jam_reg) as waktu_mulai,"
+                + "ifnull((select max(concat(ki.tgl_keluar,' ',ki.jam_keluar)) from kamar_inap ki "
+                + "where ki.no_rawat=rp.no_rawat and ki.tgl_keluar<>'0000-00-00'),'') as waktu_selesai,"
                 + "p.no_ktp as ktp_pasien,p.nm_pasien,ifnull(d.nm_dokter,'') as nm_dokter,"
                 + "ifnull(po.nm_poli,'') as nm_poli,"
                 + "ifnull(pg.no_ktp,'') as ktp_dokter "
@@ -587,6 +770,7 @@ public class SatuSehatEpisodeOfCare {
                 k.ktpDokter = nz(r.getString("ktp_dokter"));
                 k.statusLanjut = nz(r.getString("status_lanjut"));
                 k.tanggalMulai = waktuDariDatabase(nz(r.getString("waktu_mulai")));
+                k.tanggalSelesai = waktuDariDatabase(nz(r.getString("waktu_selesai")));
                 k.idPasien = nz(cek.tampilIDPasien(k.ktpPasien));
                 k.idDokter = nz(cek.tampilIDParktisi(k.ktpDokter));
                 k.idOrg = koneksiDB.IDSATUSEHAT();
@@ -712,7 +896,7 @@ public class SatuSehatEpisodeOfCare {
 
         ObjectNode identifier = episode.putArray("identifier").addObject();
         identifier.put("use", "official");
-        identifier.put("system", "http://sys-ids.kemkes.go.id/episodeofcare/" + k.idOrg);
+        identifier.put("system", "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg);
         identifier.put("value", k.noRawat);
 
         ArrayNode statusHistory = episode.putArray("statusHistory");
@@ -730,7 +914,10 @@ public class SatuSehatEpisodeOfCare {
         }
 
         ObjectNode diagnosis = episode.putArray("diagnosis").addObject();
-        diagnosis.putObject("condition").put("reference", "Condition/" + e.idCondition);
+        String conditionReference = e.conditionBaru
+                ? "urn:uuid:" + e.idCondition
+                : "Condition/" + e.idCondition;
+        diagnosis.putObject("condition").put("reference", conditionReference);
         diagnosis.put("rank", 1);
 
         if (jenis.equals("ANC")) {
@@ -768,6 +955,51 @@ public class SatuSehatEpisodeOfCare {
         ObjectNode request = entry.putObject("request");
         request.put("method", "PUT");
         request.put("url", resourceType + "/" + id);
+    }
+
+    private void tambahEntryIdempotent(ArrayNode entries, String resourceType, String candidateId,
+            String identifierSystem, String identifierValue, ObjectNode resource, String existingId) {
+        ObjectNode entry = entries.addObject();
+        if (!existingId.equals("")) {
+            resource.put("id", existingId);
+            entry.put("fullUrl", resourceType + "/" + existingId);
+        } else {
+            resource.remove("id");
+            entry.put("fullUrl", "urn:uuid:" + candidateId);
+        }
+        entry.set("resource", resource);
+        ObjectNode request = entry.putObject("request");
+        if (!existingId.equals("")) {
+            request.put("method", "PUT");
+            request.put("url", resourceType + "/" + existingId);
+        } else {
+            request.put("method", "POST");
+            request.put("url", resourceType);
+            request.put("ifNoneExist", "identifier=" + identifierSystem + "|" + identifierValue);
+        }
+    }
+
+    private String cariIdServerByIdentifier(String resourceType, String identifierSystem, String identifierValue) {
+        if (identifierSystem == null || identifierSystem.equals("")
+                || identifierValue == null || identifierValue.equals("")) return "";
+        try {
+            HttpHeaders h = new HttpHeaders();
+            h.add("Authorization", "Bearer " + api.TokenSatuSehat());
+            HttpEntity req = new HttpEntity(h);
+            String token = java.net.URLEncoder.encode(identifierSystem + "|" + identifierValue, "UTF-8");
+            java.net.URI uri = java.net.URI.create(link + "/" + resourceType + "?identifier=" + token + "&_count=1");
+            JsonNode r = mapper.readTree(api.getRest().exchange(uri, HttpMethod.GET, req, String.class).getBody());
+            if (r.path("total").asInt(0) > 0) {
+                JsonNode entries = r.path("entry");
+                if (entries.isArray() && entries.size() > 0) {
+                    String id = entries.get(0).path("resource").path("id").asText();
+                    if (!id.equals("")) return id;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi Episode cariIdServerByIdentifier (" + resourceType + ") : " + e);
+        }
+        return "";
     }
 
     private void tambahEntryPost(ArrayNode entries, String fullUrl, String resourceType,

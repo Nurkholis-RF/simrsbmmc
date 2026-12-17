@@ -192,6 +192,16 @@ public class ApiINACBG_v2 {
     }
 
     private static byte[] hexStringToByteArray(String s) {
+        if (s == null) {
+            throw new IllegalArgumentException("E-Klaim AES key is not configured");
+        }
+        s = s.trim();
+        if (s.isEmpty()) {
+            throw new IllegalArgumentException("E-Klaim AES key is not configured");
+        }
+        if ((s.length() & 1) != 0) {
+            throw new IllegalArgumentException("E-Klaim AES key must contain hexadecimal pairs");
+        }
         int len = s.length();
         byte[] data = new byte[len / 2];
         for (int i = 0; i < len; i += 2) {

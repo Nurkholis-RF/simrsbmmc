@@ -30,7 +30,8 @@ import org.springframework.web.client.HttpServerErrorException;
  *
  * Per kunjungan: Coverage (bila BPJS) + Account + ChargeItem (tiap tindakan) + Invoice (rekap),
  * lalu PATCH Encounter.account. Account/ChargeItem/Invoice dikirim dalam 1 transaction bundle
- * (cross-ref via id deterministik). Idempotent: stableResourceId -> PUT.
+ * Resource lama dicari melalui tabel lokal atau identifier SATUSEHAT; existing -> PUT,
+ * resource baru -> POST dengan ifNoneExist. Pola ini mencegah PUT terhadap ID yang belum ada.
  */
 public class SatuSehatBilling {
 
@@ -123,7 +124,7 @@ public class SatuSehatBilling {
                 tambahEntry(entries, "CoverageEligibilityRequest", idCerRequest(cerId),
                         buatCoverageEligibilityRequest(k, idCerRequest(cerId)));
                 tambahEntry(entries, "CoverageEligibilityResponse", cerId,
-                        buatCoverageEligibilityResponse(k, cerId));
+                        buatCoverageEligibilityResponse(k, cerId, idCerRequest(cerId)));
             }
         }
 
@@ -184,13 +185,18 @@ public class SatuSehatBilling {
             String w = formatWaktu(o.tgl + " " + o.jam);
             if (!w.equals("") && (endPeriod.equals("") || w.compareTo(endPeriod) > 0)) endPeriod = w;
         }
-        String accId = stableResourceId("Account", noRawat);
+        String accountSystem = "http://sys-ids.kemkes.go.id/account/" + k.idOrg;
+        String accIdServer = cariIdServerByIdentifier("Account", accountSystem, noRawat);
+        String accId = accIdServer.equals("") ? UUID.randomUUID().toString() : accIdServer;
+        String accRef = normalizeAccountReference(accIdServer.equals("") ? "urn:uuid:" + accId : accIdServer);
         ObjectNode bundle = mapper.createObjectNode();
         bundle.put("resourceType", "Bundle");
         bundle.put("type", "transaction");
         ArrayNode entries = bundle.putArray("entry");
 
-        tambahEntry(entries, "Account", accId, buatAccount(noRawat, k, accId, endPeriod));
+        tambahEntryIdempotent(entries, "Account", accId,
+                accountSystem, noRawat,
+                buatAccount(noRawat, k, accId, endPeriod));
 
         double total = 0;
         List<String> ciIds = new ArrayList<>();
@@ -203,9 +209,14 @@ public class SatuSehatBilling {
                 dilewati++;
                 continue;
             }
-            String ciId = stableResourceId("ChargeItem", noRawat, t.source, t.kdJenis, t.ktpPraktisi, t.tgl, t.jam);
-            tambahEntry(entries, "ChargeItem", ciId, buatChargeItem(noRawat, k, t, ciId, idEncounter, accId, kptl));
-            ciIds.add(ciId);
+            String ciSystem = "http://sys-ids.kemkes.go.id/chargeitem/" + k.idOrg;
+            String ciValue = t.source + "-" + noRawat + "-" + t.kdJenis + "-" + t.ktpPraktisi + "-" + t.tgl + "-" + t.jam;
+            String ciIdServer = cariIdServerByIdentifier("ChargeItem", ciSystem, ciValue);
+            String ciId = ciIdServer.equals("") ? UUID.randomUUID().toString() : ciIdServer;
+            tambahEntryIdempotent(entries, "ChargeItem", ciId,
+                    ciSystem, ciValue,
+                    buatChargeItem(noRawat, k, t, ciId, idEncounter, accRef, kptl));
+            ciIds.add(ciIdServer.equals("") ? "urn:uuid:" + ciId : "ChargeItem/" + ciIdServer);
             double b = parseDouble(t.biaya);
             ciBiaya.add(b);
             total += b;
@@ -219,6 +230,54 @@ public class SatuSehatBilling {
         // 2a) Transaksi INTI (atomik): Account + ChargeItem tindakan. Terbukti stabil.
         String hasil = kirimBundle(bundle);
         if (hasil == null) return;   // gagal (sudah dilog)
+        try {
+            JsonNode hasilRoot = mapper.readTree(hasil);
+            JsonNode hasilEntries = hasilRoot.path("entry");
+            if (hasilEntries.isArray() && hasilEntries.size() > 0) {
+                String accountResult = hasilEntries.get(0).path("response").path("resourceID").asText();
+                if (accountResult.equals("")) {
+                    accountResult = extractIdFromLocation(
+                            hasilEntries.get(0).path("response").path("location").asText());
+                }
+                if (!accountResult.equals("")) {
+                    accId = accountResult;
+                    accRef = "Account/" + accountResult;
+                }
+            }
+            for (int i = 0; i < ciIds.size() && hasilEntries.isArray()
+                    && i + 1 < hasilEntries.size(); i++) {
+                JsonNode chargeResponse = hasilEntries.get(i + 1).path("response");
+                String chargeStatus = chargeResponse.path("status").asText();
+                if (!chargeStatus.startsWith("2")) {
+                    ciIds.set(i, "");
+                    continue;
+                }
+                String chargeResult = chargeResponse.path("resourceID").asText();
+                if (chargeResult.equals("")) {
+                    chargeResult = extractIdFromLocation(
+                            chargeResponse.path("location").asText());
+                }
+                if (!chargeResult.equals("")) ciIds.set(i, "ChargeItem/" + chargeResult);
+                else ciIds.set(i, "");
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi Billing parse response : " + e);
+        }
+        List<String> ciIdsValid = new ArrayList<>();
+        List<Double> ciBiayaValid = new ArrayList<>();
+        List<String> ciKodeValid = new ArrayList<>();
+        for (int i = 0; i < ciIds.size(); i++) {
+            if (ciIds.get(i).startsWith("ChargeItem/")) {
+                ciIdsValid.add(ciIds.get(i));
+                ciBiayaValid.add(ciBiaya.get(i));
+                ciKodeValid.add(ciKodeItem.get(i));
+            } else {
+                total -= ciBiaya.get(i);
+            }
+        }
+        ciIds = ciIdsValid;
+        ciBiaya = ciBiayaValid;
+        ciKodeItem = ciKodeValid;
         simpan("satu_sehat_account", "no_rawat,id_account", noRawat, accId);
         for (int i = 0; i < ciIds.size(); i++) {
             Sequel.queryu2("replace into satu_sehat_chargeitem (no_rawat,kode_item,id_chargeitem) values (?,?,?)",
@@ -235,22 +294,47 @@ public class SatuSehatBilling {
             List<String> obatIds = new ArrayList<>(), obatKode = new ArrayList<>();
             List<Double> obatBiaya = new ArrayList<>();
             for (Obat o : obat) {
-                String ciId = stableResourceId("ChargeItem", noRawat, o.sumber, o.kodeBrng, o.tgl, o.jam);
-                tambahEntry(obatEntries, "ChargeItem", ciId, buatChargeItemObat(noRawat, k, o, ciId, idEncounter, accId));
-                obatIds.add(ciId);
+                String ciSystem = "http://sys-ids.kemkes.go.id/chargeitem/" + k.idOrg;
+                String ciValue = o.sumber + "-" + noRawat + "-" + o.kodeBrng + "-" + o.tgl + "-" + o.jam;
+                String ciIdServer = cariIdServerByIdentifier("ChargeItem", ciSystem, ciValue);
+                String ciId = ciIdServer.equals("") ? UUID.randomUUID().toString() : ciIdServer;
+                tambahEntryIdempotent(obatEntries, "ChargeItem", ciId,
+                        ciSystem, ciValue,
+                        buatChargeItemObat(noRawat, k, o, ciId, idEncounter, accRef));
+                obatIds.add(ciIdServer.equals("") ? "urn:uuid:" + ciId : "ChargeItem/" + ciIdServer);
                 obatKode.add(o.sumber + "-" + o.kodeBrng + "-" + o.tgl + "-" + o.jam);
                 obatBiaya.add(o.total);
             }
-            if (kirimBundle(obatBundle) != null) {
+            String obatHasil = kirimBundle(obatBundle);
+            if (obatHasil != null) {
+                try {
+                    JsonNode obatRoot = mapper.readTree(obatHasil);
+                    JsonNode obatResponseEntries = obatRoot.path("entry");
+                    if (obatResponseEntries.isArray()) {
+                        for (int i = 0; i < obatIds.size() && i < obatResponseEntries.size(); i++) {
+                            JsonNode response = obatResponseEntries.get(i).path("response");
+                            String serverId = response.path("resourceID").asText();
+                            if (serverId.equals("")) {
+                                serverId = extractIdFromLocation(response.path("location").asText());
+                            }
+                            if (!serverId.equals("")) obatIds.set(i, "ChargeItem/" + serverId);
+                        }
+                    }
+                } catch (Exception e) {
+                    System.out.println("Notifikasi Billing parse ChargeItem obat : " + e);
+                }
+                int obatBerhasil = 0;
                 for (int i = 0; i < obatIds.size(); i++) {
+                    if (obatIds.get(i).startsWith("urn:uuid:")) continue;
                     ciIds.add(obatIds.get(i));
                     ciBiaya.add(obatBiaya.get(i));
                     total += obatBiaya.get(i);
                     ciKodeItem.add(obatKode.get(i));
+                    obatBerhasil++;
                     Sequel.queryu2("replace into satu_sehat_chargeitem (no_rawat,kode_item,id_chargeitem) values (?,?,?)",
                             3, new String[]{noRawat, obatKode.get(i), obatIds.get(i)});
                 }
-                System.out.println("Billing obat: " + obatIds.size() + " terkirim (1 transaksi).");
+                System.out.println("Billing obat: " + obatBerhasil + "/" + obatIds.size() + " terkirim.");
             } else {
                 System.out.println("Billing obat: gagal (dilewati, billing inti aman). Cek error KFA/quantity di atas.");
             }
@@ -355,8 +439,15 @@ public class SatuSehatBilling {
                 System.out.println("Billing SEP dilewati: " + hasil.pesan);
                 return hasil;
             }
+            String requestId = cariIdServerByIdentifier(
+                    "CoverageEligibilityRequest",
+                    "http://sys-ids.kemkes.go.id/insurance-number/" + k.idOrgBpjs,
+                    k.noPeserta);
+            if (requestId.equals("")) {
+                requestId = idCerRequest(cerId);
+            }
             if (!putResource("CoverageEligibilityResponse", cerId,
-                    buatCoverageEligibilityResponse(k, cerId))) {
+                    buatCoverageEligibilityResponse(k, cerId, requestId))) {
                 hasil.pesan = "CoverageEligibilityResponse ditolak server, lihat satu_sehat_log.";
                 return hasil;
             }
@@ -611,7 +702,7 @@ public class SatuSehatBilling {
      * Memakai contained Coverage yang sama dengan Account (satu builder).
      * Skip bila tidak ada SEP.
      */
-    private ObjectNode buatCoverageEligibilityResponse(Konteks k, String id) {
+    private ObjectNode buatCoverageEligibilityResponse(Konteks k, String id, String requestId) {
         ObjectNode r = mapper.createObjectNode();
         r.putArray("contained").add(buatCoverageContained(k));
         r.put("resourceType", "CoverageEligibilityResponse");
@@ -645,7 +736,8 @@ public class SatuSehatBilling {
         r.put("disposition", "Peserta aktif");
         r.putObject("insurer").put("reference", "Organization/" + k.idOrgBpjs);
         // request WAJIB (1..1) — lihat buatCoverageEligibilityRequest.
-        r.putObject("request").put("reference", "CoverageEligibilityRequest/" + idCerRequest(id));
+        r.putObject("request").put("reference",
+                normalizeCoverageEligibilityRequestReference(requestId));
         ObjectNode ins = r.putArray("insurance").addObject();
         ins.putObject("coverage").put("reference", "#" + ID_COVERAGE_CONTAINED);
         ins.put("inforce", true);
@@ -743,7 +835,8 @@ public class SatuSehatBilling {
             if (perf.size() == 0) r.remove("performer");
         }
         r.putObject("quantity").put("value", 1);
-        r.putArray("account").addObject().put("reference", "Account/" + accId);
+        r.putArray("account").addObject().put("reference",
+                normalizeAccountReference(accId));
         // extension unitPrice + totalPrice (sesuai contoh SATUSEHAT ChargeItem).
         double biaya = parseDouble(t.biaya);
         ArrayNode ext = r.putArray("extension");
@@ -800,12 +893,14 @@ public class SatuSehatBilling {
         ObjectNode issuer = r.putObject("issuer");
         issuer.put("reference", "Organization/" + k.idOrg);
         issuer.put("display", k.namaRs);
-        r.putObject("account").put("reference", "Account/" + accId);
+        r.putObject("account").put("reference",
+                normalizeAccountReference(accId));
         ArrayNode line = r.putArray("lineItem");
         for (int i = 0; i < ciIds.size(); i++) {
             ObjectNode li = line.addObject();
             li.put("sequence", i + 1);
-            li.putObject("chargeItemReference").put("reference", "ChargeItem/" + ciIds.get(i));
+            li.putObject("chargeItemReference").put("reference",
+                    normalizeChargeItemReference(ciIds.get(i)));
             ObjectNode pc = li.putArray("priceComponent").addObject();
             pc.put("type", "base");
             ObjectNode amt = pc.putObject("amount");
@@ -854,11 +949,40 @@ public class SatuSehatBilling {
      * true bila 2xx; false bila ditolak (di-skip).
      */
     private boolean putResource(String resourceType, String id, ObjectNode resource) {
+        String identifierSystem = "";
+        String identifierValue = "";
+        JsonNode identifiers = resource.path("identifier");
+        if (identifiers.isArray() && identifiers.size() > 0) {
+            identifierSystem = identifiers.get(0).path("system").asText();
+            identifierValue = identifiers.get(0).path("value").asText();
+        }
+        String existingId = cariIdServerByIdentifier(resourceType, identifierSystem, identifierValue);
+        if (existingId.equals("")) existingId = id;
+        boolean adaId = !existingId.equals("") && cariIdServerByIdentifier(resourceType, identifierSystem, identifierValue).equals(existingId);
+        if (adaId) {
+            resource.put("id", existingId);
+        } else {
+            resource.remove("id");
+            existingId = "";
+        }
         ObjectNode bundle = mapper.createObjectNode();
         bundle.put("resourceType", "Bundle");
         bundle.put("type", "transaction");
         ArrayNode entries = bundle.putArray("entry");
-        tambahEntry(entries, resourceType, id, resource);
+        if (adaId) {
+            tambahEntry(entries, resourceType, existingId, resource);
+        } else {
+            String fullUrl = "urn:uuid:" + UUID.randomUUID().toString();
+            ObjectNode entry = entries.addObject();
+            entry.put("fullUrl", fullUrl);
+            entry.set("resource", resource);
+            ObjectNode request = entry.putObject("request");
+            request.put("method", "POST");
+            request.put("url", resourceType);
+            if (!identifierSystem.equals("") && !identifierValue.equals("")) {
+                request.put("ifNoneExist", "identifier=" + identifierSystem + "|" + identifierValue);
+            }
+        }
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -914,7 +1038,9 @@ public class SatuSehatBilling {
      */
     private void patchEncounterAccount(String noRawat, String idEncounter, String idAccount) {
         String url = link + "/Encounter/" + idEncounter;
-        String body = "[{\"op\":\"add\",\"path\":\"/account\",\"value\":[{\"reference\":\"Account/" + idAccount + "\"}]}]";
+        String accountId = bareAccountId(idAccount);
+        if (accountId.equals("")) return;
+        String body = "[{\"op\":\"add\",\"path\":\"/account\",\"value\":[{\"reference\":\"Account/" + accountId + "\"}]}]";
         long mulai = System.currentTimeMillis();
         try {
             // Pakai HttpClient yang SUDAH dikonfigurasi ApiSatuSehat_v2 (hindari build baru -> konflik versi httpclient).
@@ -964,6 +1090,62 @@ public class SatuSehatBilling {
         ObjectNode request = entry.putObject("request");
         request.put("method", "PUT");
         request.put("url", resourceType + "/" + id);
+    }
+
+    /** Existing resource -> PUT; baru -> POST + ifNoneExist berdasar identifier. */
+    private void tambahEntryIdempotent(ArrayNode entries, String resourceType, String candidateId,
+            String identifierSystem, String identifierValue, ObjectNode resource) {
+        String existingId = cariIdServerByIdentifier(resourceType, identifierSystem, identifierValue);
+        boolean adaId = !existingId.equals("");
+        String fullUrl;
+        ObjectNode entry = entries.addObject();
+        if (adaId) {
+            resource.put("id", existingId);
+            fullUrl = resourceType + "/" + existingId;
+        } else {
+            resource.remove("id");
+            fullUrl = "urn:uuid:" + candidateId;
+        }
+        entry.put("fullUrl", fullUrl);
+        entry.set("resource", resource);
+        ObjectNode request = entry.putObject("request");
+        if (adaId) {
+            request.put("method", "PUT");
+            request.put("url", resourceType + "/" + existingId);
+        } else {
+            request.put("method", "POST");
+            request.put("url", resourceType);
+            if (!identifierSystem.equals("") && !identifierValue.equals("")) {
+                request.put("ifNoneExist", "identifier=" + identifierSystem + "|" + identifierValue);
+            }
+        }
+    }
+
+    /** Cari id resource SATUSEHAT melalui business identifier. */
+    private String cariIdServerByIdentifier(String resourceType, String identifierSystem, String identifierValue) {
+        if (resourceType == null || resourceType.equals("")
+                || identifierSystem == null || identifierSystem.equals("")
+                || identifierValue == null || identifierValue.equals("")) {
+            return "";
+        }
+        try {
+            HttpHeaders h = new HttpHeaders();
+            h.add("Authorization", "Bearer " + api.TokenSatuSehat());
+            HttpEntity req = new HttpEntity(h);
+            String token = java.net.URLEncoder.encode(identifierSystem + "|" + identifierValue, "UTF-8");
+            java.net.URI uri = java.net.URI.create(link + "/" + resourceType + "?identifier=" + token + "&_count=1");
+            JsonNode r = mapper.readTree(api.getRest().exchange(uri, HttpMethod.GET, req, String.class).getBody());
+            if (r.path("total").asInt(0) > 0) {
+                JsonNode entries = r.path("entry");
+                if (entries.isArray() && entries.size() > 0) {
+                    String id = entries.get(0).path("resource").path("id").asText();
+                    if (!id.equals("")) return id;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Notifikasi Billing cariIdServerByIdentifier (" + resourceType + ") : " + e);
+        }
+        return "";
     }
 
     // ====================== DATA ======================
@@ -1551,7 +1733,8 @@ public class SatuSehatBilling {
         int qty = (int) Math.round(o.jml);   // SATUSEHAT tolak quantity desimal (1.0) -> pakai integer
         if (qty <= 0) qty = 1;
         r.putObject("quantity").put("value", qty);
-        r.putArray("account").addObject().put("reference", "Account/" + accId);
+        r.putArray("account").addObject().put("reference",
+                normalizeAccountReference(accId));
         double unit = o.jml > 0 ? o.total / o.jml : o.total;
         ArrayNode ext = r.putArray("extension");
         ObjectNode e1 = ext.addObject();
@@ -1799,6 +1982,61 @@ public class SatuSehatBilling {
             for (String key : keys) sb.append("|").append(key == null ? "-" : key.trim());
         }
         return UUID.nameUUIDFromBytes(sb.toString().getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private String bareAccountId(String account) {
+        if (account == null) return "";
+        String value = account.trim();
+        while (value.startsWith("Account/")) {
+            value = value.substring("Account/".length());
+        }
+        return value;
+    }
+
+    private String normalizeChargeItemReference(String chargeItem) {
+        if (chargeItem == null) return "";
+        String value = chargeItem.trim();
+        if (value.equals("")) return "";
+        if (value.startsWith("urn:uuid:")) return value;
+        while (value.startsWith("ChargeItem/")) {
+            value = value.substring("ChargeItem/".length());
+        }
+        return "ChargeItem/" + value;
+    }
+
+    private String normalizeCoverageEligibilityRequestReference(String request) {
+        if (request == null) return "";
+        String value = request.trim();
+        if (value.equals("")) return "";
+        if (value.startsWith("urn:uuid:")) return value;
+        while (value.startsWith("CoverageEligibilityRequest/")) {
+            value = value.substring("CoverageEligibilityRequest/".length());
+        }
+        return "CoverageEligibilityRequest/" + value;
+    }
+
+    private String normalizeAccountReference(String account) {
+        if (account == null) return "";
+        String value = account.trim();
+        if (value.equals("")) return "";
+        if (value.startsWith("urn:uuid:")) return value;
+        return "Account/" + bareAccountId(value);
+    }
+
+    private String extractIdFromLocation(String location) {
+        if (location == null || location.equals("")) return "";
+        String[] parts = location.split("/");
+        for (int i = 0; i + 1 < parts.length; i++) {
+            if (parts[i].equals("Account") || parts[i].equals("ChargeItem")
+                    || parts[i].equals("Invoice") || parts[i].equals("CoverageEligibilityRequest")
+                    || parts[i].equals("CoverageEligibilityResponse")
+                    || parts[i].equals("Encounter") || parts[i].equals("Condition")
+                    || parts[i].equals("EpisodeOfCare")) {
+                return parts[i + 1];
+            }
+        }
+        int slash = location.lastIndexOf('/');
+        return slash < 0 ? "" : location.substring(slash + 1);
     }
 
     private String nz(String s) {

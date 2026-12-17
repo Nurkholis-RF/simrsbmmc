@@ -264,7 +264,12 @@ public class SatuSehatResumeMedisRajal {
         subj.put("reference", "Patient/" + d.idPasien);
         subj.put("display", d.namaPasien);
         o.putObject("encounter").put("reference", "Encounter/" + idEncounter);
-        if (!d.waktu.equals("")) o.put("effectiveDateTime", d.waktu);
+        if (!d.waktu.equals("")) {
+            o.put("effectiveDateTime", d.waktu);
+            o.put("issued", d.waktu);
+        } else {
+            o.put("issued", java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).toString());
+        }
         o.putArray("performer").addObject().put("reference", "Practitioner/" + d.idDokter);   // performer WAJIB
         o.put("valueString", isi);
         tambahEntry(entries, "Observation", obsId, o);

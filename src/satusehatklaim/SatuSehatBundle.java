@@ -38,6 +38,7 @@ import java.nio.charset.Charset;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.swing.SwingUtilities;
@@ -1186,11 +1187,11 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     /**
      * Kirim/update bundle untuk semua baris yang dicentang, sambil memperbarui bar progres.
      *
-     * @param update false = KIRIM (baris yang belum punya id Encounter, POST),
-     *               true  = UPDATE (baris yang sudah punya id Encounter, PUT)
+     * @param update false = KIRIM (Encounter baru POST, yang sudah ada PUT),
+     *               true  = UPDATE (hanya baris yang sudah punya id Encounter, PUT)
      */
     private void prosesBatch(boolean update) {
-        String mode = update ? "UPDATE" : "KIRIM";
+        String mode = update ? "UPDATE" : "KIRIM / UPDATE OTOMATIS";
         java.util.List<Integer> antrian = new ArrayList<>();
         int tercentang = 0;
         int tanpaNikPasien = 0;
@@ -1204,13 +1205,13 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             boolean sudahPunyaId = !nzs(tbObat.getValueAt(b,15)).trim().equals("");
             if (!nikPasien) tanpaNikPasien++;
             if (!nikDokter) tanpaNikDokter++;
-            if (sudahPunyaId != update) statusEncounterSalah++;
-            if (nikPasien && nikDokter && sudahPunyaId == update) antrian.add(b);
+            if (update && !sudahPunyaId) statusEncounterSalah++;
+            if (nikPasien && nikDokter && (!update || sudahPunyaId)) antrian.add(b);
         }
         if(antrian.isEmpty()){
             logWarn("=== " + mode + " dibatalkan : tidak ada baris tercentang yang memenuhi syarat "
                     + (update ? "(NIK pasien & dokter terisi, dan sudah punya id Encounter)"
-                              : "(NIK pasien & dokter terisi, dan belum punya id Encounter)")
+                              : "(NIK pasien & dokter terisi)")
                     + " | dicentang=" + tercentang
                     + ", NIK pasien kosong=" + tanpaNikPasien
                     + ", NIK dokter kosong=" + tanpaNikDokter
@@ -1229,7 +1230,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                 } else if (jumlahStatusEncounterSalah > 0) {
                     alasan = update
                             ? "Baris yang dipilih belum memiliki ID Encounter untuk di-update."
-                            : "Baris yang dipilih sudah memiliki ID Encounter dan bukan antrian Kirim.";
+                            : "Baris yang dipilih belum memiliki ID Encounter untuk di-update.";
                 } else {
                     alasan = "Baris yang dipilih tidak memenuhi syarat pengiriman.";
                 }
@@ -1266,11 +1267,16 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                 }
             });
             try {
-                if(kirimBundle(row, update ? tbObat.getValueAt(row,15).toString() : "")) berhasil++; else gagal++;
+                String idEncounter = nzs(tbObat.getValueAt(row,15)).trim();
+                boolean updatePasien = update || !idEncounter.equals("");
+                if(kirimBundle(row, updatePasien ? idEncounter : "")) berhasil++; else gagal++;
             } catch (Exception e) {
                 gagal++;
-                logError("[" + mode + "] No.Rawat " + noRawat + " gagal " + (update?"di-update":"dikirim") + " : " + e);
-                simpanLog("Bundle (" + mode + ")", noRawat, "", "", null, "", "FAILED", String.valueOf(e), null);
+                boolean updatePasien = update || !nzs(tbObat.getValueAt(row,15)).trim().equals("");
+                String modePasien = updatePasien ? "UPDATE" : "KIRIM";
+                logError("[" + modePasien + "] No.Rawat " + noRawat + " gagal "
+                        + (updatePasien ? "di-update" : "dikirim") + " : " + e);
+                simpanLog("Bundle (" + modePasien + ")", noRawat, "", "", null, "", "FAILED", String.valueOf(e), null);
             }
         }
         logInfo("=== Selesai " + mode + " : " + antrian.size() + " diproses, " + berhasil
@@ -1310,7 +1316,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
      */
     public HasilKirim kirimSatuNoRawat(String noRawat, boolean update) {
         HasilKirim hasil = new HasilKirim();
-        langkahKe = 0;   // penomoran "x/27" dihitung ulang tiap pasien
+        langkahKe = 0;   // penomoran langkah modul dihitung ulang tiap pasien
         if (noRawat == null || noRawat.trim().equals("")) {
             hasil.pesan = "No.Rawat kosong.";
             return hasil;
@@ -1662,10 +1668,10 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
     private static final Color WARNA_AKTIF = new Color(40, 40, 40);
 
     /**
-     * Mengirim Encounter, Condition, dan EpisodeOfCare kunjungan ANC/mata dalam satu transaction Bundle.
+     * Mengirim Encounter, Condition, dan EpisodeOfCare kunjungan ANC dalam satu transaction Bundle.
      */
     private boolean kirimBundle(int row, String idEncounterLama) throws Exception {
-        langkahKe = 0;   // penomoran "x/28" dihitung ulang tiap pasien, termasuk saat batch
+        langkahKe = 0;   // penomoran langkah modul dihitung ulang tiap pasien, termasuk saat batch
         tampilProgres("Menyiapkan data ...", 0);
         String noRawat = tbObat.getValueAt(row,2).toString();
         noRawatBerjalan = noRawat;
@@ -1737,7 +1743,8 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
 
         // === Entry EpisodeOfCare — hanya ANC, otomatis tanpa konfirmasi ===
         if(anc){
-            String idEpisodeLama = cariIdEpisode(noRawat);
+            String kodeDiagnosisEpisode = daftarDiagnosa.isEmpty() ? "" : daftarDiagnosa.get(0).kode;
+            String idEpisodeLama = cariIdEpisode(noRawat, kodeDiagnosisEpisode, statusLanjut);
             String episodeFullUrl = (idEpisodeLama==null || idEpisodeLama.equals(""))
                     ? "urn:uuid:" + UUID.randomUUID().toString()
                     : "EpisodeOfCare/" + idEpisodeLama;
@@ -1859,12 +1866,15 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
                 continue;
             }
             if(tipe.equals("Encounter")){
-                Sequel.menyimpantf2("satu_sehat_encounter","?,?","No.Rawat",2,new String[]{noRawat,idResource});
+                Sequel.queryu2(
+                        "insert into satu_sehat_encounter (no_rawat,id_encounter) values (?,?) "
+                        + "on duplicate key update id_encounter=values(id_encounter)",
+                        2, new String[]{noRawat,idResource});
                 tbObat.setValueAt(idResource,row,15);
                 tbObat.setValueAt(false,row,0);
             }else if(tipe.equals("EpisodeOfCare")){
-                Sequel.queryu2("replace into satu_sehat_episodeofcare (no_rawat,id_encounter) values (?,?)",
-                        2, new String[]{noRawat,idResource});
+                String kodeDiagnosisEpisode = daftarDiagnosa.isEmpty() ? "" : daftarDiagnosa.get(0).kode;
+                simpanIdEpisode(noRawat, kodeDiagnosisEpisode, statusLanjut, idResource);
             }else if(tipe.startsWith("Condition:")){
                 simpanCondition(noRawat, tipe.substring("Condition:".length()), statusLanjut, idResource);
             }else if(tipe.startsWith("ServiceRequest:")){
@@ -2025,6 +2035,11 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             preAnestesi.kirim(noRawat, tbObat.getValueAt(row,15).toString());
         });
 
+        // EpisodeOfCare otomatis setelah Pre-Anestesi, sama dengan urutan proyek contoh.
+        jalankanModul(mode, noRawat, "EpisodeOfCare", () -> {
+            episodeOfCare.kirimOtomatisBundle(noRawat, tbObat.getValueAt(row,15).toString());
+        });
+
         // Resume Medis Rawat Jalan: Composition LOINC 88645-7 (resume_pasien / pemeriksaan_ralan terakhir).
         jalankanModul(mode, noRawat, "ResumeRajal", () -> {
             resumeRajal.kirim(noRawat, tbObat.getValueAt(row,15).toString());
@@ -2042,7 +2057,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         // satusehat_encounter_set. Kegagalan di sini TIDAK membatalkan bundle yang sudah terkirim.
         jalankanModul(mode, noRawat, "Set Encounter E-Klaim", () -> {
             pesanEklaimTerakhir = setEncounterKlaimEklaim(
-                    noRawat, nzs(tbObat.getValueAt(row,16)), tbObat.getValueAt(row,15).toString());
+                    noRawat, nzs(tbObat.getValueAt(row,16)), nzs(tbObat.getValueAt(row,15)));
         });
         return true;
     }
@@ -2068,6 +2083,14 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
             logWarn("[E-Klaim] No.Rawat " + noRawat + " : id Encounter kosong, langkah "
                     + "satusehat_encounter_set dilewati.");
             return "Dilewati : id Encounter kosong.";
+        }
+        if (ApiINACBG_v2.getKey() == null || ApiINACBG_v2.getKey().trim().equals("")) {
+            logWarn("[E-Klaim] No.Rawat " + noRawat + " : KEY EKLAIM belum dikonfigurasi.");
+            return "Dilewati : KEY EKLAIM belum dikonfigurasi.";
+        }
+        if (ApiINACBG_v2.getUrlWS() == null || ApiINACBG_v2.getUrlWS().trim().equals("")) {
+            logWarn("[E-Klaim] No.Rawat " + noRawat + " : URL WS EKLAIM belum dikonfigurasi.");
+            return "Dilewati : URL WS EKLAIM belum dikonfigurasi.";
         }
         noSep = noSep.trim();
         idEncounter = idEncounter.trim();
@@ -2138,8 +2161,7 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         episode.put("resourceType", "EpisodeOfCare");
 
         ObjectNode identifier = episode.putArray("identifier").addObject();
-        identifier.put("system", "http://sys-ids.kemkes.go.id/episodeofcare/" + idOrg);
-        identifier.put("use", "official");
+        identifier.put("system", "http://sys-ids.kemkes.go.id/episode-of-care/" + idOrg);
         identifier.put("value", noRawat);
 
         episode.put("status", "active");
@@ -2162,23 +2184,59 @@ public final class SatuSehatBundle extends javax.swing.JDialog {
         return episode;
     }
 
-    /** Cari ID EpisodeOfCare lama agar kiriman ulang memakai PUT. */
-    private String cariIdEpisode(String noRawat){
-        String hasil = "";
-        try {
-            PreparedStatement p = koneksi.prepareStatement(
-                    "select ifnull(id_encounter,'') from satu_sehat_episodeofcare where no_rawat=? limit 1");
-            p.setString(1, noRawat);
-            ResultSet r = p.executeQuery();
-            if(r.next()){
-                hasil = r.getString(1);
-            }
-            r.close();
-            p.close();
-        } catch (Exception e) {
-            System.out.println("Notifikasi cariIdEpisode : " + e);
+    /** Cari ID EpisodeOfCare dari tabel mapping versi database ini agar kiriman ulang memakai PUT. */
+    private String cariIdEpisode(String noRawat, String kodePenyakit, String statusLanjut)
+            throws SQLException {
+        if(kodePenyakit==null || kodePenyakit.equals("")
+                || statusLanjut==null || statusLanjut.equals("")){
+            return "";
         }
-        return hasil==null ? "" : hasil;
+        try(PreparedStatement p = koneksi.prepareStatement(
+                "select ifnull(id_episode_of_care,'') from satu_sehat_episode_of_care "
+                + "where no_rawat=? and kd_penyakit=? and status=? limit 1")){
+            p.setString(1, noRawat);
+            p.setString(2, kodePenyakit);
+            p.setString(3, statusLanjut);
+            try(ResultSet r = p.executeQuery()){
+                if(r.next()){
+                    String id = r.getString(1);
+                    if(id!=null && !id.equals("")){
+                        return id;
+                    }
+                }
+            }
+        }
+        try(PreparedStatement p = koneksi.prepareStatement(
+                "select ifnull(id_episode_of_care,'') from satu_sehat_episode_of_care "
+                + "where no_rawat=? and status=? and id_episode_of_care is not null "
+                + "and id_episode_of_care<>'' order by kd_penyakit limit 1")){
+            p.setString(1, noRawat);
+            p.setString(2, statusLanjut);
+            try(ResultSet r = p.executeQuery()){
+                return r.next() ? r.getString(1) : "";
+            }
+        }
+    }
+
+    private void simpanIdEpisode(String noRawat, String kodePenyakit, String statusLanjut, String idEpisode)
+            throws SQLException {
+        if(kodePenyakit==null || kodePenyakit.equals("")){
+            logInfo("No.Rawat " + noRawat
+                    + " : ID EpisodeOfCare diterima, tetapi mapping tidak disimpan karena diagnosis belum tersedia.");
+            return;
+        }
+        if(!("Ralan".equals(statusLanjut) || "Ranap".equals(statusLanjut))){
+            throw new IllegalStateException("Data diagnosis/status rawat tidak valid untuk menyimpan EpisodeOfCare.");
+        }
+        try(PreparedStatement p = koneksi.prepareStatement(
+                "insert into satu_sehat_episode_of_care (no_rawat,kd_penyakit,status,id_episode_of_care) "
+                + "values (?,?,?,?) on duplicate key update id_episode_of_care=values(id_episode_of_care)")){
+            p.setString(1, noRawat);
+            p.setString(2, kodePenyakit);
+            p.setString(3, statusLanjut);
+            p.setString(4, idEpisode);
+            p.executeUpdate();
+        }
     }
 
     /** Bangun resource Encounter; episodeRef berisi ID EpisodeOfCare yang sudah ada di SATUSEHAT. */
