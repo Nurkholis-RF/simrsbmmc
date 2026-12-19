@@ -26,6 +26,7 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.sql.Connection;
+import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.concurrent.ExecutorService;
@@ -1001,6 +1002,15 @@ private void KdKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_TKdKey
         TCari.requestFocus();
     }
     
+    public void setDinilai(String nik,String nama,Date tanggal1,Date tanggal2){
+        KdDInilai.setText(nik);
+        NmDinilai.setText(nama);
+        Tanggal1.setDate(tanggal1);
+        Tanggal2.setDate(tanggal2);
+        ChkInput.setSelected(true);
+        isForm();
+    }
+
     private void isForm(){
         if(ChkInput.isSelected()==true){
             ChkInput.setVisible(false);

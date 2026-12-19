@@ -5,6 +5,7 @@
 package bridging;
 
 import satusehatklaim.SatuSehatEpisodeOfCare;
+import satusehatklaim.SatuSehatEncounterReg;
 
 import fungsi.WarnaTable;
 import fungsi.batasInput;
@@ -63,7 +64,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
 
         tabMode=new DefaultTableModel(null,new String[]{
                 "P","Tanggal Registrasi","No.Rawat","No.RM","Nama Pasien","No.KTP Pasien","ID Encounter",
-                "Jenis Episode","Diagnosis","Kode Poli","Nama Poli","ID Episode"
+                "Jenis Episode","Diagnosis","Kode Poli","Nama Poli","Episode Sebelumnya (lokal)","Episode Kunjungan Ini"
             }){
               @Override public boolean isCellEditable(int rowIndex, int colIndex){
                 boolean a = false;
@@ -76,7 +77,8 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                  java.lang.Boolean.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, 
                  java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class,
                  java.lang.String.class, java.lang.String.class,
-                 java.lang.String.class, java.lang.String.class
+                 java.lang.String.class, java.lang.String.class,
+                 java.lang.String.class
              };
              @Override
              public Class getColumnClass(int columnIndex) {
@@ -89,7 +91,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
         tbObat.setPreferredScrollableViewportSize(new Dimension(500,500));
         tbObat.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        for (i = 0; i < 12; i++) {
+        for (i = 0; i < 13; i++) {
             TableColumn column = tbObat.getColumnModel().getColumn(i);
             if(i==0){
                 column.setPreferredWidth(20);
@@ -114,6 +116,8 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
             }else if(i==10){
                 column.setPreferredWidth(160);
             }else if(i==11){
+                column.setPreferredWidth(220);
+            }else if(i==12){
                 column.setPreferredWidth(220);
             }
         }
@@ -163,6 +167,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
         jLabel7 = new widget.Label();
         LCount = new widget.Label();
         BtnAll = new widget.Button();
+        BtnEncounter = new widget.Button();
         BtnKirim = new widget.Button();
         BtnUpdate = new widget.Button();
         BtnPrint = new widget.Button();
@@ -224,7 +229,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
             }
         });
 
-        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Pengiriman Episode of Care Satu Sehat Mandiri ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
+        internalFrame1.setBorder(javax.swing.BorderFactory.createTitledBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(240, 245, 235)), "::[ Satu Sehat Episode of Care Bundle ]::", javax.swing.border.TitledBorder.DEFAULT_JUSTIFICATION, javax.swing.border.TitledBorder.DEFAULT_POSITION, new java.awt.Font("Tahoma", 0, 11), new java.awt.Color(50, 50, 50))); // NOI18N
         internalFrame1.setFont(new java.awt.Font("Tahoma", 0, 11)); // NOI18N
         internalFrame1.setName("internalFrame1"); // NOI18N
         internalFrame1.setLayout(new java.awt.BorderLayout(1, 1));
@@ -276,6 +281,16 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
             }
         });
         panelGlass8.add(BtnAll);
+
+        BtnEncounter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/inventaris.png"))); // NOI18N
+        BtnEncounter.setMnemonic('G');
+        BtnEncounter.setText("Encounter");
+        BtnEncounter.setToolTipText("Kirim Encounter untuk kunjungan yang dicentang");
+        BtnEncounter.setFont(new java.awt.Font("Tahoma", 0, 10)); // NOI18N
+        BtnEncounter.setName("BtnEncounter"); // NOI18N
+        BtnEncounter.setPreferredSize(new java.awt.Dimension(110, 30));
+        BtnEncounter.addActionListener(evt -> BtnEncounterActionPerformed(evt));
+        panelGlass8.add(BtnEncounter);
 
         BtnKirim.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/34.png"))); // NOI18N
         BtnKirim.setMnemonic('K');
@@ -431,7 +446,8 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                     "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Diagnosis</b></td>"+
                     "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Kode Poli</b></td>"+
                     "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>Nama Poli</b></td>"+
-                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Episode of Care</b></td>"+
+                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Episode Sebelumnya (lokal)</b></td>"+
+                    "<td valign='middle' bgcolor='#FFFAFA' align='center'><b>ID Episode Kunjungan Ini</b></td>"+
                 "</tr>"
             );
             for (i = 0; i < tabMode.getRowCount(); i++) {
@@ -448,7 +464,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                         "<td valign='top'>"+tbObat.getValueAt(i,9).toString()+"</td>"+
                         "<td valign='top'>"+tbObat.getValueAt(i,10).toString()+"</td>"+
                         "<td valign='top'>"+tbObat.getValueAt(i,11).toString()+"</td>"+
-                        "<td valign='top'>"+tbObat.getValueAt(i,11).toString()+"</td>"+
+                        "<td valign='top'>"+tbObat.getValueAt(i,12).toString()+"</td>"+
                     "</tr>");
             }
             LoadHTML.setText(
@@ -528,6 +544,62 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
         kirimTerpilih(false);
     }//GEN-LAST:event_BtnKirimActionPerformed
 
+    private void BtnEncounterActionPerformed(java.awt.event.ActionEvent evt) {
+        kirimEncounterTerpilih();
+    }
+
+    private void kirimEncounterTerpilih() {
+        java.util.Set<String> daftarNoRawat = new java.util.LinkedHashSet<>();
+        for (int baris = 0; baris < tbObat.getRowCount(); baris++) {
+            if (Boolean.TRUE.equals(tbObat.getValueAt(baris, 0))) {
+                String noRawat = field(baris, 2);
+                if (!noRawat.isEmpty()) {
+                    daftarNoRawat.add(noRawat);
+                }
+            }
+        }
+        if (daftarNoRawat.isEmpty() && tbObat.getSelectedRow() >= 0) {
+            int baris = tbObat.convertRowIndexToModel(tbObat.getSelectedRow());
+            String noRawat = field(baris, 2);
+            if (!noRawat.isEmpty()) {
+                daftarNoRawat.add(noRawat);
+            }
+        }
+        if (daftarNoRawat.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                    "Pilih dahulu kunjungan yang akan dikirim Encounter-nya.",
+                    "Encounter SATUSEHAT", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        java.util.List<String> daftar = new java.util.ArrayList<>(daftarNoRawat);
+        runBackground(() -> {
+            StringBuilder ringkasan = new StringBuilder();
+            int berhasil = 0;
+            SatuSehatEncounterReg pengirim = new SatuSehatEncounterReg();
+            for (String noRawat : daftar) {
+                SatuSehatEncounterReg.Hasil hasil = pengirim.kirim(noRawat);
+                if (hasil.berhasil) {
+                    berhasil++;
+                }
+                ringkasan.append(noRawat).append(" : ").append(hasil.pesan).append('\n');
+            }
+            tampil();
+            final int jumlahBerhasil = berhasil;
+            final String detail = ringkasan.toString();
+            SwingUtilities.invokeLater(() -> {
+                if (isDisplayable()) {
+                    JOptionPane.showMessageDialog(this,
+                            "Berhasil " + jumlahBerhasil + " dari " + daftar.size()
+                            + " kunjungan.\n\n" + detail,
+                            "Encounter SATUSEHAT",
+                            jumlahBerhasil == daftar.size()
+                            ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+                }
+            });
+        });
+    }
+
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
             tbObat.setValueAt(true,i,0);
@@ -547,22 +619,42 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
     private void kirimTerpilih(boolean update) {
         int berhasil = 0;
         int gagal = 0;
+        String statusBaru = "";
+        if (update) {
+            Object[] pilihan = {"Aktif", "Selesai"};
+            Object dipilih = JOptionPane.showInputDialog(this,
+                    "Pilih status EpisodeOfCare yang akan dikirim ke SATUSEHAT:",
+                    "Update Status EpisodeOfCare", JOptionPane.QUESTION_MESSAGE,
+                    null, pilihan, pilihan[0]);
+            if (dipilih == null) return;
+            statusBaru = dipilih.equals("Aktif") ? "active" : "finished";
+        }
         for (int row = 0; row < tbObat.getRowCount(); row++) {
             if (!Boolean.TRUE.equals(tbObat.getValueAt(row, 0))) continue;
-            String idEpisode = tbObat.getValueAt(row, 11).toString().trim();
+            String idEpisode = tbObat.getValueAt(row, 12).toString().trim();
             if (!update && !idEpisode.isEmpty()) continue;
-            if (update) continue;
             try {
-                SatuSehatEpisodeOfCare.HasilEpisode hasil =
-                        episodeOfCare.kirimMandiri(
-                                tbObat.getValueAt(row, 2).toString(),
-                                tbObat.getValueAt(row, 6).toString(),
-                                this);
-                if (!hasil.dibatalkan && !hasil.dilewati) {
+                if (update) {
+                    if (idEpisode.isEmpty()) {
+                        gagal++;
+                        continue;
+                    }
+                    episodeOfCare.ubahStatusMandiri(idEpisode,
+                            tbObat.getValueAt(row, 6).toString(), statusBaru);
                     berhasil++;
                     tbObat.setValueAt(false, row, 0);
                 } else {
-                    gagal++;
+                    SatuSehatEpisodeOfCare.HasilEpisode hasil =
+                            episodeOfCare.kirimMandiri(
+                                    tbObat.getValueAt(row, 2).toString(),
+                                    tbObat.getValueAt(row, 6).toString(),
+                                    this);
+                    if (!hasil.dibatalkan && !hasil.dilewati) {
+                        berhasil++;
+                        tbObat.setValueAt(false, row, 0);
+                    } else {
+                        gagal++;
+                    }
                 }
             } catch (Exception e) {
                 gagal++;
@@ -634,6 +726,7 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.Button BtnAll;
     private widget.Button BtnCari;
+    private widget.Button BtnEncounter;
     private widget.Button BtnKeluar;
     private widget.Button BtnKirim;
     private widget.Button BtnPrint;
@@ -668,9 +761,35 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                 + "when lower(rp.kd_poli) like '%mata%' or lower(rp.kd_poli) like '%oft%' "
                 + " or lower(rp.kd_poli) like '%oph%' or lower(ifnull(po.nm_poli,'')) like '%mata%' "
                 + " or lower(ifnull(po.nm_poli,'')) like '%oftalm%' or lower(ifnull(po.nm_poli,'')) like '%ophthalm%' "
-                + "then 'MATA' else '' end as jenis_episode,"
+                + "then 'MATA' "
+                + "when exists (select 1 from map_episode_of_care me where me.icd10_code=dp.kd_penyakit "
+                + "and me.eoc_code='ANC') then 'ANC' "
+                + "when exists (select 1 from map_episode_of_care me where me.icd10_code=dp.kd_penyakit "
+                + "and me.eoc_code='diab') then 'diab' "
+                + "else '' end as jenis_episode,"
                 + "concat(dp.kd_penyakit,' - ',ifnull(py.nm_penyakit,dp.kd_penyakit)) as diagnosis,"
                 + "rp.kd_poli,ifnull(po.nm_poli,'') as nm_poli,"
+                + "(select ep_prev.id_episode_of_care "
+                + " from satu_sehat_episode_of_care ep_prev "
+                + " inner join reg_periksa rp_prev on rp_prev.no_rawat=ep_prev.no_rawat "
+                + " inner join poliklinik po_prev on po_prev.kd_poli=rp_prev.kd_poli "
+                + " where rp_prev.no_rkm_medis=rp.no_rkm_medis "
+                + " and ep_prev.no_rawat<>rp.no_rawat "
+                + " and ep_prev.id_episode_of_care is not null "
+                + " and ( "
+                + "  (lower(po_prev.nm_poli) like '%mata%' or lower(rp_prev.kd_poli) like '%mata%' "
+                + "   or lower(rp_prev.kd_poli) like '%oft%' or lower(rp_prev.kd_poli) like '%oph%' "
+                + "   or lower(po_prev.nm_poli) like '%oftalm%' or lower(po_prev.nm_poli) like '%ophthalm%') "
+                + "   and ep_prev.kd_penyakit=dp.kd_penyakit "
+                + "  or exists (select 1 from map_episode_of_care map_current "
+                + "       join map_episode_of_care map_prev "
+                + "         on map_prev.eoc_code=map_current.eoc_code "
+                + "       where map_current.icd10_code=dp.kd_penyakit "
+                + "         and map_current.eoc_code in ('ANC','diab') "
+                + "         and map_prev.icd10_code=ep_prev.kd_penyakit) "
+                + " ) "
+                + " order by rp_prev.tgl_registrasi desc,rp_prev.jam_reg desc,ep_prev.no_rawat desc limit 1"
+                + ") as id_episode_sebelumnya,"
                 + "ifnull(ep.id_episode_of_care,'') as id_episode "
                 + "from reg_periksa rp "
                 + "inner join pasien p on p.no_rkm_medis=rp.no_rkm_medis "
@@ -685,7 +804,9 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                 + "and (lower(ifnull(po.nm_poli,'')) like '%anc%' "
                 + "or lower(rp.kd_poli) like '%mata%' or lower(rp.kd_poli) like '%oft%' "
                 + "or lower(rp.kd_poli) like '%oph%' or lower(ifnull(po.nm_poli,'')) like '%mata%' "
-                + "or lower(ifnull(po.nm_poli,'')) like '%oftalm%' or lower(ifnull(po.nm_poli,'')) like '%ophthalm%') "
+                + "or lower(ifnull(po.nm_poli,'')) like '%oftalm%' or lower(ifnull(po.nm_poli,'')) like '%ophthalm%' "
+                + "or exists (select 1 from map_episode_of_care me where me.icd10_code=dp.kd_penyakit "
+                + "and me.eoc_code in ('ANC','diab'))) "
                 + (TCari.getText().trim().isEmpty() ? "" :
                    "and (rp.no_rawat like ? or rp.no_rkm_medis like ? or p.nm_pasien like ? "
                    + "or p.no_ktp like ? or dp.kd_penyakit like ? or py.nm_penyakit like ?) ")
@@ -707,20 +828,32 @@ public final class SatuSehatKirimEpisodeOfCare extends javax.swing.JDialog {
                         hasil.getString("no_ktp"), hasil.getString("id_encounter"),
                         hasil.getString("jenis_episode"), hasil.getString("diagnosis"),
                         hasil.getString("kd_poli"), hasil.getString("nm_poli"),
+                        hasil.getString("id_episode_sebelumnya"),
                         hasil.getString("id_episode")
                     });
                 }
             }
         } catch (Exception e) {
             System.out.println("Notifikasi Episode of Care tampil : " + e);
+            if (String.valueOf(e.getMessage()).contains("map_episode_of_care")) {
+                SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+                        "Tabel mapping EpisodeOfCare belum tersedia. Jalankan database/upgrade_episode_of_care_mapping.sql terlebih dahulu.",
+                        "Mapping EpisodeOfCare", JOptionPane.ERROR_MESSAGE));
+            }
         }
         LCount.setText(""+tabMode.getRowCount());
     }
 
     public void isCek(){
         BtnKirim.setEnabled(akses.getsatu_sehat_kirim_klaim());
-        BtnUpdate.setEnabled(false);
+        BtnUpdate.setEnabled(akses.getsatu_sehat_kirim_klaim());
         BtnPrint.setEnabled(akses.getsatu_sehat_kirim_klaim());
+        BtnEncounter.setEnabled(akses.getsatu_sehat_kirim_encounter());
+    }
+
+    private String field(int row, int column) {
+        Object value = tbObat.getValueAt(row, column);
+        return value == null ? "" : value.toString().trim();
     }
     
     public JTable getTable(){

@@ -199,7 +199,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
             satu_sehat_mapping_lab=false,satu_sehat_kirim_servicerequest_lab=false,satu_sehat_kirim_servicerequest_labmb=false,satu_sehat_kirim_specimen_lab=false,satu_sehat_kirim_specimen_labmb=false,
             satu_sehat_kirim_observation_lab=false,satu_sehat_kirim_observation_labmb=false,satu_sehat_kirim_diagnosticreport_lab=false,satu_sehat_kirim_diagnosticreport_labmb=false,kepatuhan_kelengkapan_keselamatan_bedah=false,
             nilai_piutang_perjenis_bayar_per_bulan=false,ringkasan_piutang_jenis_bayar=false,penilaian_pasien_imunitas_rendah=false,balance_cairan=false,catatan_observasi_chbp=false,catatan_observasi_induksi_persalinan=false,
-            skp_kategori_penilaian=false,skp_kriteria_penilaian=false,skp_penilaian=false,referensi_poli_mobilejknfktp=false,referensi_dokter_mobilejknfktp=false,skp_rekapitulasi_penilaian=false,pembayaran_pihak_ke3_bankmandiri=false,
+            skp_kategori_penilaian=false,skp_kriteria_penilaian=false,skp_penilaian=false,referensi_poli_mobilejknfktp=false,referensi_dokter_mobilejknfktp=false,skp_rekapitulasi_penilaian=false,skp_rekap_kepatuhan_petugas=false,pembayaran_pihak_ke3_bankmandiri=false,
             metode_pembayaran_bankmandiri=false,bank_tujuan_transfer_bankmandiri=false,kodetransaksi_tujuan_transfer_bankmandiri=false,konsultasi_medik=false,jawaban_konsultasi_medik=false,pcare_cek_alergi=false,
             pcare_cek_prognosa=false,data_sasaran_usiaproduktif=false,data_sasaran_usialansia=false,skrining_perilaku_merokok_sekolah_remaja=false,skrining_kekerasan_pada_perempuan=false,skrining_obesitas=false,
             skrining_risiko_kanker_payudara=false,skrining_risiko_kanker_paru=false,skrining_tbc=false,skrining_kesehatan_gigi_mulut_remaja=false,penilaian_awal_keperawatan_ranap_bayi=false,booking_mcu_perusahaan=false,
@@ -888,7 +888,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
         satu_sehat_mapping_lab=false;satu_sehat_kirim_servicerequest_lab=false;satu_sehat_kirim_servicerequest_labmb=false;satu_sehat_kirim_specimen_lab=false;satu_sehat_kirim_specimen_labmb=false;
         satu_sehat_kirim_observation_lab=false;satu_sehat_kirim_observation_labmb=false;satu_sehat_kirim_diagnosticreport_lab=false;satu_sehat_kirim_diagnosticreport_labmb=false;kepatuhan_kelengkapan_keselamatan_bedah=false;
         nilai_piutang_perjenis_bayar_per_bulan=false;ringkasan_piutang_jenis_bayar=false;penilaian_pasien_imunitas_rendah=false;balance_cairan=false;catatan_observasi_chbp=false;catatan_observasi_induksi_persalinan=false;
-        skp_kategori_penilaian=false;skp_kriteria_penilaian=false;skp_penilaian=false;referensi_poli_mobilejknfktp=false;referensi_dokter_mobilejknfktp=false;skp_rekapitulasi_penilaian=false;pembayaran_pihak_ke3_bankmandiri=false;
+        skp_kategori_penilaian=false;skp_kriteria_penilaian=false;skp_penilaian=false;referensi_poli_mobilejknfktp=false;referensi_dokter_mobilejknfktp=false;skp_rekapitulasi_penilaian=false;skp_rekap_kepatuhan_petugas=false;pembayaran_pihak_ke3_bankmandiri=false;
         metode_pembayaran_bankmandiri=false;bank_tujuan_transfer_bankmandiri=false;kodetransaksi_tujuan_transfer_bankmandiri=false;konsultasi_medik=false;jawaban_konsultasi_medik=false;pcare_cek_alergi=false;
         pcare_cek_prognosa=false;data_sasaran_usiaproduktif=false;data_sasaran_usialansia=false;skrining_perilaku_merokok_sekolah_remaja=false;skrining_kekerasan_pada_perempuan=false;skrining_obesitas=false;
         skrining_risiko_kanker_payudara=false;skrining_risiko_kanker_paru=false;skrining_tbc=false;skrining_kesehatan_gigi_mulut_remaja=false;penilaian_awal_keperawatan_ranap_bayi=false;booking_mcu_perusahaan=false;
@@ -1203,7 +1203,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
                 "user.idrg_klaim,user.laporan_reaksi_transfusi,user.penilaian_grace_scor,user.penilaian_bishop_scor,user.profil_ringkas_rawat_jalan,"+
                 "user.hasil_usg_testis,user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_kesediaan_menunggu_igd,"+
                 "user.penilaian_awal_medis_gigi_mulut,user.laporan_meso,user.pcra_icra_kelas_kewaspadaan,user.pcra_icra_matriks_kelas_kewaspadaan,"+
-                "user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,user.pcra_icra_monitoring,user.pcra_icra_jadwal_monitoring_konstruksi,user.pcra_icra_jadwal_monitoring_infeksi,user.pcra_icra_pengingat_monitoring_konstruksi,user.pcra_icra_pengingat_monitoring_infeksi from user where user.id_user=AES_ENCRYPT(?,'nur')");
+                "user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,user.pcra_icra_monitoring,user.pcra_icra_jadwal_monitoring_konstruksi,user.pcra_icra_jadwal_monitoring_infeksi,user.pcra_icra_pengingat_monitoring_konstruksi,user.pcra_icra_pengingat_monitoring_infeksi,user.skp_rekap_kepatuhan_petugas from user where user.id_user=AES_ENCRYPT(?,'nur')");
             try {
                 ps.setString(1,user);
                 rs=ps.executeQuery();
@@ -1359,6 +1359,7 @@ public class DlgUpdateUser extends javax.swing.JDialog {
                     pcra_icra_jadwal_monitoring_infeksi=rs.getBoolean("pcra_icra_jadwal_monitoring_infeksi");
                     pcra_icra_pengingat_monitoring_konstruksi=rs.getBoolean("pcra_icra_pengingat_monitoring_konstruksi");
                     pcra_icra_pengingat_monitoring_infeksi=rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi");
+                    skp_rekap_kepatuhan_petugas=rs.getBoolean("skp_rekap_kepatuhan_petugas");
                     setTampil();setTampil2();
                 }       
                 LCount.setText(""+tabMode.getRowCount());
@@ -1841,6 +1842,10 @@ public class DlgUpdateUser extends javax.swing.JDialog {
         
         if("[C]Rekapitulasi Pengkajian SKP".toLowerCase().contains(TCari.getText().toLowerCase())){
             tabMode.addRow(new Object[]{false,"[C]Rekapitulasi Pengkajian SKP",skp_rekapitulasi_penilaian});
+        }
+
+        if("[C]Rekap Kepatuhan Petugas SKP".toLowerCase().contains(TCari.getText().toLowerCase())){
+            tabMode.addRow(new Object[]{false,"[C]Rekap Kepatuhan Petugas SKP",skp_rekap_kepatuhan_petugas});
         }
         
         if("[C]Riwayat Surat Peringatan".toLowerCase().contains(TCari.getText().toLowerCase())){
@@ -6838,6 +6843,10 @@ public class DlgUpdateUser extends javax.swing.JDialog {
             
             if("[C]Rekapitulasi Pengkajian SKP".equals(tbUser.getValueAt(i,1).toString())){
                 Sequel.mengedit("user","id_user=AES_ENCRYPT('"+TKd.getText()+"','nur')","skp_rekapitulasi_penilaian='"+tbUser.getValueAt(i,2).toString()+"'");
+            }
+
+            if("[C]Rekap Kepatuhan Petugas SKP".equals(tbUser.getValueAt(i,1).toString())){
+                Sequel.mengedit("user","id_user=AES_ENCRYPT('"+TKd.getText()+"','nur')","skp_rekap_kepatuhan_petugas='"+tbUser.getValueAt(i,2).toString()+"'");
             }
             
             if("[C]Riwayat Surat Peringatan".equals(tbUser.getValueAt(i,1).toString())){

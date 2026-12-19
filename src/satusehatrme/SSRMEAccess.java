@@ -37,6 +37,7 @@ import java.util.concurrent.ExecutionException;
 import javafx.application.Platform;
 import javafx.embed.swing.JFXPanel;
 import javafx.scene.Scene;
+import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -460,40 +461,19 @@ public final class SSRMEAccess {
             throw new IllegalStateException("Nama organisasi belum tersedia pada tabel setting.");
         }
 
-        SatuSehatMappingPractitioner.JenisSdm jenisSdm = "shl".equals(practitionerSourceAction)
-                ? SatuSehatMappingPractitioner.JenisSdm.DOKTER
-                : SatuSehatMappingPractitioner.JenisSdm.PETUGAS;
-        String labelPraktisi = jenisSdm == SatuSehatMappingPractitioner.JenisSdm.DOKTER
-                ? "dokter" : "petugas";
-        String idSdm = username;
-        String subjekPractitioner = labelPraktisi + " yang sedang login";
-        SatuSehatMappingPractitioner.Mapping practitionerMapping =
-                SatuSehatMappingPractitioner.cari(jenisSdm, idSdm);
-        if (practitionerMapping == null) {
-            throw new SSRMERequestException(
-                    "Mapping Practitioner SATUSEHAT untuk " + subjekPractitioner + " belum tersedia. "
-                    + "Buka menu Mapping Practitioner Satu Sehat, pilih " + subjekPractitioner
-                    + ", cari ID Practitioner berdasarkan NIK, lalu simpan mapping.",
-                    "Mapping Practitioner " + jenisSdm.name() + " tidak ditemukan untuk ID " + idSdm + ".");
-        }
-        String practitionerId = practitionerMapping.getPractitionerId();
-        String practitionerName = practitionerMapping.getNamaPraktisi();
-        if (practitionerId == null || practitionerId.trim().isEmpty()
-                || practitionerName == null || practitionerName.trim().isEmpty()) {
-            throw new SSRMERequestException(
-                    "Data mapping Practitioner SATUSEHAT untuk " + subjekPractitioner + " belum lengkap. "
-                    + "Periksa kembali ID dan nama praktisi pada menu Mapping Practitioner Satu Sehat.",
-                    "Mapping Practitioner " + jenisSdm.name() + " memiliki ID atau nama praktisi kosong.");
-        }
+        String labelPraktisi = "shl".equals(practitionerSourceAction) ? "dokter" : "petugas";
+        PractitionerData practitioner = readPractitioner(username, labelPraktisi);
 
         String accessToken = requestAccessToken(authBase, clientId.trim(), clientSecret.trim());
         String patientId = resolveFhirId(fhirBase, "Patient", visit.patientNik, accessToken);
+        String practitionerId = resolveFhirId(
+                fhirBase, "Practitioner", practitioner.nik, accessToken);
 
         ObjectNode payload = MAPPER.createObjectNode();
         payload.put("patient_id", patientId);
         payload.put("patient_name", visit.patientName);
-        payload.put("practitioner_id", practitionerId.trim());
-        payload.put("practitioner_name", practitionerName.trim());
+        payload.put("practitioner_id", practitionerId);
+        payload.put("practitioner_name", practitioner.name);
         payload.put("organization_id", organizationId.trim());
         payload.put("organization_name", visit.organizationName);
         byte[] requestBody = MAPPER.writeValueAsBytes(payload);
@@ -605,9 +585,9 @@ public final class SSRMEAccess {
             }
             if ("Practitioner".equals(resource)) {
                 throw new SSRMERequestException(
-                        "Dokter penanggung jawab kunjungan belum ditemukan di SATUSEHAT. "
-                        + "Periksa NIK dokter dan pencarian Referensi Praktisi SATUSEHAT.",
-                        "FHIR search tidak menemukan Practitioner untuk NIK dokter DPJP.");
+                        "Praktisi yang sedang login belum ditemukan di SATUSEHAT. "
+                        + "Periksa NIK pegawai dan pencarian Referensi Praktisi SATUSEHAT.",
+                        "FHIR search tidak menemukan Practitioner untuk NIK pengguna yang sedang login.");
             }
             throw new SSRMERequestException("Data " + resource
                     + " belum terdaftar di SATUSEHAT.", "FHIR search tidak menemukan " + resource + ".");
@@ -663,6 +643,42 @@ public final class SSRMEAccess {
                         result.getString("patient_name"),
                         result.getString("patient_nik"),
                         result.getString("nama_instansi"));
+            }
+        }
+    }
+
+    private static PractitionerData readPractitioner(String username, String role) throws Exception {
+        Connection connection = koneksiDB.condb();
+        if (connection == null) {
+            throw new IllegalStateException("Koneksi database SIMRS tidak tersedia.");
+        }
+        String sql = "SELECT IFNULL(pegawai.no_ktp, '') AS practitioner_nik, "
+                + "IFNULL(pegawai.nama, '') AS practitioner_name "
+                + "FROM pegawai WHERE pegawai.nik=? LIMIT 1";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, username);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SSRMERequestException(
+                            "Data " + role + " yang sedang login tidak ditemukan pada data pegawai SIMRS.",
+                            "Tidak ditemukan pegawai untuk akun SIMRS yang sedang login.");
+                }
+                String nik = result.getString("practitioner_nik");
+                String name = result.getString("practitioner_name");
+                nik = nik == null ? "" : nik.trim();
+                name = name == null ? "" : name.trim();
+                if (!nik.matches("[0-9]{16}")) {
+                    throw new SSRMERequestException(
+                            "NIK " + role + " yang sedang login harus berisi tepat 16 digit. "
+                            + "Periksa data pegawai.no_ktp.",
+                            "NIK pegawai yang sedang login kosong atau bukan 16 digit.");
+                }
+                if (name.isEmpty()) {
+                    throw new SSRMERequestException(
+                            "Nama " + role + " yang sedang login belum tersedia pada data pegawai SIMRS.",
+                            "Nama pegawai yang sedang login kosong.");
+                }
+                return new PractitionerData(nik, name);
             }
         }
     }
@@ -955,17 +971,37 @@ public final class SSRMEAccess {
         Platform.runLater(() -> {
             WebView view = new WebView();
             view.setContextMenuEnabled(true);
-            view.getEngine().documentProperty().addListener((observable, oldDocument, newDocument) -> {
+            WebEngine engine = view.getEngine();
+            engine.setJavaScriptEnabled(true);
+            engine.setUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    + "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15");
+            engine.setCreatePopupHandler(features -> engine);
+            engine.setOnAlert(event -> System.out.println(
+                    "Notifikasi WebView : " + event.getData()));
+            engine.documentProperty().addListener((observable, oldDocument, newDocument) -> {
                 if (newDocument != null) {
                     try {
-                        SatuSehatWebCrypto.install(view.getEngine());
+                        SatuSehatWebCrypto.install(engine);
                     } catch (Exception e) {
                         catatError("inisialisasi WebCrypto SSRME", e);
                     }
                 }
             });
+            engine.getLoadWorker().exceptionProperty().addListener((observable, oldError, error) -> {
+                if (engine.getLoadWorker().getState() == javafx.concurrent.Worker.State.FAILED) {
+                    String location = engine.getLocation();
+                    javax.swing.SwingUtilities.invokeLater(() -> {
+                        if (dialog.isDisplayable()) {
+                            javax.swing.JOptionPane.showMessageDialog(dialog,
+                                    location + "\n" + (error == null
+                                            ? "Gagal memuat halaman RME." : error.getMessage()),
+                                    "RME Satu Sehat", javax.swing.JOptionPane.ERROR_MESSAGE);
+                        }
+                    });
+                }
+            });
             browser.setScene(new Scene(view));
-            view.getEngine().load(response.url);
+            engine.load(response.url);
         });
     }
 
@@ -1006,6 +1042,16 @@ public final class SSRMEAccess {
 
         private static String valueOrEmpty(String value) {
             return value == null ? "" : value;
+        }
+    }
+
+    private static final class PractitionerData {
+        private final String nik;
+        private final String name;
+
+        private PractitionerData(String nik, String name) {
+            this.nik = nik;
+            this.name = name;
         }
     }
 

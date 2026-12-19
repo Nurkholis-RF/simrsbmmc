@@ -163,6 +163,7 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
         jLabel7 = new widget.Label();
         LCount = new widget.Label();
         BtnAll = new widget.Button();
+        BtnEncounter = new widget.Button();
         BtnKirim = new widget.Button();
         BtnUpdate = new widget.Button();
         BtnPrint = new widget.Button();
@@ -276,6 +277,16 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
             }
         });
         panelGlass8.add(BtnAll);
+
+        BtnEncounter.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/inventaris.png"))); // NOI18N
+        BtnEncounter.setMnemonic('G');
+        BtnEncounter.setText("Encounter");
+        BtnEncounter.setToolTipText("Kirim Encounter untuk kunjungan yang dicentang");
+        BtnEncounter.setFont(new java.awt.Font("Tahoma", 0, 10)); // NOI18N
+        BtnEncounter.setName("BtnEncounter"); // NOI18N
+        BtnEncounter.setPreferredSize(new java.awt.Dimension(110, 30));
+        BtnEncounter.addActionListener(evt -> BtnEncounterActionPerformed(evt));
+        panelGlass8.add(BtnEncounter);
 
         BtnKirim.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/34.png"))); // NOI18N
         BtnKirim.setMnemonic('K');
@@ -529,6 +540,61 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
         kirimTerpilih(false);
     }//GEN-LAST:event_BtnKirimActionPerformed
 
+    private void BtnEncounterActionPerformed(java.awt.event.ActionEvent evt) {
+        kirimEncounterTerpilih();
+    }
+
+    private void kirimEncounterTerpilih() {
+        java.util.Set<String> daftarNoRawat = new java.util.LinkedHashSet<>();
+        for (int baris = 0; baris < tbObat.getRowCount(); baris++) {
+            if (Boolean.TRUE.equals(tbObat.getValueAt(baris, 0))) {
+                String noRawat = field(baris, 2);
+                if (!noRawat.isEmpty()) {
+                    daftarNoRawat.add(noRawat);
+                }
+            }
+        }
+        if (daftarNoRawat.isEmpty() && tbObat.getSelectedRow() >= 0) {
+            int baris = tbObat.convertRowIndexToModel(tbObat.getSelectedRow());
+            String noRawat = field(baris, 2);
+            if (!noRawat.isEmpty()) {
+                daftarNoRawat.add(noRawat);
+            }
+        }
+        if (daftarNoRawat.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Pilih dahulu kunjungan yang akan dikirim Encounter-nya.",
+                    "Encounter SATUSEHAT", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        java.util.List<String> daftar = new java.util.ArrayList<>(daftarNoRawat);
+        runBackground(() -> {
+            StringBuilder ringkasan = new StringBuilder();
+            int berhasil = 0;
+            SatuSehatEncounterReg pengirim = new SatuSehatEncounterReg();
+            for (String noRawat : daftar) {
+                SatuSehatEncounterReg.Hasil hasil = pengirim.kirim(noRawat);
+                if (hasil.berhasil) {
+                    berhasil++;
+                }
+                ringkasan.append(noRawat).append(" : ").append(hasil.pesan).append('\n');
+            }
+            tampil();
+            final int jumlahBerhasil = berhasil;
+            final String detail = ringkasan.toString();
+            SwingUtilities.invokeLater(() -> {
+                if (isDisplayable()) {
+                    JOptionPane.showMessageDialog(this,
+                            "Berhasil " + jumlahBerhasil + " dari " + daftar.size()
+                            + " kunjungan.\n\n" + detail,
+                            "Encounter SATUSEHAT",
+                            jumlahBerhasil == daftar.size()
+                            ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
+                }
+            });
+        });
+    }
+
     private void ppPilihSemuaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_ppPilihSemuaActionPerformed
         for(i=0;i<tbObat.getRowCount();i++){
             tbObat.setValueAt(true,i,0);
@@ -639,6 +705,7 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private widget.Button BtnAll;
     private widget.Button BtnCari;
+    private widget.Button BtnEncounter;
     private widget.Button BtnKeluar;
     private widget.Button BtnKirim;
     private widget.Button BtnPrint;
@@ -718,6 +785,12 @@ public final class SatuSehatKirimNutritionOrder extends javax.swing.JDialog {
         BtnKirim.setEnabled(akses.getsatu_sehat_kirim_diet());
         BtnUpdate.setEnabled(akses.getsatu_sehat_kirim_diet());
         BtnPrint.setEnabled(akses.getsatu_sehat_kirim_diet());
+        BtnEncounter.setEnabled(akses.getsatu_sehat_kirim_encounter());
+    }
+
+    private String field(int row, int column) {
+        Object value = tbObat.getValueAt(row, column);
+        return value == null ? "" : value.toString().trim();
     }
     
     public JTable getTable(){

@@ -303,7 +303,7 @@ public class DlgUser extends javax.swing.JDialog {
                 "[M]Pengkajian Awal Medis Ralan Gigi","Laporan Monitoring Efek Samping Obat","[R]Kelas Kewaspadaan ICRA","[R]Matriks Kelas Kewaspadaan ICRA",
                 "[R]Pengkajian Risiko Pengendalian Infeksi/ICRA","[R]Item Monitoring ICRA","[R]Monitoring Pengendalian Infeksi/ICRA","[L]Kirim Satu Sehat Klaim",
                 "[L]SSRME CHLink (Persetujuan RME Satu Sehat)","[L]SSRME SHLink (Riwayat Perawatan Satu Sehat)","[L]Mapping Practitioner Satu Sehat","[L]Klaim IDRG",
-                "[R]Jadwal Monitoring PCRA","[R]Jadwal Monitoring ICRA","[R]Pengingat Monitoring PCRA","[R]Pengingat Monitoring ICRA"
+                "[R]Jadwal Monitoring PCRA","[R]Jadwal Monitoring ICRA","[R]Pengingat Monitoring PCRA","[R]Pengingat Monitoring ICRA","[C]Rekap Kepatuhan Petugas SKP"
         };
         
         tabMode=new DefaultTableModel(null,row){
@@ -631,7 +631,7 @@ public class DlgUser extends javax.swing.JDialog {
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, 
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class,
                 java.lang.Boolean.class, java.lang.Boolean.class, java.lang.Boolean.class,
-                java.lang.Boolean.class, java.lang.Boolean.class
+                java.lang.Boolean.class, java.lang.Boolean.class,java.lang.Boolean.class
              };
              @Override
              public Class getColumnClass(int columnIndex) {
@@ -5531,7 +5531,8 @@ public class DlgUser extends javax.swing.JDialog {
                     "pcra_icra_jadwal_monitoring_konstruksi='"+tbUser.getValueAt(i,1247).toString()+"',"+
                     "pcra_icra_jadwal_monitoring_infeksi='"+tbUser.getValueAt(i,1248).toString()+"',"+
                     "pcra_icra_pengingat_monitoring_konstruksi='"+tbUser.getValueAt(i,1249).toString()+"',"+
-                    "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(i,1250).toString()+"'")==true){
+                    "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(i,1250).toString()+"',"+
+                    "skp_rekap_kepatuhan_petugas='"+tbUser.getValueAt(i,1251).toString()+"'")==true){
                     emptTeks();
                 }
             }         
@@ -7230,7 +7231,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                         "pcra_icra_jadwal_monitoring_konstruksi='"+tbUser.getValueAt(barisdicopy,1247).toString()+"',"+
                                         "pcra_icra_jadwal_monitoring_infeksi='"+tbUser.getValueAt(barisdicopy,1248).toString()+"',"+
                                         "pcra_icra_pengingat_monitoring_konstruksi='"+tbUser.getValueAt(barisdicopy,1249).toString()+"',"+
-                                        "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(barisdicopy,1250).toString()+"'")) {
+                                        "pcra_icra_pengingat_monitoring_infeksi='"+tbUser.getValueAt(barisdicopy,1250).toString()+"',"+
+                                        "skp_rekap_kepatuhan_petugas='"+tbUser.getValueAt(barisdicopy,1251).toString()+"'")) {
                                     copiedCount++;
                                 }
                             }
@@ -7581,7 +7583,7 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                             "user.hasil_usg_kepala,user.hasil_usg_mammae,user.hasil_spirometri,user.surat_pernyataan_bersedia_dirujuk,user.surat_kesediaan_menunggu_igd,user.penilaian_awal_medis_gigi_mulut,"+
                             "user.laporan_meso,user.pcra_icra_kelas_kewaspadaan,user.pcra_icra_matriks_kelas_kewaspadaan,user.pcra_icra_pengkajian_risiko_infeksi,user.pcra_icra_item_monitoring,"+
                             "user.pcra_icra_monitoring,user.satu_sehat_kirim_klaim,user.ssrme_chl,user.ssrme_shl,user.satu_sehat_mapping_practitioner,user.idrg_klaim,"+
-                            "user.pcra_icra_jadwal_monitoring_konstruksi,user.pcra_icra_jadwal_monitoring_infeksi,user.pcra_icra_pengingat_monitoring_konstruksi,user.pcra_icra_pengingat_monitoring_infeksi from user order by AES_DECRYPT(user.id_user,'nur')");
+                            "user.pcra_icra_jadwal_monitoring_konstruksi,user.pcra_icra_jadwal_monitoring_infeksi,user.pcra_icra_pengingat_monitoring_konstruksi,user.pcra_icra_pengingat_monitoring_infeksi,user.skp_rekap_kepatuhan_petugas from user order by AES_DECRYPT(user.id_user,'nur')");
                         try {
                             rs=ps.executeQuery();
                             i=0;
@@ -8846,7 +8848,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                            rs.getBoolean("pcra_icra_jadwal_monitoring_konstruksi"),
                                            rs.getBoolean("pcra_icra_jadwal_monitoring_infeksi"),
                                            rs.getBoolean("pcra_icra_pengingat_monitoring_konstruksi"),
-                                           rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi")
+                                           rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi"),
+                                           rs.getBoolean("skp_rekap_kepatuhan_petugas")
                                         });
                                     }   
                                 } catch (Exception e) {
@@ -10099,7 +10102,8 @@ private void BtnPrintKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
                                        rs.getBoolean("pcra_icra_jadwal_monitoring_konstruksi"),
                                        rs.getBoolean("pcra_icra_jadwal_monitoring_infeksi"),
                                        rs.getBoolean("pcra_icra_pengingat_monitoring_konstruksi"),
-                                       rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi")
+                                       rs.getBoolean("pcra_icra_pengingat_monitoring_infeksi"),
+                                       rs.getBoolean("skp_rekap_kepatuhan_petugas")
                                     });
                                 }                                             
                              }

@@ -152,6 +152,7 @@ public final class SatuSehatWebCrypto {
     private SatuSehatWebCrypto() {
     }
 
+    @SuppressWarnings("removal")
     public static void install(WebEngine engine) throws Exception {
         String location = engine.getLocation();
         if (!isTrustedLocation(location)) {
