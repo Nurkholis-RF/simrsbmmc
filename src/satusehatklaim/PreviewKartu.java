@@ -65,7 +65,7 @@ public final class PreviewKartu {
     /**
      * Render satu resource (atau Bundle) sebagai kartu bergaya viewer.
      * @param judul     judul fallback (label tombol) bila resource tak punya judul sendiri.
-     * @param statusTte status TTE untuk badge; kosong -> default "Belum TTE" (preview belum ditandatangani).
+     * @param statusTte status TTE untuk badge; kosong -> badge tidak ditampilkan.
      * @param resource  JsonNode resource FHIR; bila Bundle, tiap entry dirender jadi kartu terpisah.
      */
     public static JPanel render(String judul, String statusTte, JsonNode resource) {
@@ -73,7 +73,7 @@ public final class PreviewKartu {
         wadah.setLayout(new BoxLayout(wadah, BoxLayout.Y_AXIS));
         wadah.setOpaque(false);
         wadah.setAlignmentX(Component.LEFT_ALIGNMENT);
-        String tte = (statusTte == null || statusTte.trim().equals("")) ? "Belum TTE" : statusTte.trim();
+        String tte = statusTte == null ? "" : statusTte.trim();
         if (resource == null) {
             wadah.add(kartuPesan(judul, "Tidak ada data untuk dipreview."));
             return wadah;
@@ -118,8 +118,10 @@ public final class PreviewKartu {
         ResSpec spec = REG.get(specKey(r));
         List<String[]> header = (spec != null) ? spec.header : headerDefault(r);
         for (String[] f : header) addField(kartu, r, f, idx);
-        kartu.add(badgeRow("STATUS TTE", tte, tte.toLowerCase().contains("sudah") ? TTE_OK_BG : TTE_BG,
-                tte.toLowerCase().contains("sudah") ? TTE_OK_FG : TTE_FG));
+        if (!tte.equals("")) {
+            kartu.add(badgeRow("STATUS TTE", tte, tte.toLowerCase().contains("sudah") ? TTE_OK_BG : TTE_BG,
+                    tte.toLowerCase().contains("sudah") ? TTE_OK_FG : TTE_FG));
+        }
 
         kartu.add(pemisah());
 
@@ -403,7 +405,7 @@ public final class PreviewKartu {
                 f("TANGGAL DICATAT", "recordedDate", "dateChip")));
 
         reg("EpisodeOfCare", "Episode Perawatan (ANC)",
-                L(f("TANGGAL DOKUMEN", "period.start", "dateChip"), f("STATUS", "status", "badge")),
+                L(f("TANGGAL MULAI", "period.start", "dateChip"), f("STATUS", "status", "badge")),
                 L(f("JENIS EPISODE", "type[0].coding[0].display", "text"),
                   f("KODE JENIS", "type[0].coding[0].code", "chip"),
                   f("PASIEN", "patient.display", "text"),

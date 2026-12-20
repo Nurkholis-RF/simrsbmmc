@@ -71,6 +71,7 @@ public class SatuSehatEpisodeOfCare {
         public boolean tutupSetelahEncounter;
         public boolean dilewati;
         public boolean dibatalkan;
+        public String pesan = "";
     }
 
     private static final class Konteks {
@@ -136,8 +137,8 @@ public class SatuSehatEpisodeOfCare {
     }
 
     /**
-     * Sarankan episode aktif yang cocok, lalu minta konfirmasi sebelum membuat/memakai episode.
-     * Episode baru disertakan dalam transaction Encounter agar referensi Condition.encounter valid.
+     * Pilih otomatis bila hanya ada satu kandidat yang aman; minta konfirmasi bila ambigu.
+     * Episode yang dipilih disiapkan untuk alur kirim mandiri setelah Encounter tersedia.
      */
     public HasilEpisode siapkan(String noRawat, String jenisEpisode, String kodePenyakit,
             String namaPenyakit, boolean updateEncounter, Component parent) throws Exception {
@@ -164,7 +165,10 @@ public class SatuSehatEpisodeOfCare {
                 ? tebakLaterality(k.kodePenyakit, k.namaPenyakit) : "not-applicable";
 
         List<Episode> kandidat = cariKandidat(k, jenisEpisode, updateEncounter);
-        Keputusan keputusan = mintaKonfirmasi(k, jenisEpisode, kandidat, parent);
+        Keputusan keputusan = keputusanOtomatis(k, jenisEpisode, kandidat);
+        if (keputusan == null) {
+            keputusan = mintaKonfirmasi(k, jenisEpisode, kandidat, parent);
+        }
         HasilEpisode hasil = new HasilEpisode();
         hasil.noRawat = k.noRawat;
         hasil.kodePenyakit = k.kodePenyakit;
@@ -176,6 +180,7 @@ public class SatuSehatEpisodeOfCare {
             hasil.dibatalkan = true;
             return hasil;
         }
+
         k.laterality = keputusan.laterality;
         if (keputusan.opsi.aksi == OpsiEpisode.LEWATI) {
             hasil.dilewati = true;
@@ -205,6 +210,39 @@ public class SatuSehatEpisodeOfCare {
         return hasil;
     }
 
+    private Keputusan keputusanOtomatis(Konteks k, String jenis, List<Episode> kandidat) {
+        Episode terpilih = null;
+        int jumlahKunjunganSaatIni = 0;
+        for (Episode episode : kandidat) {
+            if (episode.kunjunganSaatIni) {
+                terpilih = episode;
+                jumlahKunjunganSaatIni++;
+            }
+        }
+        if (jumlahKunjunganSaatIni > 1) {
+            return null;
+        }
+        if (jumlahKunjunganSaatIni == 0) {
+            int jumlahCocok = 0;
+            for (Episode episode : kandidat) {
+                if (cocokTepat(k, episode, jenis)) {
+                    terpilih = episode;
+                    jumlahCocok++;
+                }
+            }
+            if (jumlahCocok > 1 || (jumlahCocok == 0 && !kandidat.isEmpty())) {
+                return null;
+            }
+        }
+
+        Keputusan keputusan = new Keputusan();
+        keputusan.laterality = k.laterality;
+        keputusan.opsi = terpilih == null
+                ? new OpsiEpisode(OpsiEpisode.BUAT_BARU, null, "Buat EpisodeOfCare baru")
+                : new OpsiEpisode(OpsiEpisode.GUNAKAN, terpilih, labelEpisode(terpilih));
+        return keputusan;
+    }
+
     /**
      * Kirim EpisodeOfCare dan Condition mandiri untuk satu kunjungan.
      * Diagnosis utama diambil otomatis dari diagnosa_pasien dengan prioritas terendah.
@@ -222,7 +260,12 @@ public class SatuSehatEpisodeOfCare {
         }
         String[] diagnosis = ambilDiagnosisUtama(noRawat, k.statusLanjut);
         if (diagnosis[0].equals("")) {
-            throw new IllegalStateException("Diagnosis utama belum tersedia untuk No. Rawat " + noRawat + ".");
+            HasilEpisode dilewati = new HasilEpisode();
+            dilewati.noRawat = noRawat;
+            dilewati.statusLanjut = k.statusLanjut;
+            dilewati.dilewati = true;
+            dilewati.pesan = "Diagnosis utama belum tersedia untuk No. Rawat " + noRawat + ".";
+            return dilewati;
         }
         String jenisEpisode = deteksiJenisEpisode(k.kodePoli, k.namaPoli, diagnosis[0]);
         if (jenisEpisode.equals("")) {
@@ -325,6 +368,7 @@ public class SatuSehatEpisodeOfCare {
             if (hasil.idEpisode.equals("")) {
                 throw new IllegalStateException("ID EpisodeOfCare SATUSEHAT tidak ditemukan.");
             }
+            perbaruiTanggalMulaiEpisode(hasil.idEpisode, k.tanggalMulai);
             tautkanEncounter(referensiEncounter, hasil.idEpisode);
         } finally {
             SatuSehatHttpLogger_v2.Konteks.bersihkan();
@@ -597,6 +641,90 @@ public class SatuSehatEpisodeOfCare {
         jalankanPatch(url, mapper.writeValueAsString(patchBody), "EpisodeOfCare Encounter PATCH");
     }
 
+    private void perbaruiTanggalMulaiEpisode(String idEpisode, String tanggalKunjungan) throws Exception {
+        if (tanggalKunjungan == null || tanggalKunjungan.trim().equals("")) {
+            return;
+        }
+        java.time.Instant tanggalDiminta = instantDariFhir(tanggalKunjungan.trim());
+        String url = link + "/EpisodeOfCare/" + idEpisode;
+        JsonNode episode = mapper.readTree(api.getRest().exchange(url, HttpMethod.GET,
+                new HttpEntity<>(headersJson()), String.class).getBody());
+        if (!episode.path("resourceType").asText().equals("EpisodeOfCare")) {
+            throw new IllegalStateException("Response SATUSEHAT bukan EpisodeOfCare/" + idEpisode + ".");
+        }
+
+        JsonNode periodServer = episode.path("period");
+        ObjectNode period = periodServer.isObject()
+                ? (ObjectNode) periodServer.deepCopy() : mapper.createObjectNode();
+        String mulaiServer = period.path("start").asText();
+        if (!mulaiServer.equals("")
+                && !instantDariFhir(mulaiServer).isAfter(tanggalDiminta)) {
+            return;
+        }
+        period.put("start", tanggalKunjungan.trim());
+
+        JsonNode historyServer = episode.path("statusHistory");
+        ArrayNode statusHistory = mapper.createArrayNode();
+        if (historyServer.isArray()) {
+            for (JsonNode history : historyServer) {
+                statusHistory.add(history.deepCopy());
+            }
+        }
+        int historyPalingAwal = -1;
+        java.time.Instant tanggalHistoryPalingAwal = null;
+        for (int i = 0; i < statusHistory.size(); i++) {
+            String mulaiHistory = statusHistory.get(i).path("period").path("start").asText();
+            if (mulaiHistory.equals("")) {
+                continue;
+            }
+            java.time.Instant tanggalHistory = instantDariFhir(mulaiHistory);
+            if (tanggalHistoryPalingAwal == null || tanggalHistory.isBefore(tanggalHistoryPalingAwal)) {
+                historyPalingAwal = i;
+                tanggalHistoryPalingAwal = tanggalHistory;
+            }
+        }
+        if (historyPalingAwal < 0) {
+            String status = episode.path("status").asText();
+            if (status.equals("")) {
+                throw new IllegalStateException("Status EpisodeOfCare " + idEpisode + " tidak tersedia.");
+            }
+            ObjectNode historyBaru = statusHistory.addObject();
+            historyBaru.put("status", status);
+            historyBaru.putObject("period").put("start", tanggalKunjungan.trim());
+        } else if (tanggalHistoryPalingAwal.isAfter(tanggalDiminta)) {
+            ObjectNode historyAwal = (ObjectNode) statusHistory.get(historyPalingAwal);
+            ObjectNode periodHistory = historyAwal.path("period").isObject()
+                    ? (ObjectNode) historyAwal.path("period").deepCopy() : mapper.createObjectNode();
+            periodHistory.put("start", tanggalKunjungan.trim());
+            historyAwal.set("period", periodHistory);
+        }
+
+        ArrayNode patchBody = mapper.createArrayNode();
+        ObjectNode periodPatch = patchBody.addObject();
+        periodPatch.put("op", periodServer.isObject() ? "replace" : "add");
+        periodPatch.put("path", "/period");
+        periodPatch.set("value", period);
+        ObjectNode historyPatch = patchBody.addObject();
+        historyPatch.put("op", historyServer.isArray() ? "replace" : "add");
+        historyPatch.put("path", "/statusHistory");
+        historyPatch.set("value", statusHistory);
+        jalankanPatch(url, mapper.writeValueAsString(patchBody), "EpisodeOfCare Period PATCH");
+    }
+
+    private java.time.Instant instantDariFhir(String nilai) {
+        try {
+            return java.time.OffsetDateTime.parse(nilai).toInstant();
+        } catch (java.time.format.DateTimeParseException e) {
+            try {
+                return java.time.LocalDate.parse(nilai)
+                        .atStartOfDay(java.time.ZoneOffset.ofHours(7)).toInstant();
+            } catch (java.time.format.DateTimeParseException dateError) {
+                dateError.addSuppressed(e);
+                throw new IllegalArgumentException("Tanggal FHIR tidak valid: " + nilai, dateError);
+            }
+        }
+    }
+
     private void jalankanPatch(String url, String body, String serviceName) throws Exception {
         long mulai = System.currentTimeMillis();
         Integer kode = null;
@@ -643,6 +771,12 @@ public class SatuSehatEpisodeOfCare {
         String[] diagnosis = ambilDiagnosisUtama(noRawat, k.statusLanjut);
         if (diagnosis[0].equals("")) {
             System.out.println("EpisodeOfCare dilewati: diagnosis utama belum tersedia untuk No. Rawat " + noRawat + ".");
+            return;
+        }
+        String jenisEpisode = deteksiJenisEpisode(k.kodePoli, k.namaPoli, diagnosis[0]);
+        if (jenisEpisode.equals("")) {
+            System.out.println("EpisodeOfCare dilewati: diagnosis/poli tidak termasuk ANC, diabetes, atau mata untuk No. Rawat "
+                    + noRawat + ".");
             return;
         }
 
@@ -692,7 +826,7 @@ public class SatuSehatEpisodeOfCare {
                 "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg, noRawat);
         tambahEntryIdempotent(entries, "EpisodeOfCare", episode.idEpisode,
                 "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg,
-                noRawat, buatEpisodeOfCareBundle(k, episode), idEpisodeServer);
+                noRawat, buatEpisodeOfCareBundle(k, episode, jenisEpisode), idEpisodeServer);
 
         String payload = mapper.writeValueAsString(bundle);
         HttpHeaders headers = new HttpHeaders();
@@ -703,6 +837,24 @@ public class SatuSehatEpisodeOfCare {
             String body = api.getRest().exchange(link, HttpMethod.POST,
                     new HttpEntity<>(payload, headers), String.class).getBody();
             validasiResponseBundle(body);
+            JsonNode response = mapper.readTree(body);
+            JsonNode responseEntries = response.path("entry");
+            if (responseEntries.isArray() && responseEntries.size() == 2) {
+                String idConditionServerResponse =
+                        idDariTransactionEntry(responseEntries.get(0), "Condition");
+                String idEpisodeServerResponse =
+                        idDariTransactionEntry(responseEntries.get(1), "EpisodeOfCare");
+                if (!idConditionServerResponse.equals("")) {
+                    episode.idCondition = idConditionServerResponse;
+                }
+                if (!idEpisodeServerResponse.equals("")) {
+                    episode.idEpisode = idEpisodeServerResponse;
+                }
+            }
+            if (episode.idEpisode.equals("")) {
+                throw new IllegalStateException("ID EpisodeOfCare hasil transaction response kosong.");
+            }
+            tautkanEncounter(referensiEncounter, episode.idEpisode);
         } catch (HttpClientErrorException | HttpServerErrorException ex) {
             System.out.println("Error EpisodeOfCare Status Code: " + ex.getStatusCode());
             System.out.println("Error EpisodeOfCare Body: " + ex.getResponseBodyAsString());
@@ -759,6 +911,10 @@ public class SatuSehatEpisodeOfCare {
     }
 
     private ObjectNode buatEpisodeOfCareBundle(Konteks k, Episode e) {
+        return buatEpisodeOfCareBundle(k, e, "");
+    }
+
+    private ObjectNode buatEpisodeOfCareBundle(Konteks k, Episode e, String jenisEpisode) {
         ObjectNode episode = mapper.createObjectNode();
         episode.put("resourceType", "EpisodeOfCare");
         episode.put("id", e.idEpisode);
@@ -766,6 +922,17 @@ public class SatuSehatEpisodeOfCare {
         identifier.put("use", "official");
         identifier.put("system", "http://sys-ids.kemkes.go.id/episode-of-care/" + k.idOrg);
         identifier.put("value", k.noRawat);
+        if (jenisEpisode.equals("ANC")) {
+            ObjectNode typeCoding = episode.putArray("type").addObject().putArray("coding").addObject();
+            typeCoding.put("system", "https://terminology.kemkes.go.id/CodeSystem/episodeofcare-type");
+            typeCoding.put("code", "ANC");
+            typeCoding.put("display", "Antenatal Care");
+        } else if (jenisEpisode.equals("MATA")) {
+            ObjectNode typeCoding = episode.putArray("type").addObject().putArray("coding").addObject();
+            typeCoding.put("system", "http://terminology.kemkes.go.id");
+            typeCoding.put("code", "EMC");
+            typeCoding.put("display", "Eye Management Care");
+        }
         boolean selesai = !k.tanggalSelesai.equals("");
         String statusEpisode = selesai ? "finished" : "active";
         episode.put("status", statusEpisode);
@@ -1563,6 +1730,33 @@ public class SatuSehatEpisodeOfCare {
         return "";
     }
 
+    private String idDariTransactionEntry(JsonNode entry, String resourceType) {
+        if (entry == null) {
+            return "";
+        }
+        String id = entry.path("response").path("resourceID").asText();
+        if (id.equals("")) {
+            id = entry.path("resource").path("id").asText();
+        }
+        if (id.equals("")) {
+            String location = entry.path("response").path("location").asText();
+            String prefix = "/" + resourceType + "/";
+            int index = location.indexOf(prefix);
+            if (index >= 0) {
+                id = location.substring(index + prefix.length());
+                int query = id.indexOf('?');
+                if (query >= 0) {
+                    id = id.substring(0, query);
+                }
+                int slash = id.indexOf('/');
+                if (slash >= 0) {
+                    id = id.substring(0, slash);
+                }
+            }
+        }
+        return nz(id);
+    }
+
     private void tambahEntryPost(ArrayNode entries, String fullUrl, String resourceType,
             ObjectNode resource) {
         ObjectNode entry = entries.addObject();
@@ -1605,7 +1799,8 @@ public class SatuSehatEpisodeOfCare {
             return true;
         }
         return e.kodePenyakit.equalsIgnoreCase(k.kodePenyakit)
-                && e.laterality.equalsIgnoreCase(k.laterality);
+                && (e.laterality.equals("unknown") || e.laterality.equals("not-applicable")
+                || e.laterality.equalsIgnoreCase(k.laterality));
     }
 
     private boolean bisaDitutup(OpsiEpisode opsi) {
