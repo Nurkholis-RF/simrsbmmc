@@ -37,7 +37,12 @@ import java.sql.SQLException;
 import java.sql.Connection;
 import java.text.DecimalFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -66,15 +71,104 @@ public final class sekuel {
     private SimpleDateFormat formattanggal = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
     private Date waktumulai,kegiatan;
     private long bedawaktu=0;
+    private final Map<String, List<Boolean>> kolomInsertDefault = new HashMap<>();
     
     public sekuel(){
         super();
     }
 
+    private String sqlInsert(String table, String values, boolean ignore) throws SQLException {
+        int jumlahNilai = hitungNilaiInsert(values);
+        List<Boolean> kolom = kolomInsertDefault(table);
+        StringBuilder valuesDenganDefault = new StringBuilder(values);
+        if (jumlahNilai > 0 && jumlahNilai < kolom.size()) {
+            // upgrade3.sql appends defaulted columns; preserve legacy positional inserts.
+            for (int i = jumlahNilai; i < kolom.size(); i++) {
+                if (!kolom.get(i)) {
+                    return "insert " + (ignore ? "ignore " : "") + "into "
+                            + table + " values(" + values + ")";
+                }
+                valuesDenganDefault.append(",DEFAULT");
+            }
+        }
+        return "insert " + (ignore ? "ignore " : "") + "into "
+                + table + " values(" + valuesDenganDefault + ")";
+    }
+
+    private synchronized List<Boolean> kolomInsertDefault(String table) throws SQLException {
+        String namaTabel = table.replace("`", "").trim();
+        String katalog = connect.getCatalog();
+        int pemisah = namaTabel.lastIndexOf('.');
+        if (pemisah >= 0) {
+            katalog = namaTabel.substring(0, pemisah);
+            namaTabel = namaTabel.substring(pemisah + 1);
+        }
+        String key = (katalog == null ? "" : katalog) + "." + namaTabel.toLowerCase();
+        List<Boolean> cached = kolomInsertDefault.get(key);
+        if (cached != null) {
+            return cached;
+        }
+
+        TreeMap<Integer, Boolean> kolomBerurutan = new TreeMap<>();
+        try (ResultSet kolom = connect.getMetaData().getColumns(katalog, null, namaTabel, null)) {
+            while (kolom.next()) {
+                if (!namaTabel.equalsIgnoreCase(kolom.getString("TABLE_NAME"))) {
+                    continue;
+                }
+                String katalogKolom = kolom.getString("TABLE_CAT");
+                if (katalog != null && katalogKolom != null
+                        && !katalog.equalsIgnoreCase(katalogKolom)) {
+                    continue;
+                }
+                int ordinal = kolom.getInt("ORDINAL_POSITION");
+                int nullable = kolom.getInt("NULLABLE");
+                String nilaiDefault = kolom.getString("COLUMN_DEF");
+                kolomBerurutan.put(ordinal,
+                        nullable == java.sql.DatabaseMetaData.columnNullable || nilaiDefault != null);
+            }
+        }
+
+        List<Boolean> hasil = new ArrayList<>(kolomBerurutan.values());
+        kolomInsertDefault.put(key, hasil);
+        return hasil;
+    }
+
+    private int hitungNilaiInsert(String values) {
+        if (values == null || values.trim().equals("")) {
+            return 0;
+        }
+        int jumlah = 1;
+        int kedalaman = 0;
+        char kutip = 0;
+        for (int i = 0; i < values.length(); i++) {
+            char c = values.charAt(i);
+            if (kutip != 0) {
+                if (c == '\\' && kutip != '`' && i + 1 < values.length()) {
+                    i++;
+                } else if (c == kutip) {
+                    if (i + 1 < values.length() && values.charAt(i + 1) == kutip) {
+                        i++;
+                    } else {
+                        kutip = 0;
+                    }
+                }
+            } else if (c == '\'' || c == '"' || c == '`') {
+                kutip = c;
+            } else if (c == '(') {
+                kedalaman++;
+            } else if (c == ')') {
+                kedalaman--;
+            } else if (c == ',' && kedalaman == 0) {
+                jumlah++;
+            }
+        }
+        return jumlah;
+    }
+
 
     public void menyimpan(String table,String value,String sama){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{                  
                 ps.executeUpdate();
             }catch(Exception e){
@@ -93,7 +187,7 @@ public final class sekuel {
     
     public void menyimpan2(String table,String value,String sama){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{                  
                 ps.executeUpdate();
             }catch(Exception e){
@@ -112,7 +206,7 @@ public final class sekuel {
     
     public boolean menyimpantf(String table,String value,String sama){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             ps.executeUpdate();
             if(ps != null){
                 ps.close();
@@ -129,7 +223,7 @@ public final class sekuel {
     
     public boolean menyimpantf2(String table,String value,String sama){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             ps.executeUpdate();
             if(ps != null){
                 ps.close();
@@ -146,7 +240,7 @@ public final class sekuel {
     public boolean menyimpantf(String table,String value,int i,String[] a,String acuan_field,String update,int j,String[] b){
         bool=false;
         try{ 
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             for(angka=1;angka<=i;angka++){
                 ps.setString(angka,a[angka-1]);
             }            
@@ -194,7 +288,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String value,String sama,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -224,7 +318,7 @@ public final class sekuel {
     
     public void menyimpan2(String table,String value,String sama,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -252,7 +346,7 @@ public final class sekuel {
     
     public void menyimpan3(String table,String value,String sama,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert ignore into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, true));
             try{
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -280,7 +374,7 @@ public final class sekuel {
     
     public boolean menyimpantf(String table,String value,String sama,int i,String[] a){        
         try{             
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             for(angka=1;angka<=i;angka++){
                 ps.setString(angka,a[angka-1]);
             }            
@@ -312,7 +406,7 @@ public final class sekuel {
     public boolean menyimpantf2(String table,String value,String sama,int i,String[] a){
         bool=true;
         try{ 
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try {
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -344,7 +438,7 @@ public final class sekuel {
     public boolean menyimpantf2(String table,String value,int i,String[] a){
         bool=true;
         try{ 
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try {
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -375,7 +469,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String value,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{                 
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -402,7 +496,7 @@ public final class sekuel {
     
     public void menyimpanignore(String table,String value,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert ignore into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, true));
             try{                 
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -429,7 +523,7 @@ public final class sekuel {
     
     public void menyimpan2(String table,String value,int i,String[] a){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{                 
                 for(angka=1;angka<=i;angka++){
                     ps.setString(angka,a[angka-1]);
@@ -455,7 +549,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String value,int i,String[] a,String acuan_field,String update,int j,String[] b){
         try{ 
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             for(angka=1;angka<=i;angka++){
                 ps.setString(angka,a[angka-1]);
             }            
@@ -500,7 +594,7 @@ public final class sekuel {
     public void menyimpan2(String table,String value,int i,String[] a,String acuan_field,String update,int j,String[] b){
         try{ 
             dicari="";
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             for(angka=1;angka<=i;angka++){
                 dicari=dicari+", "+a[angka-1];
                 ps.setString(angka,a[angka-1]);
@@ -545,7 +639,7 @@ public final class sekuel {
     
     public void menyimpan3(String table,String value,int i,String[] a,String acuan_field,String update,int j,String[] b){
         try{ 
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             for(angka=1;angka<=i;angka++){
                 ps.setString(angka,a[angka-1]);
             }            
@@ -590,7 +684,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String value){
         try {
-            ps=connect.prepareStatement("insert into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, false));
             try{
                 ps.executeUpdate();
             }catch(Exception e){
@@ -608,7 +702,7 @@ public final class sekuel {
     
     public void menyimpanignore(String table,String value){
         try {
-            ps=connect.prepareStatement("insert ignore into "+table+" values("+value+")");
+            ps=connect.prepareStatement(sqlInsert(table, value, true));
             try{
                 ps.executeUpdate();
             }catch(Exception e){
@@ -626,7 +720,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String isisimpan,String isiedit,String acuan_field){
         try{            
-            ps=connect.prepareStatement("insert into "+table+" values("+isisimpan+")");
+            ps=connect.prepareStatement(sqlInsert(table, isisimpan, false));
             ps.executeUpdate();   
             if(ps != null){
                 ps.close();
@@ -649,7 +743,7 @@ public final class sekuel {
     public boolean menyimpantf(String table,String isisimpan,String isiedit,String acuan_field){
         bool=true;
         try{            
-            ps=connect.prepareStatement("insert into "+table+" values("+isisimpan+")");
+            ps=connect.prepareStatement(sqlInsert(table, isisimpan, false));
             ps.executeUpdate();   
             if(ps != null){
                 ps.close();
@@ -679,7 +773,7 @@ public final class sekuel {
 
     public void menyimpan(String table,String value,String sama,JTextField AlmGb){
         try {
-            ps = connect.prepareStatement("insert into "+table+" values("+value+",?)");
+            ps = connect.prepareStatement(sqlInsert(table, value + ",?", false));
             try{                        
                 ps.setBinaryStream(1, new FileInputStream(AlmGb.getText()), new File(AlmGb.getText()).length());
                 ps.executeUpdate();
@@ -699,7 +793,7 @@ public final class sekuel {
     
     public void menyimpan(String table,String value,String sama,JTextField AlmGb,JTextField AlmPhoto){
         try {
-            ps = connect.prepareStatement("insert into "+table+" values("+value+",?,?)");
+            ps = connect.prepareStatement(sqlInsert(table, value + ",?,?", false));
             try{                        
                 ps.setBinaryStream(1, new FileInputStream(AlmGb.getText()), new File(AlmGb.getText()).length());
                 ps.setBinaryStream(2, new FileInputStream(AlmPhoto.getText()), new File(AlmPhoto.getText()).length());

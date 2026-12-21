@@ -1,4 +1,8 @@
 /*
+ * Modul dikembangkan Oleh m.Nurkholis
+ */
+
+/*
   by Ananda Widitomo,S.Kom.
   IT - SIMRS Hj. Fatimah Sulhan
  */

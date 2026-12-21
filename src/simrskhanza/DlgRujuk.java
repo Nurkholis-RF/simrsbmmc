@@ -45,6 +45,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableColumn;
 import laporan.DlgCariPenyakit;
+import satusehatrujukan.SatuSehatRujukanForm;
 
 
 /**
@@ -69,6 +70,7 @@ public final class DlgRujuk extends javax.swing.JDialog {
     public DlgRujuk(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
+        tambahMenuSatuSehat();
         this.setLocation(8,1);
         setSize(628,674);
 
@@ -1332,6 +1334,24 @@ private void NmDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
             System.out.println("Notifikasi : "+e);
         }
         LCount.setText(""+tabMode.getRowCount());
+    }
+
+    private void tambahMenuSatuSehat() {
+        javax.swing.JMenuItem menu = new javax.swing.JMenuItem("Rujukan SatuSehat");
+        menu.addActionListener(new java.awt.event.ActionListener() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                SatuSehatRujukanForm form =
+                    new SatuSehatRujukanForm((java.awt.Frame) SwingUtilities.getWindowAncestor(DlgRujuk.this), false);
+                form.setJenis("rawat_jalan");
+                if (!TNoRw.getText().trim().isEmpty()) {
+                    form.setNoRawat(TNoRw.getText().trim());
+                }
+                form.setVisible(true);
+            }
+        });
+        jPopupMenu1.addSeparator();
+        jPopupMenu1.add(menu);
     }
 
     public void emptTeks() {

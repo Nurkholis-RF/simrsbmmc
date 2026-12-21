@@ -1,6 +1,7 @@
 -- Consolidated schema migration for the upstream update and local SKP rekap.
 -- Apply to a backup of the local database before deploying the updated app.
 
+
 CREATE TABLE IF NOT EXISTS `penilaian_awal_keperawatan_invasif_non_bedah` (
   `no_rawat` varchar(17) NOT NULL,
   `tanggal` datetime NOT NULL,

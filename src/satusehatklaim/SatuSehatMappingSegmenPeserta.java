@@ -1,4 +1,8 @@
 /*
+ * Modul dikembangkan Oleh m.Nurkholis
+ */
+
+/*
  * Form mapping jenis peserta BPJS (bridging_sep.peserta) -> segmentasi
  * Coverage.class[type=group] untuk SatuSehat.
  *
