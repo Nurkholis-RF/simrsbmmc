@@ -14,6 +14,7 @@ package simrskhanza;
 import bridging.BPJSCekDataIndukKecelakaan;
 import bridging.BPJSCekSuplesiJasaRaharja;
 import rekammedis.RMRiwayatPerawatan;
+import satusehatrujukan.SatuSehatRujukanForm;
 import bridging.BPJSDataSEP;
 import bridging.BPJSProgramPRB;
 import bridging.BPJSSPRI;
@@ -311,8 +312,7 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
     public DlgKasirRalan(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
-        satusehatrme.SSRMEAccess.pasangMenuCekIhs(
-                jPopupMenu1, MnBridging, tbKasirRalan, 11, this, true);
+        pasangMenuSatuSehatKasir();
         initKasirRalan();
 
         this.setLocation(8,1);
@@ -465,6 +465,92 @@ public final class DlgKasirRalan extends javax.swing.JDialog {
         if(catatanpasien.getTampilkanCatatan().equals("")){
             catatanpasien.SetCatatanPasien();
         }
+    }
+
+    private void pasangMenuSatuSehatKasir() {
+        javax.swing.JMenu menuSatuSehat = new javax.swing.JMenu("Satu Sehat");
+        menuSatuSehat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/category.png")));
+        menuSatuSehat.setFont(new java.awt.Font("Tahoma", 0, 11));
+
+        widget.MenuItem cekIhs = new widget.MenuItem();
+        cekIhs.setText("Cek IHS");
+        cekIhs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        cekIhs.addActionListener(event -> {
+            String noRawat = ambilNoRawatTerpilih();
+            if (noRawat.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Pilih pasien terlebih dahulu.");
+                return;
+            }
+            satusehatrme.SSRMEAccess.cekIhsPasien(this, noRawat);
+        });
+        menuSatuSehat.add(cekIhs);
+
+        widget.MenuItem riwayat = new widget.MenuItem();
+        riwayat.setText("SSRME Riwayat Perawatan");
+        riwayat.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        riwayat.setEnabled(akses.getadmin()
+                || (akses.getssrme_shl() && akses.getdokter()));
+        riwayat.addActionListener(event -> {
+            String noRawat = ambilNoRawatTerpilih();
+            if (noRawat.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Pilih pasien terlebih dahulu.");
+                return;
+            }
+            RMRiwayatPerawatan.bukaSatuSehat(this, noRawat);
+        });
+        menuSatuSehat.add(riwayat);
+
+        widget.MenuItem rujukan = new widget.MenuItem();
+        rujukan.setText("Rujukan Satu Sehat");
+        rujukan.setIcon(new javax.swing.ImageIcon(getClass().getResource("/picture/item.png")));
+        rujukan.addActionListener(event -> {
+            String noRawat = ambilNoRawatTerpilih();
+            if (noRawat.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Pilih pasien terlebih dahulu.");
+                return;
+            }
+            bukaRujukanSatuSehat(noRawat);
+        });
+        menuSatuSehat.add(rujukan);
+
+        int bridgingIndex = jPopupMenu1.getComponentZOrder(MnBridging);
+        if (bridgingIndex >= 0) {
+            jPopupMenu1.insert(menuSatuSehat, bridgingIndex + 1);
+        } else {
+            jPopupMenu1.add(menuSatuSehat);
+        }
+
+        tbKasirRalan.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mousePressed(java.awt.event.MouseEvent event) {
+                pilihBarisPopup(event);
+            }
+
+            @Override
+            public void mouseReleased(java.awt.event.MouseEvent event) {
+                pilihBarisPopup(event);
+            }
+
+            private void pilihBarisPopup(java.awt.event.MouseEvent event) {
+                if (!event.isPopupTrigger()) {
+                    return;
+                }
+                int row = tbKasirRalan.rowAtPoint(event.getPoint());
+                if (row >= 0) {
+                    tbKasirRalan.setRowSelectionInterval(row, row);
+                }
+            }
+        });
+    }
+
+    private String ambilNoRawatTerpilih() {
+        int row = tbKasirRalan.getSelectedRow();
+        if (row < 0) {
+            return "";
+        }
+        int modelRow = tbKasirRalan.convertRowIndexToModel(row);
+        Object value = tbKasirRalan.getModel().getValueAt(modelRow, 11);
+        return value == null ? "" : value.toString().trim();
     }
     
 
@@ -8954,6 +9040,26 @@ private void MnDataPemberianObatActionPerformed(java.awt.event.ActionEvent evt) 
             }
         }
     }//GEN-LAST:event_ppBerkasRanapBtnPrintActionPerformed
+
+    private void bukaRujukanSatuSehat(String noRawat) {
+        if (noRawat == null || noRawat.trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                "Pilih pasien dengan menklik data pada tabel terlebih dahulu.");
+            tbKasirRalan.requestFocus();
+            return;
+        }
+        this.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        try {
+            SatuSehatRujukanForm form = new SatuSehatRujukanForm(null, false);
+            form.setSize(internalFrame1.getWidth() - 20, internalFrame1.getHeight() - 20);
+            form.setLocationRelativeTo(internalFrame1);
+            form.setJenis("rawat_jalan");
+            form.setNoRawat(noRawat.trim());
+            form.setVisible(true);
+        } finally {
+            this.setCursor(Cursor.getDefaultCursor());
+        }
+    }
 
     private void MnRujukActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_MnRujukActionPerformed
         if(tabModekasir.getRowCount()==0){

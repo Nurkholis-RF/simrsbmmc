@@ -7,7 +7,6 @@ package satusehatrujukan;
 import bridging.ApiSatuSehat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fungsi.koneksiDB;
 import java.sql.Connection;
@@ -21,13 +20,14 @@ import org.springframework.http.MediaType;
 public class SatuSehatRujukan {
     private final ApiSatuSehat api = new ApiSatuSehat();
     private final ObjectMapper mapper = new ObjectMapper();
+    private final SatuSehatRujukanResources resources = new SatuSehatRujukanResources(mapper);
     private String link;
 
     public SatuSehatRujukan() {
         try {
             link = koneksiDB.URLFHIRSATUSEHAT();
         } catch (Exception e) {
-            link = "";
+            throw new IllegalStateException("URL FHIR SATUSEHAT belum dikonfigurasi.", e);
         }
     }
 
@@ -39,106 +39,451 @@ public class SatuSehatRujukan {
         public String practitionerIhs;
         public String requesterOrgIhs;
         public String performerOrgIhs;
+        public String insuranceOrgIhs;
         public String encounterId;
         public String conditionId;
         public String deskripsiRencana;
+        public String jenisRujukan = "rawat_jalan";
+        public String serviceCode;
+        public String serviceDisplay;
+        public String transportCode;
+        public String transportDisplay;
+        public String ambulanceNumber;
+        public String performerTypeCode;
+        public String performerTypeDisplay;
     }
 
     public JsonNode kirimTaskRujukan(ObjectNode task, String noRawat, String jenis) throws Exception {
         JsonNode response = kirimResource(task, "/Task");
-        simpanJejak(noRawat, jenis, "", "", "", "", "", mapper.writeValueAsString(task),
-            mapper.writeValueAsString(response), cariEntryId(response, "Task").asText());
+        String taskId = response.path("id").asText();
+        if (taskId.isEmpty()) {
+            throw new IllegalStateException("SATUSEHAT tidak mengembalikan ID Task.");
+        }
+        simpanJejak(noRawat, jenis, "", "", "", "", "",
+            taskId, "", "",
+            mapper.writeValueAsString(task), mapper.writeValueAsString(response));
         return response;
     }
 
     public JsonNode kirimBundleRujukanRalan(RujukanRalan data) throws Exception {
-        ObjectNode carePlan = mapper.createObjectNode();
-        carePlan.put("resourceType", "CarePlan");
-        carePlan.put("status", "active");
-        carePlan.put("intent", "plan");
-        carePlan.put("title", "Rencana Rujukan Rawat Jalan");
-        carePlan.put("description", data.deskripsiRencana);
+        data.jenisRujukan = "rawat_jalan";
+        return kirimBundlePermintaanRujukan(data);
+    }
 
-        ArrayNode identifiers = carePlan.putArray("identifier");
-        identifiers.addObject().put("system", "http://sys-ids.kemkes.go.id/careplan/" + koneksiDB.IDSATUSEHAT())
-            .put("value", data.noRawat);
-        carePlan.putObject("subject").put("reference", "Patient/" + data.patientIhs);
-        carePlan.putObject("encounter").put("reference", "Encounter/" + data.encounterId);
-        carePlan.putObject("author").put("reference", "Practitioner/" + data.practitionerIhs);
-        carePlan.putArray("contributor").addObject()
-            .put("reference", "Organization/" + data.requesterOrgIhs);
-        if (data.conditionId != null && !data.conditionId.trim().isEmpty()) {
-            carePlan.putArray("addresses").addObject()
-                .put("reference", "Condition/" + data.conditionId);
-        }
-
-        ObjectNode serviceRequest = mapper.createObjectNode();
-        serviceRequest.put("resourceType", "ServiceRequest");
-        serviceRequest.put("status", "active");
-        serviceRequest.put("intent", "order");
-        ArrayNode serviceIdentifiers = serviceRequest.putArray("identifier");
-        if (data.nomorRujukanPcare != null && !data.nomorRujukanPcare.trim().isEmpty()) {
-            serviceIdentifiers.addObject()
-                .put("system", "http://sys-ids.kemkes.go.id/servicerequest/" + koneksiDB.IDSATUSEHAT())
-                .put("value", data.nomorRujukanPcare);
-        }
-        if (data.nomorKartuAsuransi != null && !data.nomorKartuAsuransi.trim().isEmpty()) {
-            serviceIdentifiers.addObject()
-                .put("system", "http://sys-ids.kemkes.go.id/insurance")
-                .put("value", data.nomorKartuAsuransi);
-        }
-        serviceRequest.putObject("subject").put("reference", "Patient/" + data.patientIhs);
-        serviceRequest.putObject("encounter").put("reference", "Encounter/" + data.encounterId);
-        serviceRequest.putObject("requester").put("reference", "Organization/" + data.requesterOrgIhs);
-        serviceRequest.putObject("performer").put("reference", "Organization/" + data.performerOrgIhs);
-        serviceRequest.putObject("basedOn").put("reference", "urn:uuid:careplan");
-        if (data.conditionId != null && !data.conditionId.trim().isEmpty()) {
-            serviceRequest.putArray("reasonReference").addObject()
-                .put("reference", "Condition/" + data.conditionId);
-        }
-
-        ObjectNode bundle = mapper.createObjectNode();
-        bundle.put("resourceType", "Bundle");
-        bundle.put("type", "transaction");
-        ArrayNode entries = bundle.putArray("entry");
-
-        ObjectNode carePlanEntry = entries.addObject();
-        carePlanEntry.put("fullUrl", "urn:uuid:careplan");
-        carePlanEntry.put("resource", carePlan);
-        carePlanEntry.putObject("request").put("method", "POST").put("url", "CarePlan");
-
-        ObjectNode serviceRequestEntry = entries.addObject();
-        serviceRequestEntry.put("fullUrl", "urn:uuid:servicerequest");
-        serviceRequestEntry.put("resource", serviceRequest);
-        serviceRequestEntry.putObject("request").put("method", "POST").put("url", "ServiceRequest");
-
+    public JsonNode kirimBundlePermintaanRujukan(RujukanRalan data) throws Exception {
+        ObjectNode carePlan = resources.carePlan(data.patientIhs, data.encounterId,
+            data.practitionerIhs, data.requesterOrgIhs, data.jenisRujukan,
+            data.conditionId, data.serviceCode, data.serviceDisplay,
+            !"rawat_jalan".equals(data.jenisRujukan));
+        ObjectNode serviceRequest = resources.serviceRequest(data.patientIhs, data.encounterId,
+            data.requesterOrgIhs, data.performerOrgIhs, data.jenisRujukan,
+            data.nomorRujukanPcare, data.nomorKartuAsuransi, data.insuranceOrgIhs,
+            "urn:uuid:careplan", data.conditionId, data.transportCode,
+            data.transportDisplay, data.ambulanceNumber,
+            data.performerTypeCode, data.performerTypeDisplay);
+        ObjectNode bundle = resources.referralBundle("referral-request", "Referral request");
+        resources.addTransactionEntry(bundle, "urn:uuid:careplan", carePlan, "POST", "CarePlan");
+        resources.addTransactionEntry(bundle, "urn:uuid:servicerequest", serviceRequest,
+            "POST", "ServiceRequest");
         JsonNode response = kirimResource(bundle, "");
         String carePlanId = cariEntryId(response, "CarePlan").asText();
         String serviceRequestId = cariEntryId(response, "ServiceRequest").asText();
-        simpanJejak(data.noRawat, "rawat_jalan", data.nomorRujukanPcare,
-            data.nomorKartuAsuransi, carePlanId, serviceRequestId,
-            "", mapper.writeValueAsString(bundle), mapper.writeValueAsString(response), "");
+        if (carePlanId.isEmpty() || serviceRequestId.isEmpty()) {
+            throw new IllegalStateException("Respons Bundle tidak memuat ID CarePlan dan ServiceRequest.");
+        }
+        simpanJejak(data.noRawat, data.jenisRujukan, data.nomorRujukanPcare,
+            data.nomorKartuAsuransi, carePlanId, serviceRequestId, "",
+            "", "", data.performerOrgIhs,
+            mapper.writeValueAsString(bundle), mapper.writeValueAsString(response));
         return response;
     }
 
-    public ObjectNode bangunTaskPraRujukan(String noRawat, String patientIhs,
-                                           String requesterOrgIhs, String diagnosisCode,
-                                           String diagnosisDisplay) {
-        ObjectNode task = mapper.createObjectNode();
-        task.put("resourceType", "Task");
-        task.put("status", "requested");
-        task.put("intent", "proposal");
-        task.putObject("for").put("reference", "Patient/" + patientIhs);
-        task.putObject("requester").put("reference", "Organization/" + requesterOrgIhs);
-        task.put("authoredOn", java.time.OffsetDateTime.now(java.time.ZoneOffset.ofHours(7)).format(
-            java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME));
-        task.putArray("input").addObject()
-            .putObject("type").putArray("coding").addObject()
-            .put("system", "http://terminology.kemkes.go.id/CodeSystem/icd-10")
-            .put("code", diagnosisCode)
-            .put("display", diagnosisDisplay);
-        task.put("id", "");
-        return task;
+    public JsonNode kirimServiceRequestRujukan(RujukanRalan data, String carePlanId)
+            throws Exception {
+        if (carePlanId == null || carePlanId.trim().isEmpty()) {
+            throw new IllegalArgumentException("CarePlan ID belum tersedia.");
+        }
+        ObjectNode request = resources.serviceRequest(data.patientIhs, data.encounterId,
+            data.requesterOrgIhs, data.performerOrgIhs, data.jenisRujukan,
+            data.nomorRujukanPcare, data.nomorKartuAsuransi, data.insuranceOrgIhs,
+            "CarePlan/" + carePlanId.trim(), data.conditionId, data.transportCode,
+            data.transportDisplay, data.ambulanceNumber,
+            data.performerTypeCode, data.performerTypeDisplay);
+        JsonNode response = kirimResource(request, "/ServiceRequest");
+        String serviceRequestId = response.path("id").asText();
+        if (serviceRequestId.isEmpty()) {
+            throw new IllegalStateException("SATUSEHAT tidak mengembalikan ID ServiceRequest.");
+        }
+        simpanJejak(data.noRawat, data.jenisRujukan, data.nomorRujukanPcare,
+            data.nomorKartuAsuransi, carePlanId, serviceRequestId, "",
+            "", "", data.performerOrgIhs,
+            mapper.writeValueAsString(request), mapper.writeValueAsString(response));
+        return response;
+    }
+
+    public JsonNode kirimPraPermintaan(String noRawat, String patientIhs,
+            String encounterId, String orgIhs, String diagnosisCode, String diagnosisDisplay,
+            String jenis) throws Exception {
+        ObjectNode task = resources.taskPraPermintaan(patientIhs, encounterId, orgIhs,
+            diagnosisCode, diagnosisDisplay);
+        JsonNode response = kirimTaskRujukan(task, noRawat, jenis);
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_pra_response_id=NULL,"
+                     + "task_kandidat_id=NULL,task_rekomendasi_id=NULL,task_persetujuan_id=NULL,"
+                     + "careplan_id=NULL,servicerequest_id=NULL,nomor_rujukan_nasional=NULL "
+                     + "WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, noRawat);
+            statement.setString(2, jenis);
+            statement.executeUpdate();
+        }
+        return response;
+    }
+
+    public JsonNode cariTaskResponsPra(String praTaskId) throws Exception {
+        return cariTaskBerbasisOn(praTaskId, "request-referral-candidate");
+    }
+
+    public JsonNode cariTaskRekomendasi(String candidateTaskId) throws Exception {
+        return cariTaskBerbasisOn(candidateTaskId, "request-referral-candidate");
+    }
+
+    private JsonNode cariTaskBerbasisOn(String sourceTaskId, String expectedCode)
+            throws Exception {
+        if (link == null || link.trim().isEmpty()) {
+            throw new IllegalStateException("URLFHIRSATUSEHAT belum dikonfigurasi.");
+        }
+        if (sourceTaskId == null || sourceTaskId.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID Task acuan belum tersedia.");
+        }
+        String query = java.net.URLEncoder.encode("Task/" + sourceTaskId.trim(), "UTF-8");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+        HttpEntity<String> request = new HttpEntity<>("", headers);
+        String response = api.getRest().exchange(link + "/Task?based-on=" + query,
+            HttpMethod.GET, request, String.class).getBody();
+        JsonNode bundle = mapper.readTree(response);
+        for (JsonNode entry : bundle.path("entry")) {
+            JsonNode task = entry.path("resource");
+            if ("completed".equals(task.path("status").asText())
+                    && "Task".equals(task.path("resourceType").asText())
+                    && expectedCode.equals(task.path("code").path("coding").path(0)
+                        .path("code").asText())) {
+                for (JsonNode basedOn : task.path("basedOn")) {
+                    if (("Task/" + sourceTaskId.trim()).equals(
+                            basedOn.path("reference").asText())) {
+                        return task;
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException(
+            "Task respons yang completed belum tersedia di SATUSEHAT.");
+    }
+
+    public void simpanPraResponseId(String noRawat, String jenis, String taskResponseId)
+            throws Exception {
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_pra_response_id=? "
+                     + "WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, taskResponseId);
+            statement.setString(2, noRawat);
+            statement.setString(3, jenis);
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Data pra-rujukan belum tersimpan.");
+            }
+        }
+    }
+
+    public ObjectNode bangunTaskPencarianKandidat(String patientIhs, String encounterId,
+            String orgIhs, String praTaskId, String jenis, String diagnosisCode, String diagnosisDisplay,
+            JsonNode taskResponsPra, String criteriaResponseJson, String areaResponseJson,
+            String kelompokLayananCode, String kelompokLayananDisplay) throws Exception {
+        if (!"completed".equals(taskResponsPra.path("status").asText())) {
+            throw new IllegalArgumentException(
+                "Task respons pra-permintaan SATUSEHAT belum berstatus completed.");
+        }
+        boolean basedOnPraTask = false;
+        for (JsonNode basedOn : taskResponsPra.path("basedOn")) {
+            if (("Task/" + praTaskId).equals(basedOn.path("reference").asText())) {
+                basedOnPraTask = true;
+                break;
+            }
+        }
+        if (!basedOnPraTask) {
+            throw new IllegalArgumentException(
+                "Task respons pra-permintaan tidak merujuk ke Task pra-permintaan terpilih.");
+        }
+        JsonNode criteriaResponse = resources.questionnaireResponse(
+            criteriaResponseJson, "Kriteria rujukan");
+        JsonNode areaResponse = resources.questionnaireResponse(areaResponseJson, "Area");
+        return resources.taskPencarianKandidat(patientIhs, encounterId, orgIhs,
+            praTaskId, jenis,
+            diagnosisCode, diagnosisDisplay, criteriaResponse, areaResponse,
+            kelompokLayananCode, kelompokLayananDisplay);
+    }
+
+    public JsonNode kirimTaskPencarianKandidat(ObjectNode task, String noRawat,
+            String jenis) throws Exception {
+        JsonNode response = kirimResource(task, "/Task");
+        String taskId = response.path("id").asText();
+        if (taskId.isEmpty()) {
+            throw new IllegalStateException("SATUSEHAT tidak mengembalikan ID Task kandidat.");
+        }
+        simpanJejak(noRawat, jenis, "", "", "", "", "",
+            "", taskId, "", mapper.writeValueAsString(task), mapper.writeValueAsString(response));
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_rekomendasi_id=NULL,"
+                     + "task_persetujuan_id=NULL,careplan_id=NULL,servicerequest_id=NULL,"
+                     + "nomor_rujukan_nasional=NULL WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, noRawat);
+            statement.setString(2, jenis);
+            statement.executeUpdate();
+        }
+        return response;
+    }
+
+    public JsonNode kirimBundleTugasRujukan(RujukanRalan data, JsonNode recommendationTask,
+            String targetOrganizationName) throws Exception {
+        if ("rawat_jalan".equals(data.jenisRujukan)) {
+            throw new IllegalArgumentException(
+                "Bundle persetujuan hanya digunakan untuk rawat inap/darurat.");
+        }
+        validasiTaskRekomendasi(recommendationTask, data.performerOrgIhs);
+        String recommendationTaskId = recommendationTask.path("id").asText();
+        ObjectNode carePlan = resources.carePlan(data.patientIhs, data.encounterId,
+            data.practitionerIhs, data.requesterOrgIhs, data.jenisRujukan,
+            data.conditionId, data.serviceCode, data.serviceDisplay, true);
+        ObjectNode approvalTask = resources.taskApproval(data.patientIhs, data.encounterId,
+            data.requesterOrgIhs, data.performerOrgIhs, targetOrganizationName,
+            recommendationTaskId, data.conditionId);
+        ObjectNode bundle = resources.referralBundle("referral-approval",
+            "Referral approval");
+        resources.addTransactionEntry(bundle, "urn:uuid:careplan", carePlan,
+            "POST", "CarePlan");
+        resources.addTransactionEntry(bundle, "urn:uuid:referraltask", approvalTask,
+            "POST", "Task");
+        resources.addTransactionEntry(bundle, link + "/Task/" + recommendationTaskId,
+            recommendationTask, "PUT", "Task/" + recommendationTaskId);
+        JsonNode response = kirimResource(bundle, "");
+        String carePlanId = cariEntryId(response, "CarePlan").asText();
+        String approvalTaskId = cariEntryId(response, "Task").asText();
+        if (carePlanId.isEmpty() || approvalTaskId.isEmpty()) {
+            throw new IllegalStateException(
+                "Respons Bundle persetujuan tidak memuat ID CarePlan dan Task.");
+        }
+        simpanJejak(data.noRawat, data.jenisRujukan, data.nomorRujukanPcare,
+            data.nomorKartuAsuransi, carePlanId, "", "",
+            "", "", data.performerOrgIhs,
+            mapper.writeValueAsString(bundle), mapper.writeValueAsString(response));
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET servicerequest_id=NULL,"
+                     + "nomor_rujukan_nasional=NULL WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, data.noRawat);
+            statement.setString(2, data.jenisRujukan);
+            statement.executeUpdate();
+        }
+        simpanTaskRujukanIds(data.noRawat, data.jenisRujukan, approvalTaskId,
+            recommendationTaskId);
+        return response;
+    }
+
+    public void validasiTaskRekomendasi(JsonNode recommendationTask,
+            String organizationIhs) {
+        if (!"Task".equals(recommendationTask.path("resourceType").asText())
+                || recommendationTask.path("id").asText().trim().isEmpty()
+                || !"completed".equals(recommendationTask.path("status").asText())
+                || !"request-referral-candidate".equals(
+                    recommendationTask.path("code").path("coding").path(0)
+                        .path("code").asText())) {
+            throw new IllegalArgumentException(
+                "Task rekomendasi harus berupa Task SATUSEHAT berstatus completed.");
+        }
+        if (!memuatKandidat(recommendationTask, organizationIhs)) {
+            throw new IllegalArgumentException(
+                "IHS tujuan tidak tercantum sebagai kandidat pada Task rekomendasi.");
+        }
+    }
+
+    private boolean memuatKandidat(JsonNode recommendationTask, String organizationIhs) {
+        String expected = "Organization/" + organizationIhs;
+        for (JsonNode output : recommendationTask.path("output")) {
+            if (!"candidate-referral-facility".equals(output.path("type")
+                    .path("coding").path(0).path("code").asText())) {
+                continue;
+            }
+            if (expected.equals(output.path("valueReference").path("reference").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void simpanTaskRujukanIds(String noRawat, String jenis, String approvalTaskId,
+            String recommendationTaskId) throws Exception {
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_persetujuan_id=?,task_rekomendasi_id=? "
+                     + "WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, approvalTaskId);
+            statement.setString(2, recommendationTaskId);
+            statement.setString(3, noRawat);
+            statement.setString(4, jenis);
+            statement.executeUpdate();
+        }
+    }
+
+    public void simpanResponsPraRujukan(String noRawat, String jenis, String taskResponseId,
+            JsonNode taskResponse, String criteriaResponseJson, String areaResponseJson)
+            throws Exception {
+        String sql = "UPDATE satu_sehat_rujukan SET task_pra_response_id=?,"
+            + "questionnaire_response=?,tanggal=NOW() WHERE no_rawat=? AND jenis_rujukan=?";
+        ObjectNode storedResponses = mapper.createObjectNode();
+        storedResponses.put("criteria", criteriaResponseJson == null ? "" : criteriaResponseJson);
+        storedResponses.put("area", areaResponseJson == null ? "" : areaResponseJson);
+        storedResponses.set("praResponseTask", taskResponse);
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, taskResponseId);
+            statement.setString(2, mapper.writeValueAsString(storedResponses));
+            statement.setString(3, noRawat);
+            statement.setString(4, jenis);
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Data pra-rujukan belum tersimpan.");
+            }
+        }
+    }
+
+    public void simpanRekomendasiRujukan(String noRawat, String jenis,
+            String recommendationTaskId) throws Exception {
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_rekomendasi_id=? "
+                     + "WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, recommendationTaskId);
+            statement.setString(2, noRawat);
+            statement.setString(3, jenis);
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Data pencarian kandidat belum tersimpan.");
+            }
+        }
+    }
+
+    public void simpanQuestionnaireDraft(String noRawat, String jenis, String taskResponseId,
+            String criteriaResponseJson, String areaResponseJson) throws Exception {
+        ObjectNode storedResponses = mapper.createObjectNode();
+        storedResponses.put("criteria", criteriaResponseJson == null ? "" : criteriaResponseJson);
+        storedResponses.put("area", areaResponseJson == null ? "" : areaResponseJson);
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET task_pra_response_id=?,"
+                     + "questionnaire_response=?,tanggal=NOW() WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, taskResponseId);
+            statement.setString(2, mapper.writeValueAsString(storedResponses));
+            statement.setString(3, noRawat);
+            statement.setString(4, jenis);
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Data rujukan belum tersimpan sebagai draft.");
+            }
+        }
+    }
+
+    public void simpanDraftRujukan(String noRawat, String jenis, String nomorPcare,
+            String nomorKartu, String organisasiTujuanIhs, String organisasiAsuransiIhs)
+            throws Exception {
+        String sql = "INSERT INTO satu_sehat_rujukan "
+            + "(no_rawat,jenis_rujukan,nomor_rujukan_pcare,nomor_kartu_asuransi,"
+            + "organisasi_tujuan_id,organisasi_asuransi_id,status) VALUES (?,?,?,?,?,?,'draft') "
+            + "ON DUPLICATE KEY UPDATE nomor_rujukan_pcare=VALUES(nomor_rujukan_pcare),"
+            + "nomor_kartu_asuransi=VALUES(nomor_kartu_asuransi),"
+            + "organisasi_tujuan_id=VALUES(organisasi_tujuan_id),"
+            + "organisasi_asuransi_id=VALUES(organisasi_asuransi_id),"
+            + "status=IF(status='draft','draft',status)";
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, noRawat);
+            statement.setString(2, jenis);
+            statement.setString(3, nomorPcare);
+            statement.setString(4, nomorKartu);
+            statement.setString(5, organisasiTujuanIhs);
+            statement.setString(6, organisasiAsuransiIhs);
+            statement.executeUpdate();
+        }
+    }
+
+    public void simpanDetailDraftRujukan(String noRawat, String jenis, String conditionId,
+            String serviceCode, String serviceDisplay, String transportCode,
+            String transportDisplay, String ambulanceNumber, String performerTypeCode,
+            String performerTypeDisplay, String groupCode, String groupDisplay) throws Exception {
+        try (Connection connection = koneksiDB.newConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                 "UPDATE satu_sehat_rujukan SET condition_id=?,service_code=?,"
+                     + "service_display=?,transport_code=?,transport_display=?,"
+                     + "ambulance_number=?,performer_type_code=?,performer_type_display=?,"
+                     + "kelompok_layanan_code=?,kelompok_layanan_display=? "
+                     + "WHERE no_rawat=? AND jenis_rujukan=?")) {
+            statement.setString(1, conditionId);
+            statement.setString(2, serviceCode);
+            statement.setString(3, serviceDisplay);
+            statement.setString(4, transportCode);
+            statement.setString(5, transportDisplay);
+            statement.setString(6, ambulanceNumber);
+            statement.setString(7, performerTypeCode);
+            statement.setString(8, performerTypeDisplay);
+            statement.setString(9, groupCode);
+            statement.setString(10, groupDisplay);
+            statement.setString(11, noRawat);
+            statement.setString(12, jenis);
+            if (statement.executeUpdate() == 0) {
+                throw new IllegalStateException("Data rujukan belum tersimpan sebagai draft.");
+            }
+        }
+    }
+
+    public JsonNode bacaTask(String taskId) throws Exception {
+        if (link == null || link.trim().isEmpty()) {
+            throw new IllegalStateException("URLFHIRSATUSEHAT belum dikonfigurasi");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+        HttpEntity<String> request = new HttpEntity<>("", headers);
+        String response = api.getRest().exchange(link + "/Task/" + taskId,
+            HttpMethod.GET, request, String.class).getBody();
+        return mapper.readTree(response);
+    }
+
+    public boolean taskPersetujuanDisetujui(JsonNode task) {
+        for (JsonNode output : task.path("output")) {
+            if (!"response-referral-task".equals(output.path("type")
+                    .path("coding").path(0).path("code").asText())) {
+                continue;
+            }
+            if ("accepted".equals(output.path("valueCoding").path("code").asText())
+                    && "http://hl7.org/fhir/task-status".equals(
+                        output.path("valueCoding").path("system").asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public JsonNode updateTask(String taskId, ObjectNode task) throws Exception {
+        if (link == null || link.trim().isEmpty()) {
+            throw new IllegalStateException("URLFHIRSATUSEHAT belum dikonfigurasi");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
+        task.put("id", taskId);
+        HttpEntity<String> request = new HttpEntity<>(mapper.writeValueAsString(task), headers);
+        String response = api.getRest().exchange(link + "/Task/" + taskId,
+            HttpMethod.PUT, request, String.class).getBody();
+        return mapper.readTree(response);
     }
 
     private JsonNode kirimResource(JsonNode body, String path) throws Exception {
@@ -172,36 +517,43 @@ public class SatuSehatRujukan {
 
     private void simpanJejak(String noRawat, String jenis, String nomorPcare,
                              String nomorKartu, String carePlanId, String serviceRequestId,
-                             String nomorNasional, String request, String response,
-                             String taskPraId) throws Exception {
+                             String nomorNasional, String taskPraId, String taskKandidatId,
+                             String organisasiTujuanIhs, String request, String response) throws Exception {
         String sql = "INSERT INTO satu_sehat_rujukan "
             + "(no_rawat,jenis_rujukan,nomor_rujukan_pcare,nomor_kartu_asuransi,"
-            + "task_pra_id,careplan_id,servicerequest_id,nomor_rujukan_nasional,status,tanggal,payload_request,payload_response) "
-            + "VALUES (?,?,?,?,?,?,?,?,? ,NOW(),?,?) "
-            + "ON DUPLICATE KEY UPDATE nomor_rujukan_pcare=VALUES(nomor_rujukan_pcare),"
-            + "nomor_kartu_asuransi=VALUES(nomor_kartu_asuransi),task_pra_id=COALESCE(NULLIF(VALUES(task_pra_id),''),task_pra_id),"
-            + "careplan_id=VALUES(careplan_id),servicerequest_id=VALUES(servicerequest_id),"
-            + "nomor_rujukan_nasional=VALUES(nomor_rujukan_nasional),"
+            + "task_pra_id,task_kandidat_id,careplan_id,servicerequest_id,nomor_rujukan_nasional,"
+            + "organisasi_tujuan_id,status,tanggal,payload_request,payload_response) "
+            + "VALUES (?,?,?,?,?,?,?,?,?,?,'sent',NOW(),?,?) "
+            + "ON DUPLICATE KEY UPDATE "
+            + "nomor_rujukan_pcare=COALESCE(NULLIF(VALUES(nomor_rujukan_pcare),''),nomor_rujukan_pcare),"
+            + "nomor_kartu_asuransi=COALESCE(NULLIF(VALUES(nomor_kartu_asuransi),''),nomor_kartu_asuransi),"
+            + "task_pra_id=COALESCE(NULLIF(VALUES(task_pra_id),''),task_pra_id),"
+            + "task_kandidat_id=COALESCE(NULLIF(VALUES(task_kandidat_id),''),task_kandidat_id),"
+            + "careplan_id=COALESCE(NULLIF(VALUES(careplan_id),''),careplan_id),"
+            + "servicerequest_id=COALESCE(NULLIF(VALUES(servicerequest_id),''),servicerequest_id),"
+            + "nomor_rujukan_nasional=COALESCE(NULLIF(VALUES(nomor_rujukan_nasional),''),nomor_rujukan_nasional),"
+            + "organisasi_tujuan_id=COALESCE(NULLIF(VALUES(organisasi_tujuan_id),''),organisasi_tujuan_id),"
             + "payload_request=VALUES(payload_request),payload_response=VALUES(payload_response),tanggal=NOW(),status='sent'";
-        try (Connection connection = koneksiDB.condb();
+        try (Connection connection = koneksiDB.newConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, noRawat);
             statement.setString(2, jenis);
             statement.setString(3, nomorPcare);
             statement.setString(4, nomorKartu);
             statement.setString(5, taskPraId);
-            statement.setString(6, carePlanId);
-            statement.setString(7, serviceRequestId);
-            statement.setString(8, nomorNasional);
-            statement.setString(9, "sent");
-            statement.setString(10, request);
-            statement.setString(11, response);
+            statement.setString(6, taskKandidatId);
+            statement.setString(7, carePlanId);
+            statement.setString(8, serviceRequestId);
+            statement.setString(9, nomorNasional);
+            statement.setString(10, organisasiTujuanIhs);
+            statement.setString(11, request);
+            statement.setString(12, response);
             statement.executeUpdate();
         }
     }
 
     public String cariNomorRujukanNasional(String noRawat) {
-        try (Connection connection = koneksiDB.condb();
+        try (Connection connection = koneksiDB.newConnection();
              PreparedStatement statement = connection.prepareStatement(
                  "SELECT ifnull(nomor_rujukan_nasional,'') FROM satu_sehat_rujukan "
                  + "WHERE no_rawat=? AND jenis_rujukan='rawat_jalan'")) {

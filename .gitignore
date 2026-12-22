@@ -14,6 +14,8 @@
 !database/upgrade_7931d33.sql
 !database/upgrade2.sql
 !database/upgrade3.sql
+!database/upgrade4.sql
+!database/upgrade5.sql
 !database/upgrade_episode_of_care_mapping.sql
 !database/nutrition_order.sql
 

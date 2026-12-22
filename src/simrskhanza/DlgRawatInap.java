@@ -57,7 +57,6 @@ import javax.swing.table.TableColumn;
 import kepegawaian.DlgCariPegawai;
 import keuangan.Jurnal;
 import laporan.DlgBerkasRawat;
-import satusehatrujukan.SatuSehatRujukanForm;
 import laporan.DlgDiagnosaPenyakit;
 import permintaan.DlgBookingOperasi;
 import permintaan.DlgPermintaanKonsultasiMedik;
@@ -6806,11 +6805,6 @@ private void BtnEditKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_B
                 dlgrjk.isCek();
                 dlgrjk.setNoRm(TNoRw.getText(),DTPCari1.getDate(),DTPCari2.getDate());
                 dlgrjk.setVisible(true);
-                SatuSehatRujukanForm form =
-                    new SatuSehatRujukanForm((java.awt.Frame) SwingUtilities.getWindowAncestor(this), false);
-                form.setJenis("rawat_inap");
-                form.setNoRawat(TNoRw.getText());
-                form.setVisible(true);
                 this.setCursor(Cursor.getDefaultCursor());
             }            
         }

@@ -1337,7 +1337,7 @@ private void NmDokterKeyPressed(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_
     }
 
     private void tambahMenuSatuSehat() {
-        javax.swing.JMenuItem menu = new javax.swing.JMenuItem("Rujukan SatuSehat");
+        javax.swing.JMenuItem menu = new javax.swing.JMenuItem("Rujukan Satu Sehat");
         menu.addActionListener(new java.awt.event.ActionListener() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent evt) {
