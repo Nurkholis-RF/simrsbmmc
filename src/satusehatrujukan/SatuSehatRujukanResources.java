@@ -77,6 +77,10 @@ final class SatuSehatRujukanResources {
             String practitionerIhs, String orgIhs, String jenisRujukan,
             String diagnosisConditionId, String serviceCode, String serviceDisplay,
             boolean urgent) {
+        require(patientIhs, "IHS pasien belum tersedia untuk CarePlan.");
+        require(encounterId, "Encounter belum tersedia untuk CarePlan.");
+        require(practitionerIhs, "IHS Practitioner perujuk belum tersedia untuk CarePlan.");
+        require(orgIhs, "IHS Organization perujuk belum tersedia untuk CarePlan.");
         require(diagnosisConditionId, "Condition diagnosis primer SATUSEHAT belum tersedia.");
         require(serviceCode, "Kode kebutuhan layanan pada CarePlan belum diisi.");
         require(serviceDisplay, "Deskripsi kebutuhan layanan pada CarePlan belum diisi.");
@@ -123,6 +127,11 @@ final class SatuSehatRujukanResources {
             String nomorKartu, String insuranceOrgIhs, String carePlanReference,
             String conditionId, String transportCode, String transportDisplay,
             String ambulanceNumber, String performerTypeCode, String performerTypeDisplay) {
+        require(patientIhs, "IHS pasien belum tersedia untuk ServiceRequest.");
+        require(encounterId, "Encounter belum tersedia untuk ServiceRequest.");
+        require(orgIhs, "IHS Organization perujuk belum tersedia untuk ServiceRequest.");
+        require(targetOrgIhs, "IHS Organization tujuan belum tersedia untuk ServiceRequest.");
+        require(carePlanReference, "CarePlan belum tersedia untuk ServiceRequest.");
         require(conditionId, "Condition diagnosis rujukan SATUSEHAT belum tersedia.");
         ObjectNode serviceRequest = mapper.createObjectNode();
         serviceRequest.put("resourceType", "ServiceRequest");
@@ -244,6 +253,10 @@ final class SatuSehatRujukanResources {
 
     private ObjectNode taskBase(String patientIhs, String encounterId, String requesterOrgIhs,
             String ownerOrgIhs, String code, String display) {
+        require(patientIhs, "IHS pasien belum tersedia untuk Task.");
+        require(encounterId, "Encounter wajib tersedia untuk Task Rujukan.");
+        require(requesterOrgIhs, "IHS Organization perujuk belum tersedia untuk Task.");
+        require(ownerOrgIhs, "IHS Organization pemilik Task belum tersedia.");
         ObjectNode task = mapper.createObjectNode();
         task.put("resourceType", "Task");
         task.put("status", "requested");
@@ -254,11 +267,9 @@ final class SatuSehatRujukanResources {
             .put("code", code)
             .put("display", display);
         task.putObject("for").put("reference", "Patient/" + patientIhs);
-        if (notBlank(encounterId)) {
-            task.putObject("encounter").put("reference", "Encounter/" + encounterId.trim());
-        }
-        String now = OffsetDateTime.now(ZoneOffset.ofHours(7))
-            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+        task.putObject("encounter").put("reference", "Encounter/" + encounterId.trim());
+        String now = OffsetDateTime.now(ZoneOffset.UTC)
+            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssxxx"));
         task.put("authoredOn", now);
         task.put("lastModified", now);
         task.putObject("requester").put("reference", "Organization/" + requesterOrgIhs);
@@ -269,6 +280,7 @@ final class SatuSehatRujukanResources {
     private void tambahDiagnosis(ObjectNode task, String typeCode, String typeDisplay,
             String diagnosisCode, String diagnosisDisplay) {
         require(diagnosisCode, "Diagnosis ICD-10 belum tersedia.");
+        require(diagnosisDisplay, "Deskripsi diagnosis ICD-10 belum tersedia.");
         ObjectNode input = task.putArray("input").addObject();
         input.putObject("type").putArray("coding").addObject()
             .put("system", SYSTEM_KEMKES)

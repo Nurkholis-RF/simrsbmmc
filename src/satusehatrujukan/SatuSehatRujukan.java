@@ -9,13 +9,20 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import fungsi.koneksiDB;
+import java.io.IOException;
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClientException;
 
 public class SatuSehatRujukan {
     private final ApiSatuSehat api = new ApiSatuSehat();
@@ -34,6 +41,7 @@ public class SatuSehatRujukan {
     public static class RujukanRalan {
         public String noRawat;
         public String nomorRujukanPcare;
+        public String nomorRujukanNasional = "";
         public String nomorKartuAsuransi;
         public String patientIhs;
         public String practitionerIhs;
@@ -91,8 +99,13 @@ public class SatuSehatRujukan {
         if (carePlanId.isEmpty() || serviceRequestId.isEmpty()) {
             throw new IllegalStateException("Respons Bundle tidak memuat ID CarePlan dan ServiceRequest.");
         }
+        data.nomorRujukanNasional = cariNomorRujukanNasional(response, serviceRequestId);
+        if (data.nomorRujukanNasional.isEmpty()) {
+            data.nomorRujukanNasional = bacaNomorRujukanNasional(serviceRequestId);
+        }
         simpanJejak(data.noRawat, data.jenisRujukan, data.nomorRujukanPcare,
-            data.nomorKartuAsuransi, carePlanId, serviceRequestId, "",
+            data.nomorKartuAsuransi, carePlanId, serviceRequestId,
+            data.nomorRujukanNasional,
             "", "", data.performerOrgIhs,
             mapper.writeValueAsString(bundle), mapper.writeValueAsString(response));
         return response;
@@ -114,8 +127,13 @@ public class SatuSehatRujukan {
         if (serviceRequestId.isEmpty()) {
             throw new IllegalStateException("SATUSEHAT tidak mengembalikan ID ServiceRequest.");
         }
+        data.nomorRujukanNasional = cariNomorRujukanNasional(response, serviceRequestId);
+        if (data.nomorRujukanNasional.isEmpty()) {
+            data.nomorRujukanNasional = bacaNomorRujukanNasional(serviceRequestId);
+        }
         simpanJejak(data.noRawat, data.jenisRujukan, data.nomorRujukanPcare,
-            data.nomorKartuAsuransi, carePlanId, serviceRequestId, "",
+            data.nomorKartuAsuransi, carePlanId, serviceRequestId,
+            data.nomorRujukanNasional,
             "", "", data.performerOrgIhs,
             mapper.writeValueAsString(request), mapper.writeValueAsString(response));
         return response;
@@ -161,8 +179,7 @@ public class SatuSehatRujukan {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
         HttpEntity<String> request = new HttpEntity<>("", headers);
-        String response = api.getRest().exchange(link + "/Task?based-on=" + query,
-            HttpMethod.GET, request, String.class).getBody();
+        String response = kirimHttp(HttpMethod.GET, link + "/Task?based-on=" + query, request);
         JsonNode bundle = mapper.readTree(response);
         for (JsonNode entry : bundle.path("entry")) {
             JsonNode task = entry.path("resource");
@@ -445,6 +462,11 @@ public class SatuSehatRujukan {
     }
 
     public JsonNode bacaTask(String taskId) throws Exception {
+        return bacaResource("/Task/" + taskId);
+    }
+
+    private JsonNode bacaResource(String path)
+            throws IOException, NoSuchAlgorithmException, KeyManagementException {
         if (link == null || link.trim().isEmpty()) {
             throw new IllegalStateException("URLFHIRSATUSEHAT belum dikonfigurasi");
         }
@@ -452,9 +474,46 @@ public class SatuSehatRujukan {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
         HttpEntity<String> request = new HttpEntity<>("", headers);
-        String response = api.getRest().exchange(link + "/Task/" + taskId,
-            HttpMethod.GET, request, String.class).getBody();
+        String response = kirimHttp(HttpMethod.GET, link + path, request);
         return mapper.readTree(response);
+    }
+
+    private String bacaNomorRujukanNasional(String serviceRequestId) {
+        try {
+            return cariNomorRujukanNasional(
+                bacaResource("/ServiceRequest/" + serviceRequestId), serviceRequestId);
+        } catch (RestClientException | IOException | NoSuchAlgorithmException
+                | KeyManagementException e) {
+            System.err.println("[SatuSehat Rujukan][WARN] ServiceRequest berhasil dikirim, "
+                + "tetapi nomor rujukan nasional belum dapat dibaca: " + e.getMessage());
+            return "";
+        }
+    }
+
+    private String cariNomorRujukanNasional(JsonNode response, String serviceRequestId) {
+        JsonNode serviceRequest = response;
+        if (!"ServiceRequest".equals(response.path("resourceType").asText())) {
+            serviceRequest = null;
+            for (JsonNode entry : response.path("entry")) {
+                JsonNode resource = entry.path("resource");
+                if ("ServiceRequest".equals(resource.path("resourceType").asText())
+                        && (serviceRequestId.equals(resource.path("id").asText())
+                            || resource.path("id").isMissingNode())) {
+                    serviceRequest = resource;
+                    break;
+                }
+            }
+        }
+        if (serviceRequest == null) {
+            return "";
+        }
+        for (JsonNode identifier : serviceRequest.path("identifier")) {
+            if ("http://sys-ids.kemkes.go.id/referral-number-satusehat"
+                    .equals(identifier.path("system").asText())) {
+                return identifier.path("value").asText().trim();
+            }
+        }
+        return "";
     }
 
     public boolean taskPersetujuanDisetujui(JsonNode task) {
@@ -481,8 +540,7 @@ public class SatuSehatRujukan {
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
         task.put("id", taskId);
         HttpEntity<String> request = new HttpEntity<>(mapper.writeValueAsString(task), headers);
-        String response = api.getRest().exchange(link + "/Task/" + taskId,
-            HttpMethod.PUT, request, String.class).getBody();
+        String response = kirimHttp(HttpMethod.PUT, link + "/Task/" + taskId, request);
         return mapper.readTree(response);
     }
 
@@ -493,9 +551,35 @@ public class SatuSehatRujukan {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
-        HttpEntity<String> request = new HttpEntity<>(mapper.writeValueAsString(body), headers);
-        String response = api.getRest().exchange(link + path, HttpMethod.POST, request, String.class).getBody();
+        String payload = mapper.writeValueAsString(body);
+        HttpEntity<String> request = new HttpEntity<>(payload, headers);
+        System.out.println("[SatuSehat Rujukan][HTTP] Resource="
+            + body.path("resourceType").asText("unknown") + ", ukuran request="
+            + payload.length() + " karakter");
+        String response = kirimHttp(HttpMethod.POST, link + path, request);
         return mapper.readTree(response);
+    }
+
+    private String kirimHttp(HttpMethod method, String url, HttpEntity<String> request)
+            throws NoSuchAlgorithmException, KeyManagementException {
+        System.out.println("[SatuSehat Rujukan][HTTP] --> " + method + " " + url);
+        try {
+            ResponseEntity<String> response = api.getRest().exchange(
+                url, method, request, String.class);
+            String body = response.getBody();
+            System.out.println("[SatuSehat Rujukan][HTTP] <-- HTTP "
+                + response.getStatusCode().value() + ", ukuran respons="
+                + (body == null ? 0 : body.length()) + " karakter");
+            return body;
+        } catch (HttpStatusCodeException e) {
+            String responseBody = e.getResponseBodyAsString();
+            System.err.println("[SatuSehat Rujukan][HTTP] <-- HTTP "
+                + e.getStatusCode().value() + " " + e.getStatusText());
+            if (responseBody != null && !responseBody.trim().isEmpty()) {
+                System.err.println("[SatuSehat Rujukan][HTTP] Detail respons: " + responseBody);
+            }
+            throw e;
+        }
     }
 
     private JsonNode cariEntryId(JsonNode response, String resourceType) {
@@ -553,16 +637,28 @@ public class SatuSehatRujukan {
     }
 
     public String cariNomorRujukanNasional(String noRawat) {
+        return cariNomorRujukanNasional(noRawat, "rawat_jalan");
+    }
+
+    public String cariNomorRujukanNasional(String noRawat, String jenis) {
+        if (noRawat == null || noRawat.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nomor rawat belum diisi.");
+        }
+        if (jenis == null || jenis.trim().isEmpty()) {
+            throw new IllegalArgumentException("Jenis rujukan belum diisi.");
+        }
         try (Connection connection = koneksiDB.newConnection();
              PreparedStatement statement = connection.prepareStatement(
                  "SELECT ifnull(nomor_rujukan_nasional,'') FROM satu_sehat_rujukan "
-                 + "WHERE no_rawat=? AND jenis_rujukan='rawat_jalan'")) {
+                 + "WHERE no_rawat=? AND jenis_rujukan=?")) {
             statement.setString(1, noRawat);
+            statement.setString(2, jenis);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next() ? result.getString(1) : "";
             }
-        } catch (Exception e) {
-            return "";
+        } catch (SQLException e) {
+            throw new IllegalStateException(
+                "Gagal membaca Nomor Rujukan Nasional dari database.", e);
         }
     }
 }

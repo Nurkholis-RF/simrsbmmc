@@ -32,13 +32,15 @@ import javax.swing.JTextArea;
 import javax.swing.JTable;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
+import org.springframework.web.client.HttpStatusCodeException;
 
 public class SatuSehatRujukanForm extends JDialog {
     private final DefaultTableModel model = new DefaultTableModel(
         new Object[]{"No Rawat","Pasien","Diagnosis","Encounter ID","Patient IHS",
             "Pra-Task ID","Pra-response ID","Kandidat Task ID","Rekomendasi Task ID",
             "Persetujuan Task ID","CarePlan ID","ServiceRequest ID","No. PCare",
-            "No. Kartu","IHS Tujuan","IHS Asuransi","Status","Condition ID"}, 0) {
+            "No. Kartu","IHS Tujuan","IHS Asuransi","Status","Condition ID",
+            "No. Rujukan Nasional"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final SatuSehatRujukan api = new SatuSehatRujukan();
@@ -134,15 +136,18 @@ public class SatuSehatRujukanForm extends JDialog {
     private static final class FasyankesOption {
         final String ihs;
         final String display;
+        final String details;
 
-        FasyankesOption(String ihs, String display) {
+        FasyankesOption(String ihs, String display, String details) {
             this.ihs = ihs;
             this.display = display;
+            this.details = details;
         }
 
         @Override public String toString() {
             return ihs.isEmpty() ? "-- Pilih kandidat SATUSEHAT --"
-                : display + " (" + ihs + ")";
+                : display + " (" + ihs + ")"
+                    + (details.isEmpty() ? "" : " — " + details);
         }
     }
     // End of variables declaration//GEN-END:variables
@@ -274,7 +279,7 @@ public class SatuSehatRujukanForm extends JDialog {
         table.setRowHeight(24);
         table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
         int[] widths = {110, 180, 240, 150, 150, 150, 160, 150, 170, 170,
-            150, 170, 120, 120, 140, 140, 90, 150};
+            150, 170, 120, 120, 140, 140, 90, 150, 170};
         for (int i = 0; i < widths.length; i++) {
             table.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
         }
@@ -320,8 +325,14 @@ public class SatuSehatRujukanForm extends JDialog {
             txtPerformerTypeCode, txtPerformerTypeDisplay));
         cmbTujuanIhs.addActionListener(e -> {
             Object selected = cmbTujuanIhs.getSelectedItem();
-            txtTujuanIhs.setText(selected instanceof FasyankesOption
-                ? ((FasyankesOption) selected).ihs : "");
+            if (selected instanceof FasyankesOption) {
+                FasyankesOption option = (FasyankesOption) selected;
+                txtTujuanIhs.setText(option.ihs);
+                cmbTujuanIhs.setToolTipText(option.details);
+            } else {
+                txtTujuanIhs.setText("");
+                cmbTujuanIhs.setToolTipText(null);
+            }
         });
         muatTerminologiCache();
         tampil();
@@ -535,7 +546,7 @@ public class SatuSehatRujukanForm extends JDialog {
         txtNomorPcare.setText(model.getValueAt(modelRow, 12).toString().trim());
         txtNomorKartu.setText(model.getValueAt(modelRow, 13).toString().trim());
         cmbTujuanIhs.removeAllItems();
-        cmbTujuanIhs.addItem(new FasyankesOption("", ""));
+        cmbTujuanIhs.addItem(new FasyankesOption("", "", ""));
         txtTujuanIhs.setText(model.getValueAt(modelRow, 14).toString().trim());
         pilihTujuanIhs(txtTujuanIhs.getText());
         txtInsuranceOrgIhs.setText(model.getValueAt(modelRow, 15).toString().trim());
@@ -601,7 +612,7 @@ public class SatuSehatRujukanForm extends JDialog {
             + "ifnull(sr.servicerequest_id,''),ifnull(sr.nomor_rujukan_pcare,''),"
             + "ifnull(sr.nomor_kartu_asuransi,''),ifnull(sr.organisasi_tujuan_id,''),"
             + "ifnull(sr.organisasi_asuransi_id,''),ifnull(sr.status,'draft'),"
-            + "ifnull(sc.id_condition,'') "
+            + "ifnull(sc.id_condition,''),ifnull(sr.nomor_rujukan_nasional,'') "
             + "FROM reg_periksa rp "
             + "INNER JOIN pasien ON pasien.no_rkm_medis=rp.no_rkm_medis "
             + "LEFT JOIN satu_sehat_encounter se ON se.no_rawat=rp.no_rawat "
@@ -633,7 +644,7 @@ public class SatuSehatRujukanForm extends JDialog {
                         rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9),
                         rs.getString(10), rs.getString(11), rs.getString(12), rs.getString(13),
                         rs.getString(14), rs.getString(15), rs.getString(16), rs.getString(17),
-                        rs.getString(18)
+                        rs.getString(18), rs.getString(19)
                     });
                 }
             }
@@ -892,7 +903,8 @@ public class SatuSehatRujukanForm extends JDialog {
                 api.validasiTaskRekomendasi(recommendationTask, tujuanIhs);
                 if (rawatJalan) {
                     api.kirimBundleRujukanRalan(data);
-                    return "Bundle rujukan rawat jalan berhasil dikirim.";
+                    return pesanRujukanTerkirim(
+                        "Bundle rujukan rawat jalan berhasil dikirim.", data);
                 }
                 if (tahap == 2) {
                     api.kirimBundleTugasRujukan(data, recommendationTask, "");
@@ -905,7 +917,8 @@ public class SatuSehatRujukanForm extends JDialog {
                         "Task persetujuan tidak memuat respon accepted. ServiceRequest tidak dikirim.");
                 }
                 api.kirimServiceRequestRujukan(data, carePlanId);
-                return "ServiceRequest rujukan berhasil dikirim setelah verifikasi Task.";
+                return pesanRujukanTerkirim(
+                    "ServiceRequest rujukan berhasil dikirim setelah verifikasi Task.", data);
             }
             @Override
             protected void done() {
@@ -919,10 +932,24 @@ public class SatuSehatRujukanForm extends JDialog {
                     tampilStatus("Pengiriman rujukan terhenti. Silakan coba kembali.", true);
                 } catch (java.util.concurrent.ExecutionException e) {
                     Throwable cause = e.getCause() == null ? e : e.getCause();
-                    tampilStatus("Gagal mengirim rujukan: " + cause.getMessage(), true);
+                    if (cause instanceof HttpStatusCodeException) {
+                        HttpStatusCodeException httpError = (HttpStatusCodeException) cause;
+                        tampilStatus("Gagal mengirim rujukan (HTTP "
+                            + httpError.getStatusCode().value() + "). "
+                            + "Detail lengkap tercetak di CMD.", true);
+                    } else {
+                        tampilStatus("Gagal mengirim rujukan: " + cause.getMessage(), true);
+                    }
                 }
             }
         }.execute();
+    }
+
+    private String pesanRujukanTerkirim(String pesan, SatuSehatRujukan.RujukanRalan data) {
+        if (data.nomorRujukanNasional == null || data.nomorRujukanNasional.trim().isEmpty()) {
+            return pesan + " Nomor Rujukan Nasional belum terbaca dari ServiceRequest.";
+        }
+        return pesan + " Nomor Rujukan Nasional: " + data.nomorRujukanNasional;
     }
 
     private void muatTaskSelected() {
@@ -1063,7 +1090,7 @@ public class SatuSehatRujukanForm extends JDialog {
     private void muatKandidatFasyankes(JsonNode task) {
         String selectedIhs = txtTujuanIhs.getText().trim();
         cmbTujuanIhs.removeAllItems();
-        cmbTujuanIhs.addItem(new FasyankesOption("", ""));
+        cmbTujuanIhs.addItem(new FasyankesOption("", "", ""));
         for (JsonNode output : task.path("output")) {
             if (!"candidate-referral-facility".equals(output.path("type")
                     .path("coding").path(0).path("code").asText())) {
@@ -1074,15 +1101,85 @@ public class SatuSehatRujukanForm extends JDialog {
             String ihs = reference.substring("Organization/".length());
             String display = output.path("valueReference").path("display").asText();
             if (display.isEmpty()) display = ihs;
-            cmbTujuanIhs.addItem(new FasyankesOption(ihs, display));
+            cmbTujuanIhs.addItem(new FasyankesOption(
+                ihs, display, ringkasAtributKandidat(output)));
         }
         pilihTujuanIhs(selectedIhs);
+    }
+
+    private String ringkasAtributKandidat(JsonNode output) {
+        StringBuilder details = new StringBuilder();
+        tambahDetail(details, "Kode BPJS", nilaiExtension(output, "bpjs-code"));
+        tambahDetail(details, "Kode Kemkes", nilaiExtension(output, "kemkes-code"));
+        tambahDetail(details, "Jarak", nilaiExtension(output, "distance"));
+        tambahDetail(details, "Estimasi waktu", nilaiExtension(output, "estimated-time"));
+        tambahDetail(details, "Strata", nilaiExtension(output, "strata"));
+
+        JsonNode bed = cariExtension(output, "bed-availability");
+        if (bed != null) {
+            String bedName = nilaiExtension(bed, "name");
+            String category = nilaiExtension(bed, "category");
+            String available = nilaiExtension(bed, "available");
+            String total = nilaiExtension(bed, "total");
+            String occupied = nilaiExtension(bed, "occupied");
+            StringBuilder bedDetails = new StringBuilder();
+            if (!category.isEmpty()) bedDetails.append(category).append(": ");
+            if (!bedName.isEmpty()) bedDetails.append(bedName).append(" ");
+            if (!available.isEmpty()) {
+                bedDetails.append(available);
+                if (!total.isEmpty()) bedDetails.append("/").append(total);
+                bedDetails.append(" tersedia");
+            }
+            if (!occupied.isEmpty()) {
+                if (bedDetails.length() > 0) bedDetails.append(", ");
+                bedDetails.append(occupied).append(" terpakai");
+            }
+            tambahDetail(details, "Tempat tidur", bedDetails.toString().trim());
+        }
+        return details.toString();
+    }
+
+    private JsonNode cariExtension(JsonNode node, String name) {
+        for (JsonNode extension : node.path("extension")) {
+            String url = extension.path("url").asText();
+            if (name.equals(url) || url.endsWith("/" + name)) {
+                return extension;
+            }
+            JsonNode nested = cariExtension(extension, name);
+            if (nested != null) return nested;
+        }
+        return null;
+    }
+
+    private String nilaiExtension(JsonNode node, String name) {
+        JsonNode extension = cariExtension(node, name);
+        if (extension == null) return "";
+        for (String field : new String[]{"valueCode", "valueString", "valueInteger",
+                "valueDecimal"}) {
+            if (!extension.path(field).isMissingNode()) {
+                return extension.path(field).asText().trim();
+            }
+        }
+        JsonNode quantity = extension.path("valueQuantity");
+        if (!quantity.isMissingNode()) {
+            String value = quantity.path("value").asText().trim();
+            String unit = quantity.path("unit").asText(
+                quantity.path("code").asText()).trim();
+            return value.isEmpty() ? "" : value + (unit.isEmpty() ? "" : " " + unit);
+        }
+        return "";
+    }
+
+    private void tambahDetail(StringBuilder details, String label, String value) {
+        if (value == null || value.trim().isEmpty()) return;
+        if (details.length() > 0) details.append("; ");
+        details.append(label).append(": ").append(value.trim());
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private void pilihTujuanIhs(String ihs) {
         if (cmbTujuanIhs.getItemCount() == 0) {
-            cmbTujuanIhs.addItem(new FasyankesOption("", ""));
+            cmbTujuanIhs.addItem(new FasyankesOption("", "", ""));
         }
         String selectedIhs = ihs == null ? "" : ihs.trim();
         for (int i = 0; i < cmbTujuanIhs.getItemCount(); i++) {
@@ -1094,7 +1191,8 @@ public class SatuSehatRujukanForm extends JDialog {
             }
         }
         if (!selectedIhs.isEmpty()) {
-            cmbTujuanIhs.addItem(new FasyankesOption(selectedIhs, "Fasyankes tersimpan"));
+            cmbTujuanIhs.addItem(new FasyankesOption(
+                selectedIhs, "Fasyankes tersimpan", ""));
             cmbTujuanIhs.setSelectedIndex(cmbTujuanIhs.getItemCount() - 1);
         } else {
             cmbTujuanIhs.setSelectedIndex(0);
