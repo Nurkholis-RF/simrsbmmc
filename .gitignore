@@ -17,6 +17,10 @@
 !database/upgrade4.sql
 !database/upgrade5.sql
 !database/upgrade_episode_of_care_mapping.sql
+!database/update1.sql
+!database/update2.sql
+!database/update3.sql
+!database/update4.sql
 !database/nutrition_order.sql
 
 # ==========================================
