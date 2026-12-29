@@ -558,12 +558,35 @@ public class SatuSehatRujukan {
             + (resourceType.isMissingNode() || resourceType.isNull()
                 ? "unknown" : resourceType.asText()) + ", ukuran request="
             + payload.length() + " karakter");
-        String response = kirimHttp(HttpMethod.POST, link + path, request);
-        return mapper.readTree(response);
+        ResponseEntity<String> httpResponse = kirimHttpResponse(
+            HttpMethod.POST, link + path, request);
+        String responseBody = httpResponse.getBody();
+        JsonNode response = responseBody == null || responseBody.trim().isEmpty()
+            ? mapper.createObjectNode() : mapper.readTree(responseBody);
+        String responseId = response.path("id").asText();
+        if (responseId.isEmpty()) {
+            responseId = idDariLocation(httpResponse.getHeaders().getFirst("Location"),
+                resourceType.asText());
+        }
+        if (responseId.isEmpty()) {
+            responseId = idDariLocation(
+                httpResponse.getHeaders().getFirst("Content-Location"),
+                resourceType.asText());
+        }
+        if (!responseId.isEmpty() && response.isObject()
+                && response.path("id").asText().isEmpty()) {
+            ((ObjectNode) response).put("id", responseId);
+        }
+        return response;
     }
 
     private String kirimHttp(HttpMethod method, String url, HttpEntity<String> request)
             throws NoSuchAlgorithmException, KeyManagementException {
+        return kirimHttpResponse(method, url, request).getBody();
+    }
+
+    private ResponseEntity<String> kirimHttpResponse(HttpMethod method, String url,
+            HttpEntity<String> request) throws NoSuchAlgorithmException, KeyManagementException {
         System.out.println("[SatuSehat Rujukan][HTTP] --> " + method + " " + url);
         try {
             ResponseEntity<String> response = api.getRest().exchange(
@@ -572,7 +595,7 @@ public class SatuSehatRujukan {
             System.out.println("[SatuSehat Rujukan][HTTP] <-- HTTP "
                 + response.getStatusCode().value() + ", ukuran respons="
                 + (body == null ? 0 : body.length()) + " karakter");
-            return body;
+            return response;
         } catch (HttpStatusCodeException e) {
             String responseBody = e.getResponseBodyAsString();
             System.err.println("[SatuSehat Rujukan][HTTP] <-- HTTP "
@@ -582,6 +605,23 @@ public class SatuSehatRujukan {
             }
             throw e;
         }
+    }
+
+    private String idDariLocation(String location, String resourceType) {
+        if (location == null || resourceType == null || resourceType.isEmpty()) {
+            return "";
+        }
+        String marker = "/" + resourceType + "/";
+        int resourceIndex = location.lastIndexOf(marker);
+        if (resourceIndex < 0) {
+            return "";
+        }
+        String id = location.substring(resourceIndex + marker.length());
+        int nextSlash = id.indexOf('/');
+        if (nextSlash >= 0) {
+            id = id.substring(0, nextSlash);
+        }
+        return id.matches("[A-Za-z0-9.-]{1,64}") ? id : "";
     }
 
     private JsonNode cariEntryId(JsonNode response, String resourceType) {
