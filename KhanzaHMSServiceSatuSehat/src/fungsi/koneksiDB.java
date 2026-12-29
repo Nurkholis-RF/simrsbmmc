@@ -66,6 +66,15 @@ public class koneksiDB {
         }
         return connection;        
     }
+
+    public static Connection newConnection(){
+        condb();
+        try {
+            return dataSource.getConnection();
+        } catch (Exception e) {
+            throw new RuntimeException("Gagal membuka koneksi database baru.", e);
+        }
+    }
     
     public static String HOST(){
         try{

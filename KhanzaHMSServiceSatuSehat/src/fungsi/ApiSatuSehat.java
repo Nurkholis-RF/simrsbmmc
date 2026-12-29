@@ -21,6 +21,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
@@ -90,9 +91,15 @@ public class ApiSatuSehat {
             scheme=new Scheme("https",443,sslFactory);
             factory=new HttpComponentsClientHttpRequestFactory();
             factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
-            rest=new RestTemplate(factory);
+            rest=new RestTemplate(new BufferingClientHttpRequestFactory(factory));
+            rest.getInterceptors().add(new satusehatklaim.SatuSehatHttpLogger_v2());
         }
         return rest;
+    }
+
+    public synchronized org.apache.http.client.HttpClient getHttpClient() throws NoSuchAlgorithmException, KeyManagementException {
+        getRest();
+        return factory.getHttpClient();
     }
 
 }

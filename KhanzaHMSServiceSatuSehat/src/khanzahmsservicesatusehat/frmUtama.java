@@ -12,20 +12,37 @@ import fungsi.ApiSatuSehat;
 import fungsi.SatuSehatCekNIK;
 import fungsi.koneksiDB;
 import fungsi.sekuel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.ByteArrayOutputStream;
 import java.io.FileReader;
+import java.io.OutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.prefs.Preferences;
+import javax.swing.BorderFactory;
+import javax.swing.JTabbedPane;
 import javax.swing.Timer;
+import javax.swing.SwingUtilities;
+import javax.swing.text.DefaultCaret;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import satusehatklaim.SatuSehatDiet;
+import satusehatklaim.SatuSehatEpisodeOfCare;
 
 /**
  *
@@ -45,26 +62,42 @@ public class frmUtama extends javax.swing.JFrame {
     private ResultSet rs;
     private String[] arrSplit;
     private SimpleDateFormat tanggalFormat = new SimpleDateFormat("yyyy-MM-dd");
-    private Date date = new Date();  
+    private final Preferences dateRangePreferences = Preferences.userNodeForPackage(frmUtama.class);
+    private String lastValidDateStart;
+    private String lastValidDateEnd;
     private SatuSehatCekNIK cekViaSatuSehat=new SatuSehatCekNIK();  
+    private SatuSehatDiet nutritionOrderSender=new SatuSehatDiet();
+    private SatuSehatEpisodeOfCare episodeOfCareSender=new SatuSehatEpisodeOfCare();
+    private Timer scheduleTimer;
+    private javax.swing.JTextArea consoleArea;
+    private javax.swing.JScrollPane consoleScrollPane;
+    private javax.swing.JTabbedPane logTabs;
+    private javax.swing.JLabel serviceStatusLabel;
+    private javax.swing.JLabel clockLabel;
+    private javax.swing.JButton serviceToggleButton;
+    private PrintStream originalOut;
+    private PrintStream originalErr;
 
     /**
      * Creates new form frmUtama
      */
     public frmUtama() {
         initComponents();
+        configureDashboard();
         try {
             link=koneksiDB.URLFHIRSATUSEHAT();
         } catch (Exception e) {
             System.out.println("Notif : "+e);
         }
         
-        this.setSize(490,340);
+        this.setSize(1040,700);
+        this.setMinimumSize(new Dimension(820,560));
+        this.setLocationRelativeTo(null);
         
-        date = new Date();  
-        Tanggal1.setText(tanggalFormat.format(date)); 
-        Tanggal2.setText(tanggalFormat.format(date)); 
+        initializeDateRange();
         
+        redirectConsoleToUi();
+        appendServiceLog("Service SATUSEHAT siap. Rentang tanggal: "+Tanggal1.getText()+" s.d. "+Tanggal2.getText());
         jam();
     }
 
@@ -178,6 +211,378 @@ public class frmUtama extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     // End of variables declaration//GEN-END:variables
+
+    private void configureDashboard(){
+        Color background = new Color(243, 246, 250);
+        Color navy = new Color(24, 43, 66);
+        Color accent = new Color(26, 132, 122);
+        Color muted = new Color(105, 119, 137);
+
+        TeksArea.setEditable(false);
+        TeksArea.setLineWrap(false);
+        TeksArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        TeksArea.setBackground(new Color(17, 27, 40));
+        TeksArea.setForeground(new Color(225, 233, 241));
+        TeksArea.setCaretColor(Color.WHITE);
+        TeksArea.setMargin(new Insets(12, 12, 12, 12));
+        ((DefaultCaret)TeksArea.getCaret()).setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
+        jScrollPane1.setBorder(BorderFactory.createEmptyBorder());
+        jScrollPane1.getViewport().setBackground(TeksArea.getBackground());
+
+        consoleArea = new javax.swing.JTextArea();
+        consoleArea.setEditable(false);
+        consoleArea.setLineWrap(false);
+        consoleArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        consoleArea.setBackground(new Color(17, 27, 40));
+        consoleArea.setForeground(new Color(203, 216, 229));
+        consoleArea.setCaretColor(Color.WHITE);
+        consoleArea.setMargin(new Insets(12, 12, 12, 12));
+        ((DefaultCaret)consoleArea.getCaret()).setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
+        consoleScrollPane = new javax.swing.JScrollPane(consoleArea);
+        consoleScrollPane.setBorder(BorderFactory.createEmptyBorder());
+        consoleScrollPane.getViewport().setBackground(consoleArea.getBackground());
+
+        logTabs = new JTabbedPane();
+        logTabs.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        logTabs.addTab("Aktivitas SATUSEHAT", jScrollPane1);
+        logTabs.addTab("Konsol aplikasi", consoleScrollPane);
+
+        javax.swing.JPanel header = new javax.swing.JPanel(new BorderLayout(16, 0));
+        header.setBackground(navy);
+        header.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        javax.swing.JPanel titleBlock = new javax.swing.JPanel();
+        titleBlock.setOpaque(false);
+        titleBlock.setLayout(new javax.swing.BoxLayout(titleBlock, javax.swing.BoxLayout.Y_AXIS));
+        javax.swing.JLabel title = new javax.swing.JLabel("SIMRS  |  SATUSEHAT");
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        javax.swing.JLabel subtitle = new javax.swing.JLabel("Layanan sinkronisasi resource FHIR rumah sakit");
+        subtitle.setForeground(new Color(194, 208, 222));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        titleBlock.add(title);
+        titleBlock.add(javax.swing.Box.createVerticalStrut(4));
+        titleBlock.add(subtitle);
+        header.add(titleBlock, BorderLayout.CENTER);
+
+        serviceStatusLabel = new javax.swing.JLabel("SERVICE BERJALAN");
+        serviceStatusLabel.setOpaque(true);
+        serviceStatusLabel.setBackground(new Color(218, 245, 236));
+        serviceStatusLabel.setForeground(new Color(21, 107, 81));
+        serviceStatusLabel.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        serviceStatusLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(167, 224, 204)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        header.add(serviceStatusLabel, BorderLayout.EAST);
+
+        javax.swing.JPanel controls = new javax.swing.JPanel(new BorderLayout(12, 0));
+        controls.setBackground(Color.WHITE);
+        controls.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(222, 229, 237)),
+                BorderFactory.createEmptyBorder(12, 16, 12, 16)));
+        javax.swing.JPanel dateRange = new javax.swing.JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        dateRange.setOpaque(false);
+        jLabel1.setText("Tanggal");
+        jLabel1.setForeground(muted);
+        jLabel1.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        jLabel3.setText("s.d.");
+        jLabel3.setForeground(muted);
+        jLabel2.setVisible(false);
+        styleDateField(Tanggal1);
+        styleDateField(Tanggal2);
+        Tanggal1.addActionListener(e -> saveDateRange());
+        Tanggal2.addActionListener(e -> saveDateRange());
+        java.awt.event.FocusAdapter dateRangeFocusListener = new java.awt.event.FocusAdapter(){
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e){
+                saveDateRange();
+            }
+        };
+        Tanggal1.addFocusListener(dateRangeFocusListener);
+        Tanggal2.addFocusListener(dateRangeFocusListener);
+        dateRange.add(jLabel1);
+        dateRange.add(Tanggal1);
+        dateRange.add(jLabel3);
+        dateRange.add(Tanggal2);
+        javax.swing.JLabel scheduleInfo = new javax.swing.JLabel("Otomatis: 4 jam  |  Radiologi: 4 menit");
+        scheduleInfo.setForeground(muted);
+        scheduleInfo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        dateRange.add(scheduleInfo);
+        controls.add(dateRange, BorderLayout.CENTER);
+
+        serviceToggleButton = new javax.swing.JButton("Jeda service");
+        serviceToggleButton.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        serviceToggleButton.setForeground(Color.WHITE);
+        serviceToggleButton.setBackground(accent);
+        serviceToggleButton.setFocusPainted(false);
+        serviceToggleButton.setBorder(BorderFactory.createEmptyBorder(9, 15, 9, 15));
+        serviceToggleButton.addActionListener(e -> toggleService());
+        controls.add(serviceToggleButton, BorderLayout.EAST);
+
+        javax.swing.JPanel logHeader = new javax.swing.JPanel(new BorderLayout());
+        logHeader.setOpaque(false);
+        javax.swing.JPanel logTitleBlock = new javax.swing.JPanel();
+        logTitleBlock.setOpaque(false);
+        logTitleBlock.setLayout(new javax.swing.BoxLayout(logTitleBlock, javax.swing.BoxLayout.Y_AXIS));
+        javax.swing.JLabel logTitle = new javax.swing.JLabel("Log layanan");
+        logTitle.setForeground(navy);
+        logTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        javax.swing.JLabel logDescription = new javax.swing.JLabel(
+                "Detail API dan pesan aplikasi. Log audit SATUSEHAT tetap tersimpan pada database.");
+        logDescription.setForeground(muted);
+        logDescription.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        logTitleBlock.add(logTitle);
+        logTitleBlock.add(javax.swing.Box.createVerticalStrut(3));
+        logTitleBlock.add(logDescription);
+        logHeader.add(logTitleBlock, BorderLayout.CENTER);
+
+        javax.swing.JPanel logActions = new javax.swing.JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        logActions.setOpaque(false);
+        javax.swing.JButton copyButton = new javax.swing.JButton("Salin");
+        javax.swing.JButton saveButton = new javax.swing.JButton("Simpan log");
+        javax.swing.JButton clearButton = new javax.swing.JButton("Bersihkan tampilan");
+        jButton1.setText("Keluar");
+        styleActionButton(copyButton);
+        styleActionButton(saveButton);
+        styleActionButton(clearButton);
+        styleActionButton(jButton1);
+        copyButton.addActionListener(e -> copyCurrentLog());
+        saveButton.addActionListener(e -> saveCurrentLog());
+        clearButton.addActionListener(e -> clearCurrentLog());
+        logActions.add(copyButton);
+        logActions.add(saveButton);
+        logActions.add(clearButton);
+        logActions.add(jButton1);
+        logHeader.add(logActions, BorderLayout.EAST);
+
+        javax.swing.JPanel logPanel = new javax.swing.JPanel(new BorderLayout(0, 10));
+        logPanel.setBackground(Color.WHITE);
+        logPanel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(222, 229, 237)),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
+        logPanel.add(logHeader, BorderLayout.NORTH);
+        logPanel.add(logTabs, BorderLayout.CENTER);
+
+        clockLabel = new javax.swing.JLabel("Menyiapkan service...");
+        clockLabel.setForeground(muted);
+        clockLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        javax.swing.JPanel footer = new javax.swing.JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(2, 4, 0, 4));
+        footer.add(clockLabel, BorderLayout.WEST);
+        javax.swing.JLabel version = new javax.swing.JLabel("JDK 25");
+        version.setForeground(muted);
+        version.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        footer.add(version, BorderLayout.EAST);
+
+        javax.swing.JPanel content = new javax.swing.JPanel(new BorderLayout(0, 12));
+        content.setBackground(background);
+        content.setBorder(BorderFactory.createEmptyBorder(16, 18, 12, 18));
+        javax.swing.JPanel top = new javax.swing.JPanel(new BorderLayout(0, 10));
+        top.setOpaque(false);
+        top.add(header, BorderLayout.NORTH);
+        top.add(controls, BorderLayout.CENTER);
+        content.add(top, BorderLayout.NORTH);
+        content.add(logPanel, BorderLayout.CENTER);
+        content.add(footer, BorderLayout.SOUTH);
+
+        getContentPane().removeAll();
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(content, BorderLayout.CENTER);
+        getContentPane().setBackground(background);
+        jButton1.setText("Keluar");
+        revalidate();
+        repaint();
+    }
+
+    private void styleDateField(javax.swing.JTextField field){
+        field.setPreferredSize(new Dimension(112, 32));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        field.setHorizontalAlignment(javax.swing.JTextField.CENTER);
+        field.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(205, 215, 226)),
+                BorderFactory.createEmptyBorder(4, 7, 4, 7)));
+        field.setToolTipText("Format tanggal yyyy-MM-dd");
+    }
+
+    private void initializeDateRange(){
+        String today = tanggalFormat.format(new Date());
+        String start = dateRangePreferences.get("tanggalMulai", today);
+        String end = dateRangePreferences.get("tanggalSelesai", today);
+        if(!isValidDateRange(start, end)){
+            start = today;
+            end = today;
+        }
+        lastValidDateStart = start;
+        lastValidDateEnd = end;
+        Tanggal1.setText(start);
+        Tanggal2.setText(end);
+    }
+
+    private boolean isValidDateRange(String start, String end){
+        try{
+            java.time.LocalDate mulai = java.time.LocalDate.parse(start);
+            java.time.LocalDate selesai = java.time.LocalDate.parse(end);
+            return !mulai.isAfter(selesai);
+        }catch(java.time.DateTimeException | NullPointerException e){
+            return false;
+        }
+    }
+
+    private void saveDateRange(){
+        String start = Tanggal1.getText().trim();
+        String end = Tanggal2.getText().trim();
+        if(!isValidDateRange(start, end)){
+            Tanggal1.setText(lastValidDateStart);
+            Tanggal2.setText(lastValidDateEnd);
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Rentang tanggal tidak valid. Gunakan format yyyy-MM-dd dan pastikan tanggal awal tidak melewati tanggal akhir.",
+                    "Rentang tanggal", javax.swing.JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        boolean changed = !start.equals(lastValidDateStart) || !end.equals(lastValidDateEnd);
+        lastValidDateStart = start;
+        lastValidDateEnd = end;
+        try{
+            dateRangePreferences.put("tanggalMulai", start);
+            dateRangePreferences.put("tanggalSelesai", end);
+            dateRangePreferences.flush();
+        }catch(java.util.prefs.BackingStoreException e){
+            appendServiceLog("Rentang tanggal aktif, tetapi gagal disimpan untuk startup berikutnya: "+e.getMessage());
+            e.printStackTrace(System.err);
+        }
+        if(changed){
+            appendServiceLog("Rentang tanggal diperbarui: "+start+" s.d. "+end);
+        }
+    }
+
+    private void styleActionButton(javax.swing.JButton button){
+        button.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        button.setFocusPainted(false);
+        button.setMargin(new Insets(6, 10, 6, 10));
+    }
+
+    private void toggleService(){
+        if(scheduleTimer==null){
+            return;
+        }
+        if(scheduleTimer.isRunning()){
+            scheduleTimer.stop();
+            serviceToggleButton.setText("Lanjutkan service");
+            serviceStatusLabel.setText("SERVICE DIJEDA");
+            serviceStatusLabel.setBackground(new Color(255, 241, 214));
+            serviceStatusLabel.setForeground(new Color(137, 86, 13));
+            appendServiceLog("Penjadwalan service dijeda oleh operator.");
+        }else{
+            scheduleTimer.start();
+            serviceToggleButton.setText("Jeda service");
+            serviceStatusLabel.setText("SERVICE BERJALAN");
+            serviceStatusLabel.setBackground(new Color(218, 245, 236));
+            serviceStatusLabel.setForeground(new Color(21, 107, 81));
+            appendServiceLog("Penjadwalan service dilanjutkan oleh operator.");
+        }
+    }
+
+    private void copyCurrentLog(){
+        javax.swing.JTextArea selected = logTabs.getSelectedIndex()==0 ? TeksArea : consoleArea;
+        try{
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new java.awt.datatransfer.StringSelection(selected.getText()), null);
+            appendServiceLog("Log pada tab aktif disalin ke clipboard.");
+        }catch(Exception e){
+            appendServiceLog("Gagal menyalin log: "+e.getMessage());
+        }
+    }
+
+    private void clearCurrentLog(){
+        javax.swing.JTextArea selected = logTabs.getSelectedIndex()==0 ? TeksArea : consoleArea;
+        selected.setText("");
+    }
+
+    private void saveCurrentLog(){
+        javax.swing.JTextArea selected = logTabs.getSelectedIndex()==0 ? TeksArea : consoleArea;
+        javax.swing.JFileChooser chooser = new javax.swing.JFileChooser();
+        chooser.setDialogTitle("Simpan log SATUSEHAT");
+        chooser.setSelectedFile(new java.io.File("SatuSehat-log-"
+                +new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date())+".txt"));
+        if(chooser.showSaveDialog(this)!=javax.swing.JFileChooser.APPROVE_OPTION){
+            return;
+        }
+        try{
+            java.nio.file.Files.write(chooser.getSelectedFile().toPath(),
+                    selected.getText().getBytes(StandardCharsets.UTF_8));
+            javax.swing.JOptionPane.showMessageDialog(this, "Log berhasil disimpan.",
+                    "Simpan log", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        }catch(Exception e){
+            javax.swing.JOptionPane.showMessageDialog(this, "Gagal menyimpan log: "+e.getMessage(),
+                    "Simpan log", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void appendServiceLog(String message){
+        String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+        TeksArea.append("["+timestamp+"] [SERVICE] "+message+"\n");
+    }
+
+    private void redirectConsoleToUi(){
+        originalOut=System.out;
+        originalErr=System.err;
+        System.setOut(new PrintStream(new UiLogOutputStream(originalOut, "INFO"), true, StandardCharsets.UTF_8));
+        System.setErr(new PrintStream(new UiLogOutputStream(originalErr, "ERROR"), true, StandardCharsets.UTF_8));
+    }
+
+    private final class UiLogOutputStream extends OutputStream {
+        private final PrintStream original;
+        private final String level;
+        private final ByteArrayOutputStream line = new ByteArrayOutputStream();
+
+        UiLogOutputStream(PrintStream original, String level){
+            this.original=original;
+            this.level=level;
+        }
+
+        @Override
+        public synchronized void write(int value){
+            original.write(value);
+            if(value=='\n'){
+                publishLine();
+            }else if(value!='\r'){
+                line.write(value);
+            }
+        }
+
+        @Override
+        public synchronized void write(byte[] buffer, int offset, int length){
+            original.write(buffer, offset, length);
+            for(int i=offset;i<offset+length;i++){
+                int value=buffer[i]&0xff;
+                if(value=='\n'){
+                    publishLine();
+                }else if(value!='\r'){
+                    line.write(value);
+                }
+            }
+        }
+
+        @Override
+        public synchronized void flush(){
+            original.flush();
+            if(line.size()>0){
+                publishLine();
+            }
+        }
+
+        private void publishLine(){
+            String text = new String(line.toByteArray(), StandardCharsets.UTF_8);
+            line.reset();
+            String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date());
+            String entry = "["+timestamp+"] ["+level+"] "+text+"\n";
+            SwingUtilities.invokeLater(() -> {
+                consoleArea.append(entry);
+                consoleArea.setCaretPosition(consoleArea.getDocument().getLength());
+            });
+        }
+    }
+
     private void jam(){
         ActionListener taskPerformer = new ActionListener(){
             private int nilai_jam;
@@ -203,21 +608,18 @@ public class frmUtama extends javax.swing.JFrame {
                 jam = nol_jam + Integer.toString(nilai_jam);
                 menit = nol_menit + Integer.toString(nilai_menit);
                 detik = nol_detik + Integer.toString(nilai_detik);
-                if(jam.equals("01")&&menit.equals("01")&&detik.equals("01")){
-                    TeksArea.setText("");
-                    date = new Date();  
-                    Tanggal1.setText(tanggalFormat.format(date)); 
-                    Tanggal2.setText(tanggalFormat.format(date)); 
-                }
-                
+                clockLabel.setText("Waktu lokal: "+jam+":"+menit+":"+detik
+                        +"  |  Siklus utama setiap 4 jam, radiologi setiap 4 menit");
                 if(detik.equals("01")&&(nilai_menit%4==0)){
                     encounter2();
                     servicerequestradiologi();
                 }
                 
                 if((nilai_jam%4==0)&&(detik.equals("01")&&menit.equals("01"))){
-                    medication();
                     encounter();
+                    medication();
+                    nutritionOrder();
+                    episodeOfCare();
                     observationTTV();
                     vaksin();
                     prosedur();
@@ -245,7 +647,110 @@ public class frmUtama extends javax.swing.JFrame {
                 }
             }
         };
-        new Timer(1000, taskPerformer).start();
+        scheduleTimer=new Timer(1000, taskPerformer);
+        scheduleTimer.start();
+    }
+
+    private void nutritionOrder(){
+        java.util.List<String[]> daftar=new java.util.ArrayList<>();
+        try {
+            try(PreparedStatement query=koneksi.prepareStatement(
+                "select detail.no_rawat,enc.id_encounter,date_format(detail.tanggal,'%Y-%m-%d') as tanggal,detail.waktu,"+
+                "ifnull(max(nut.id_nutrition_order),'') as id_nutrition_order "+
+                "from detail_beri_diet detail "+
+                "inner join reg_periksa rp on rp.no_rawat=detail.no_rawat "+
+                "inner join satu_sehat_encounter enc on enc.no_rawat=detail.no_rawat "+
+                "left join satu_sehat_nutrition_order nut on nut.no_rawat=detail.no_rawat "+
+                "and date(nut.tanggal)=detail.tanggal and nut.waktu=detail.waktu "+
+                "where detail.tanggal between ? and ? "+
+                "group by detail.no_rawat,detail.tanggal,detail.waktu,enc.id_encounter "+
+                "order by detail.tanggal,detail.waktu,detail.no_rawat")){
+                query.setString(1,Tanggal1.getText()+" ");
+                query.setString(2,Tanggal2.getText()+" ");
+                try(ResultSet hasil=query.executeQuery()){
+                    while(hasil.next()){
+                        daftar.add(new String[]{
+                            hasil.getString("no_rawat"),hasil.getString("id_encounter"),
+                            hasil.getString("tanggal"),hasil.getString("waktu"),
+                            hasil.getString("id_nutrition_order")
+                        });
+                    }
+                }
+            }
+        }catch(Exception e){
+            System.out.println("Notifikasi NutritionOrder : "+e);
+            return;
+        }
+        for(String[] data:daftar){
+            try {
+                String idNutritionOrder=data[4];
+                if(idNutritionOrder!=null&&!idNutritionOrder.trim().isEmpty()){
+                    continue;
+                }
+                boolean terkirim=nutritionOrderSender.kirimResource(
+                    data[0],data[1],data[2],data[3],false,"");
+                if(terkirim){
+                    TeksArea.append("NutritionOrder diproses: "+data[0]+" "+
+                        data[2]+" "+data[3]+"\n");
+                }
+            }catch(Exception e){
+                TeksArea.append("NutritionOrder gagal: "+data[0]+" "+
+                    data[2]+" "+data[3]+" - "+e.getMessage()+"\n");
+                System.out.println("Notifikasi NutritionOrder : "+e);
+            }
+        }
+    }
+
+    private void episodeOfCare(){
+        java.util.List<String[]> daftar=new java.util.ArrayList<>();
+        try {
+            try(PreparedStatement query=koneksi.prepareStatement(
+                "select rp.no_rawat,enc.id_encounter "+
+                "from reg_periksa rp "+
+                "inner join satu_sehat_encounter enc on enc.no_rawat=rp.no_rawat "+
+                "left join poliklinik po on po.kd_poli=rp.kd_poli "+
+                "left join diagnosa_pasien dp on dp.no_rawat=rp.no_rawat "+
+                "and dp.prioritas=(select min(dp2.prioritas) from diagnosa_pasien dp2 where dp2.no_rawat=rp.no_rawat) "+
+                "left join satu_sehat_episode_of_care ep on ep.no_rawat=rp.no_rawat "+
+                "and ep.kd_penyakit=dp.kd_penyakit "+
+                "where rp.tgl_registrasi between ? and ? "+
+                "and (lower(ifnull(po.nm_poli,'')) like '%anc%' "+
+                "or lower(rp.kd_poli) like '%mata%' or lower(rp.kd_poli) like '%oft%' "+
+                "or lower(rp.kd_poli) like '%oph%' or lower(ifnull(po.nm_poli,'')) like '%mata%' "+
+                "or lower(ifnull(po.nm_poli,'')) like '%oftalm%' or lower(ifnull(po.nm_poli,'')) like '%ophthalm%' "+
+                "or exists (select 1 from map_episode_of_care me where me.icd10_code=dp.kd_penyakit "+
+                "and me.eoc_code in ('ANC','diab'))) "+
+                "and ifnull(ep.id_episode_of_care,'')='' "+
+                "group by rp.no_rawat,enc.id_encounter "+
+                "order by rp.tgl_registrasi,rp.jam_reg,rp.no_rawat")){
+                query.setString(1,Tanggal1.getText()+" ");
+                query.setString(2,Tanggal2.getText()+" ");
+                try(ResultSet hasil=query.executeQuery()){
+                    while(hasil.next()){
+                        daftar.add(new String[]{hasil.getString("no_rawat"),hasil.getString("id_encounter")});
+                    }
+                }
+            }
+        }catch(Exception e){
+            System.out.println("Notifikasi EpisodeOfCare : "+e);
+            return;
+        }
+        for(String[] data:daftar){
+                try {
+                    satusehatklaim.SatuSehatEpisodeOfCare.HasilEpisode hasil=
+                        episodeOfCareSender.kirimMandiri(data[0],data[1],this);
+                    if(hasil.dibatalkan){
+                        TeksArea.append("EpisodeOfCare dibatalkan: "+data[0]+"\n");
+                    }else if(hasil.dilewati){
+                        TeksArea.append("EpisodeOfCare dilewati: "+data[0]+"\n");
+                    }else{
+                        TeksArea.append("EpisodeOfCare diproses: "+data[0]+" - "+hasil.idEpisode+"\n");
+                    }
+                }catch(Exception e){
+                    TeksArea.append("EpisodeOfCare gagal: "+data[0]+" - "+e.getMessage()+"\n");
+                    System.out.println("Notifikasi EpisodeOfCare : "+e);
+                }
+        }
     }
     
     private void encounter() {
@@ -411,6 +916,7 @@ public class frmUtama extends javax.swing.JFrame {
                                 }
                             }catch(Exception ea){
                                 TeksArea.append("Notifikasi Bridging : "+ea);
+                                ea.printStackTrace(System.err);
                             }
                         } catch (Exception ef) {
                             System.out.println("Notifikasi : "+ef);
@@ -565,6 +1071,7 @@ public class frmUtama extends javax.swing.JFrame {
                                 }
                             }catch(Exception ea){
                                 TeksArea.append("Notifikasi Bridging : "+ea);
+                                ea.printStackTrace(System.err);
                             }
                         } catch (Exception ef) {
                             System.out.println("Notifikasi : "+ef);
@@ -4445,6 +4952,7 @@ public class frmUtama extends javax.swing.JFrame {
                                 }
                             }catch(Exception ea){
                                 TeksArea.append("Notifikasi Bridging : "+ea);
+                                ea.printStackTrace(System.err);
                             }
                         } catch (Exception ef) {
                             System.out.println("Notifikasi : "+ef);
