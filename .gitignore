@@ -54,3 +54,4 @@ contoh\ package/
 Thumbs.db
 *.log
 *.tmp
+/KhanzaHMSServiceSatuSehat/dist/

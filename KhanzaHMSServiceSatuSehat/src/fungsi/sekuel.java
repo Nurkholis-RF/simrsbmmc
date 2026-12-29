@@ -1048,7 +1048,7 @@ public final class sekuel {
         }   
     }
 
-    public void cariIsi(String sql,JDateTimePicker dtp){
+    public void cariIsiTanggal(String sql,JDateTimePicker dtp){
         try {
             ps=connect.prepareStatement(sql);
             try{            
