@@ -15,8 +15,9 @@ import javax.crypto.NoSuchPaddingException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
-import org.apache.http.conn.scheme.Scheme;
-import org.apache.http.conn.ssl.SSLSocketFactory;
+import org.apache.http.conn.ssl.NoopHostnameVerifier;
+import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.http.impl.client.HttpClients;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -29,8 +30,6 @@ public class ApiSatuSehat {
     private String key,clientid,urlauth,token;
     private long millis;
     private SSLContext sslContext;
-    private SSLSocketFactory sslFactory;
-    private Scheme scheme;
     private HttpComponentsClientHttpRequestFactory factory;
     private RestTemplate rest;
     private ApiBPJSAesKeySpec mykey;
@@ -87,10 +86,11 @@ public class ApiSatuSehat {
                 }
             };
             sslContext.init(null,trustManagers , new SecureRandom());
-            sslFactory=new SSLSocketFactory(sslContext,SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER);
-            scheme=new Scheme("https",443,sslFactory);
-            factory=new HttpComponentsClientHttpRequestFactory();
-            factory.getHttpClient().getConnectionManager().getSchemeRegistry().register(scheme);
+            CloseableHttpClient httpClient=HttpClients.custom()
+                    .setSSLContext(sslContext)
+                    .setSSLHostnameVerifier(NoopHostnameVerifier.INSTANCE)
+                    .build();
+            factory=new HttpComponentsClientHttpRequestFactory(httpClient);
             rest=new RestTemplate(new BufferingClientHttpRequestFactory(factory));
             rest.getInterceptors().add(new satusehatklaim.SatuSehatHttpLogger_v2());
         }
