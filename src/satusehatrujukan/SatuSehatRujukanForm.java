@@ -1163,8 +1163,9 @@ public class SatuSehatRujukanForm extends JDialog {
         JsonNode quantity = extension.path("valueQuantity");
         if (!quantity.isMissingNode()) {
             String value = quantity.path("value").asText().trim();
-            String unit = quantity.path("unit").asText(
-                quantity.path("code").asText()).trim();
+            JsonNode unitNode = quantity.path("unit");
+            String unit = (unitNode.isMissingNode() || unitNode.isNull()
+                ? quantity.path("code").asText() : unitNode.asText()).trim();
             return value.isEmpty() ? "" : value + (unit.isEmpty() ? "" : " " + unit);
         }
         return "";

@@ -553,8 +553,10 @@ public class SatuSehatRujukan {
         headers.add("Authorization", "Bearer " + api.TokenSatuSehat());
         String payload = mapper.writeValueAsString(body);
         HttpEntity<String> request = new HttpEntity<>(payload, headers);
+        JsonNode resourceType = body.path("resourceType");
         System.out.println("[SatuSehat Rujukan][HTTP] Resource="
-            + body.path("resourceType").asText("unknown") + ", ukuran request="
+            + (resourceType.isMissingNode() || resourceType.isNull()
+                ? "unknown" : resourceType.asText()) + ", ukuran request="
             + payload.length() + " karakter");
         String response = kirimHttp(HttpMethod.POST, link + path, request);
         return mapper.readTree(response);

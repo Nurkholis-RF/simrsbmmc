@@ -154,7 +154,7 @@ final class SatuSehatRujukanResources {
             .put("system", SYSTEM_SNOMED)
             .put("code", "3457005")
             .put("display", "Patient referral");
-        serviceRequest.putArray("code").addObject().putArray("coding").addObject()
+        serviceRequest.putObject("code").putArray("coding").addObject()
             .put("system", codeSystem(jenisRujukan))
             .put("code", codeCode(jenisRujukan))
             .put("display", codeDisplay(jenisRujukan));
@@ -262,7 +262,7 @@ final class SatuSehatRujukanResources {
         task.put("status", "requested");
         task.put("intent", "instance-order");
         task.put("priority", "routine");
-        task.putArray("code").addObject().putArray("coding").addObject()
+        task.putObject("code").putArray("coding").addObject()
             .put("system", SYSTEM_KEMKES)
             .put("code", code)
             .put("display", display);
